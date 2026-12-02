@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>June — หลังร้าน · บัญชี (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Back office "บัญชี" page for a shop with 3 partners. Every number is SAMPLE data.
+   Tabs: เดือนนี้ (summary) · รายการ (money in/out) · แบ่งเงิน (monthly split between partners) · หุ้นส่วน (who owns what) */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--peach:#F3A18F;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink);padding-bottom:90px}
+.side{position:fixed;left:0;top:0;bottom:0;width:230px;background:var(--green);color:var(--cream);padding:18px 12px;display:none}
+.side b{display:block;font:600 1.05rem Mitr,sans-serif;padding:4px 12px 14px;border-bottom:1px solid rgba(255,246,230,.14);margin-bottom:8px}
+.side a{display:block;padding:10px 12px;border-radius:12px;color:var(--cream);text-decoration:none;opacity:.8;font-size:.95rem}
+.side a.on{background:var(--cream);color:var(--ink);opacity:1;font-weight:600}
+.side a small{float:right;background:var(--peach);color:var(--ink);border-radius:99px;padding:0 7px;font-size:.7rem;margin-top:3px}
+@media (min-width:900px){.side{display:block}body{padding-left:230px}}
+header{background:var(--green);color:var(--cream);padding:14px 16px;position:sticky;top:0;z-index:5}
+@media (min-width:900px){header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}}
+header h1{font:600 1.2rem Mitr,sans-serif}
+header p{font-size:.8rem;opacity:.75}
+main{max-width:760px;margin:0 auto;padding:14px 14px 0}
+.ex{display:inline-block;background:#fde3c8;color:#8a4b2a;border-radius:6px;padding:0 7px;font-size:.72rem;margin-left:6px;vertical-align:2px}
+.tabs{display:flex;gap:2px;background:#efe7d8;border-radius:999px;padding:3px;margin-bottom:14px;overflow-x:auto}
+.tabs button{flex:1;border:0;background:none;border-radius:999px;padding:8px 12px;font:500 .9rem Mitr,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.view[hidden]{display:none}
+.month{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.month b{font:600 1.05rem Mitr,sans-serif}
+.month button{border:1px solid var(--line);background:#fff;border-radius:999px;width:34px;height:34px;font-size:1.1rem;cursor:pointer;color:var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.tile small{display:block;color:var(--muted);font-size:.8rem}
+.tile strong{font:600 1.45rem Mitr,sans-serif}
+.tile.big{grid-column:span 2;background:var(--green);color:var(--cream);border:0}
+.tile.big small{color:var(--cream);opacity:.75}
+.tile.big strong{font-size:2rem}
+.in{color:var(--good)}.out{color:var(--bad)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font:600 1rem Mitr,sans-serif;margin-bottom:8px}
+.cat{display:grid;grid-template-columns:96px 1fr 70px;gap:8px;align-items:center;font-size:.88rem;margin:6px 0}
+.cat .bar{height:10px;border-radius:5px;background:#efe7d8;overflow:hidden}
+.cat .bar i{display:block;height:100%;background:var(--peach);border-radius:5px}
+.cat span:last-child{text-align:right;font-family:Mitr,sans-serif}
+.note{font-size:.82rem;color:var(--muted);line-height:1.5}
+.fa{display:flex;align-items:center;gap:10px;background:#eef4e2;border:1px solid #d5e3bb;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:.88rem}
+.fa b{font-family:Mitr,sans-serif;font-weight:500}
+.fa .btn{margin-left:auto}
+.btn{border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:500 .86rem Mitr,sans-serif;padding:8px 14px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* list */
+.day{font-size:.78rem;color:var(--muted);margin:12px 4px 6px}
+.row{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.row .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.row .ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.row .ic.i{background:#e3f1e8;color:var(--good)}.row .ic.o{background:#fbe6e0;color:var(--bad)}
+.row .t{font-size:.94rem}
+.row .s{font-size:.76rem;color:var(--muted)}
+.row .m{font:500 1rem Mitr,sans-serif;text-align:right}
+.row .m small{display:block;font:400 .68rem Anuphan,sans-serif;color:var(--muted)}
+.chip{display:inline-block;font-size:.68rem;border-radius:99px;padding:0 7px;background:#efe7d8;margin-left:4px}
+.chip.adv{background:#fde3c8;color:#8a4b2a}
+.chip.fa{background:#e3f1e8;color:var(--good)}
+
+/* split */
+.step{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.step:last-child{border-bottom:0}
+.step .n{width:24px;height:24px;border-radius:50%;background:var(--green);color:var(--cream);display:grid;place-items:center;font:600 .78rem Mitr,sans-serif}
+.step .v{font:500 1rem Mitr,sans-serif;text-align:right}
+.step .sub{display:block;font-size:.76rem;color:var(--muted)}
+.step.total .v{font-size:1.25rem}
+.who{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.who:last-of-type{border-bottom:0}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 1rem Mitr,sans-serif;color:#fff}
+.who .t{font-size:.95rem;font-weight:600}
+.who .s{font-size:.78rem;color:var(--muted);line-height:1.45}
+.who .m{text-align:right;font:600 1.15rem Mitr,sans-serif}
+.who .m small{display:block;font:400 .72rem Anuphan,sans-serif;color:var(--muted)}
+.paid{font-size:.72rem;border-radius:99px;padding:1px 8px;background:#efe7d8;border:0;cursor:pointer;font-family:Anuphan,sans-serif;margin-top:3px}
+.paid.on{background:#e3f1e8;color:var(--good)}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 12px;gap:2px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--muted)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+label{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 3px}
+input,select{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fffdf9;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.three{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;align-items:end}
+.pct{font:600 1.1rem Mitr,sans-serif}
+
+/* add sheet */
+.fab{position:fixed;left:0;right:0;bottom:0;padding:12px 14px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--paper) 30%);display:flex;gap:8px;justify-content:center}
+@media (min-width:900px){.fab{left:230px}}
+.fab .btn{flex:1;max-width:220px;justify-content:center;padding:12px;font-size:.95rem}
+.fab .btn.in{background:var(--good)}.fab .btn.out{background:var(--bad)}
+.veil{position:fixed;inset:0;background:rgba(20,30,28,.45);z-index:30;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--paper);border-radius:20px 20px 0 0;padding:16px 16px 22px;z-index:31;display:none;max-height:90%;overflow:auto}
+.veil.on,.sheet.on{display:block}
+.sheet h2{font:600 1.1rem Mitr,sans-serif}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:8px 16px;border-radius:999px;font-size:.88rem;display:none;z-index:40}
+</style>
+</head>
+<body>
+<aside class="side">
+  <b>June หลังร้าน</b>
+  <a href="#">สรุป</a>
+  <a href="#" class="on">บัญชี <small>ใหม่</small></a>
+  <a href="#">เมนู</a>
+  <a href="#">โปรโมชั่น</a>
+  <a href="#">ข้อมูลร้าน</a>
+  <a href="#">ปฏิทิน</a>
+</aside>
+
+<header>
+  <h1>บัญชีร้าน <span class="ex">ตัวเลขตัวอย่างทั้งหมด</span></h1>
+  <p>เงินเข้า เงินออก และแบ่งเงินหุ้นส่วน 3 คน</p>
+</header>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="on" data-v="sum">เดือนนี้</button>
+    <button data-v="list">รายการ</button>
+    <button data-v="split">แบ่งเงิน</button>
+    <button data-v="part">หุ้นส่วน</button>
+  </div>
+
+  <!-- 1. this month -->
+  <section class="view" id="v-sum">
+    <div class="month"><button aria-label="เดือนก่อน">‹</button><b>ธันวาคม 2569</b><button aria-label="เดือนถัดไป">›</button></div>
+    <div class="tiles">
+      <div class="tile"><small>เงินเข้า</small><strong class="in">60,000</strong></div>
+      <div class="tile"><small>เงินออก</small><strong class="out">38,000</strong></div>
+      <div class="tile big"><small>กำไรเดือนนี้ (เงินเข้า − เงินออก)</small><strong>22,000 บาท</strong></div>
+      <div class="tile"><small>เงินในบัญชีร้านตอนนี้</small><strong>41,250</strong></div>
+      <div class="tile"><small>ขายได้</small><strong>500 <span style="font-size:.9rem">กล่อง</span></strong></div>
+    </div>
+
+    <div class="fa">
+      <div><b>รอส่ง FlowAccount 12 รายการ</b><br><span class="note">กดดาวน์โหลด แล้วไปกด "นำเข้า" ใน FlowAccount</span></div>
+      <button class="btn" data-toast="ดาวน์โหลด june-flowaccount-2569-12.xlsx (ตัวอย่าง)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>ดาวน์โหลด</button>
+    </div>
+
+    <div class="card">
+      <h2>เงินออกไปกับอะไร</h2>
+      <div class="cat"><span>วัตถุดิบ</span><div class="bar"><i style="width:79%"></i></div><span>18,000</span></div>
+      <div class="cat"><span>ค่าแรง</span><div class="bar"><i style="width:35%"></i></div><span>8,000</span></div>
+      <div class="cat"><span>ค่าเช่า</span><div class="bar"><i style="width:26%"></i></div><span>6,000</span></div>
+      <div class="cat"><span>บรรจุภัณฑ์</span><div class="bar"><i style="width:17%"></i></div><span>4,000</span></div>
+      <div class="cat"><span>ค่าส่ง / อื่น ๆ</span><div class="bar"><i style="width:9%"></i></div><span>2,000</span></div>
+      <p class="note" style="margin-top:8px">ต้นทุนต่อกล่อง ≈ (วัตถุดิบ + บรรจุภัณฑ์) ÷ กล่องที่ขาย = 22,000 ÷ 500 = <b>44 บาท</b> ขายกล่องละ 120</p>
+    </div>
+  </section>
+
+  <!-- 2. list -->
+  <section class="view" id="v-list" hidden>
+    <div class="month"><button>‹</button><b>ธันวาคม 2569</b><button>›</button></div>
+    <p class="day">วันนี้ · 2 ธ.ค.</p>
+    <div class="row"><span class="ic i"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><div><div class="t">ขายชิฟฟ่อน 2 กล่อง</div><div class="s">ออเดอร์ #128 · โอนเข้าบัญชีร้าน</div></div><div class="m in">+240<small>ยังไม่ส่ง FA</small></div></div>
+    <div class="row"><span class="ic o"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span><div><div class="t">มะพร้าว 10 ลูก <span class="chip">วัตถุดิบ</span></div><div class="s">จ่ายจากบัญชีร้าน · มีรูปใบเสร็จ</div></div><div class="m out">−300<small>ยังไม่ส่ง FA</small></div></div>
+    <div class="row"><span class="ic o"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span><div><div class="t">กล่อง 100 ใบ <span class="chip">บรรจุภัณฑ์</span><span class="chip adv">B ออกให้ก่อน</span></div><div class="s">ร้านต้องคืน B 500 บาท</div></div><div class="m out">−500<small>ยังไม่ส่ง FA</small></div></div>
+    <p class="day">1 ธ.ค.</p>
+    <div class="row"><span class="ic i"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><div><div class="t">ขายชุดเบรก 40 กล่อง</div><div class="s">ออเดอร์ #127 · บริษัท ก.</div></div><div class="m in">+3,600<small><span class="chip fa">ส่ง FA แล้ว</span></small></div></div>
+    <div class="row"><span class="ic o"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span><div><div class="t">ค่าเช่าที่ ธ.ค. <span class="chip">ค่าเช่า</span></div><div class="s">จ่ายจากบัญชีร้าน</div></div><div class="m out">−6,000<small><span class="chip fa">ส่ง FA แล้ว</span></small></div></div>
+    <p class="note" style="margin:10px 4px">ออเดอร์จากหน้า "ออเดอร์" ขึ้นเป็นเงินเข้าที่นี่เอง ไม่ต้องจดซ้ำ</p>
+  </section>
+
+  <!-- 3. split -->
+  <section class="view" id="v-split" hidden>
+    <div class="month"><button>‹</button><b>แบ่งเงิน ธันวาคม 2569</b><button>›</button></div>
+    <div class="card">
+      <h2>คิดยังไง</h2>
+      <div class="step"><span class="n">1</span><span>เงินเข้าทั้งเดือน</span><span class="v in">60,000</span></div>
+      <div class="step"><span class="n">2</span><span>หักเงินออก<span class="sub">วัตถุดิบ ค่าเช่า บรรจุภัณฑ์ ค่าส่ง (ไม่รวมค่าแรง)</span></span><span class="v out">−30,000</span></div>
+      <div class="step"><span class="n">3</span><span>หักค่าแรงคนที่ทำงานในร้าน<span class="sub">C อบขนมทุกวัน เดือนละ 8,000</span></span><span class="v out">−8,000</span></div>
+      <div class="step"><span class="n">4</span><span>กันไว้ในร้าน <b id="keepPct">20</b>%<span class="sub">ไว้ซื้อของเดือนหน้า / เดือนที่ขายไม่ดี</span></span><span class="v out" id="keepV">−4,400</span></div>
+      <div class="step total"><span class="n">=</span><span><b>เหลือแบ่งตามหุ้น</b></span><span class="v" id="poolV">17,600</span></div>
+    </div>
+
+    <div class="card">
+      <h2>แต่ละคนได้เท่าไร</h2>
+      <div class="stack" id="stack"></div>
+      <div id="whoList"></div>
+      <p class="note" style="margin-top:10px">กด "โอนแล้ว" หลังโอนจากบัญชีร้านให้แต่ละคน ระบบจะลงเป็นเงินออกให้เอง</p>
+    </div>
+  </section>
+
+  <!-- 4. partners -->
+  <section class="view" id="v-part" hidden>
+    <div class="card">
+      <h2>หุ้นส่วน</h2>
+      <div id="partForm"></div>
+      <p class="note" style="margin-top:8px">รวมต้องได้ 100% · ตอนนี้ <b id="sumPct">100</b>%</p>
+    </div>
+    <div class="card">
+      <h2>ข้อตกลง</h2>
+      <div class="two">
+        <div><label>กันเงินไว้ในร้านทุกเดือน (%)</label><input id="keepIn" type="number" value="20" min="0" max="100"></div>
+        <div><label>แบ่งเงินทุก</label><select><option>สิ้นเดือน</option><option>ทุก 3 เดือน</option></select></div>
+      </div>
+      <label>เดือนที่ขาดทุน</label>
+      <select><option>ไม่แบ่ง ยกยอดไปหักเดือนหน้า</option><option>แต่ละคนเติมเงินตาม % หุ้น</option></select>
+      <p class="note" style="margin-top:10px">ข้อตกลงนี้ควรตรงกับสัญญาหุ้นส่วนที่ทั้ง 3 คนเซ็น หน้านี้แค่ช่วยคิดเลข ไม่ใช่สัญญา</p>
+    </div>
+  </section>
+</main>
+
+<div class="fab">
+  <button class="btn in" data-add="in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เงินเข้า</button>
+  <button class="btn out" data-add="out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>เงินออก</button>
+</div>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet">
+  <h2 id="sheetT">จดเงินออก</h2>
+  <label>จำนวนเงิน (บาท)</label><input inputmode="numeric" placeholder="0">
+  <label>รายการ</label><input placeholder="เช่น มะพร้าว 10 ลูก">
+  <label>หมวด</label>
+  <div class="seg" id="cats"><button class="on">วัตถุดิบ</button><button>บรรจุภัณฑ์</button><button>ค่าเช่า</button><button>ค่าส่ง</button><button>ค่าแรง</button><button>อื่น ๆ</button></div>
+  <label>จ่ายจาก</label>
+  <div class="seg" id="from"><button class="on">บัญชีร้าน</button><button>A ออกให้ก่อน</button><button>B ออกให้ก่อน</button><button>C ออกให้ก่อน</button></div>
+  <div class="two"><div><label>วันที่</label><input type="date" value="2026-12-02"></div><div><label>รูปใบเสร็จ</label><input type="file" accept="image/*"></div></div>
+  <button class="btn" style="width:100%;justify-content:center;margin-top:16px;padding:12px" data-toast="บันทึกแล้ว (ตัวอย่าง)">บันทึก</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s)
+const COLORS = ['#3E5D58', '#E59A86', '#C9A34E']
+const partners = [
+  { k: 'A', name: 'หุ้นส่วน A', put: 50000, pct: 50, wage: 0 },
+  { k: 'B', name: 'หุ้นส่วน B', put: 30000, pct: 30, wage: 0 },
+  { k: 'C', name: 'หุ้นส่วน C', put: 20000, pct: 20, wage: 8000 },
+]
+const profitBeforeKeep = 60000 - 30000 - 8000
+const fmt = n => Math.round(n).toLocaleString('th-TH')
+
+function render() {
+  const keep = +$('#keepIn').value || 0
+  const keepV = profitBeforeKeep * keep / 100
+  const pool = profitBeforeKeep - keepV
+  $('#keepPct').textContent = keep
+  $('#keepV').textContent = '−' + fmt(keepV)
+  $('#poolV').textContent = fmt(pool)
+  const total = partners.reduce((a, p) => a + p.pct, 0)
+  $('#sumPct').textContent = total
+  $('#stack').innerHTML = partners.map((p, i) => `<i style="flex:${p.pct};background:${COLORS[i]}"></i>`).join('')
+  $('#whoList').innerHTML = partners.map((p, i) => {
+    const share = pool * p.pct / 100
+    const wage = p.wage ? ` + ค่าแรง ${fmt(p.wage)}` : ''
+    const adv = p.k === 'B' ? '<br>+ คืนเงินที่ออกให้ก่อน 500' : ''
+    const sum = share + p.wage + (p.k === 'B' ? 500 : 0)
+    return `<div class="who"><span class="av" style="background:${COLORS[i]}">${p.k}</span>
+      <div><div class="t">${p.name} · หุ้น ${p.pct}%</div><div class="s">ส่วนแบ่ง ${fmt(share)}${wage}${adv}</div></div>
+      <div class="m">${fmt(sum)}<small>บาท</small><button class="paid">ยังไม่โอน</button></div></div>`
+  }).join('')
+  document.querySelectorAll('.paid').forEach(b => b.onclick = () => { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? 'โอนแล้ว' : 'ยังไม่โอน' })
+}
+
+function renderParts() {
+  $('#partForm').innerHTML = partners.map((p, i) => `
+    <div class="three" style="margin-bottom:8px">
+      <div><label>${i === 0 ? 'ชื่อ' : '&nbsp;'}</label><input value="${p.name}" data-i="${i}" data-f="name"></div>
+      <div><label>${i === 0 ? 'ลงเงิน (บาท)' : '&nbsp;'}</label><input type="number" value="${p.put}" data-i="${i}" data-f="put"></div>
+      <div><label>${i === 0 ? 'หุ้น %' : '&nbsp;'}</label><input type="number" value="${p.pct}" data-i="${i}" data-f="pct"></div>
+    </div>
+    <div class="two" style="margin:-2px 0 12px"><div><label>ค่าแรงต่อเดือน (ทำงานในร้าน)</label><input type="number" value="${p.wage}" data-i="${i}" data-f="wage"></div><div></div></div>`).join('')
+  document.querySelectorAll('#partForm input').forEach(el => el.oninput = () => {
+    const p = partners[el.dataset.i]
+    p[el.dataset.f] = el.dataset.f === 'name' ? el.value : +el.value || 0
+    render()
+  })
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b))
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + b.dataset.v)
+})
+document.querySelectorAll('.seg').forEach(g => g.onclick = e => {
+  if (e.target.tagName !== 'BUTTON') return
+  g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === e.target))
+})
+const open = on => { $('#veil').classList.toggle('on', on); $('#sheet').classList.toggle('on', on) }
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  const inn = b.dataset.add === 'in'
+  $('#sheetT').textContent = inn ? 'จดเงินเข้า' : 'จดเงินออก'
+  $('#cats').innerHTML = (inn ? ['ขาย', 'ชุดเบรก', 'หุ้นส่วนเติมเงิน', 'อื่น ๆ'] : ['วัตถุดิบ', 'บรรจุภัณฑ์', 'ค่าเช่า', 'ค่าส่ง', 'ค่าแรง', 'อื่น ๆ']).map((c, i) => `<button class="${i ? '' : 'on'}">${c}</button>`).join('')
+  open(true)
+})
+$('#veil').onclick = () => open(false)
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-toast]')
+  if (!t) return
+  open(false)
+  $('#toast').textContent = t.dataset.toast
+  $('#toast').style.display = 'block'
+  setTimeout(() => $('#toast').style.display = 'none', 1800)
+})
+$('#keepIn').oninput = render
+renderParts()
+render()
+</script>
+</body>
+</html>
