@@ -13,7 +13,7 @@ from django.db.models import F, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from menu.models import CapitalMove, Expense, MonthlyBill, MonthClose, Order, Payout, ShopInfo, TeamMember
+from menu.models import CapitalMove, Expense, ExpenseItem, MonthlyBill, MonthClose, Order, Payout, ShopInfo, TeamMember
 
 TH_MONTHS_LONG = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
 ZERO = Decimal(0)
@@ -66,6 +66,16 @@ def spend_of(qs) -> Decimal:  # noqa: ANN001
 
 def paid_of(qs) -> Decimal:  # noqa: ANN001
     return Decimal(qs.aggregate(v=Sum("amount"))["v"] or 0)
+
+
+def spend_by_category(exps) -> list[tuple[str, Decimal]]:  # noqa: ANN001
+    """เงินออกตามหมวด: an expense with receipt lines counts by its lines' หมวด (shop lines only), others by their own หมวด."""
+    tot: dict[str, Decimal] = {}
+    for k, v in exps.filter(items__isnull=True).values_list("category").annotate(v=Sum("amount")):
+        tot[k] = tot.get(k, ZERO) + Decimal(v)
+    for k, v in ExpenseItem.objects.filter(expense__in=exps, not_shop=False).values_list("category").annotate(v=Sum("amount")):
+        tot[k] = tot.get(k, ZERO) + Decimal(v)
+    return sorted(tot.items(), key=lambda x: -x[1])
 
 
 @dataclass
@@ -128,7 +138,7 @@ def month_books(m: date) -> Month:
     close = MonthClose.objects.filter(month=m).first()
     keep = close.keep_pct if close and close.closed_at else ShopInfo.load().keep_pct
     cats = dict(Expense.CATEGORIES)
-    by_cat = [(k, Decimal(v)) for k, v in exps.exclude(category__in=Expense.NOT_SPEND).values_list("category").annotate(v=Sum("amount")).order_by("-v")]
+    by_cat = spend_by_category(exps.exclude(category__in=Expense.NOT_SPEND))
     return Month(
         month=m,
         income=income_of(orders),

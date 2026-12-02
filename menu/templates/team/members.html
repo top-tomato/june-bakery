@@ -46,6 +46,23 @@
 </form>
 </div>
 
+<div class="sec" id="agents">AI agent (MCP)</div>
+<div class="box">
+  {% if agent_key %}<div class="msg success" style="margin:0 0 10px">กุญแจของ "{{ agent_key.0 }}" · คัดลอกเก็บไว้ตอนนี้ ปิดหน้านี้แล้วจะไม่เห็นอีก
+    <input id="akey" readonly value="{{ agent_key.1 }}" style="margin-top:6px;font-family:monospace;font-size:.8rem">
+    <p class="note" style="margin:6px 0 0">Claude Code: <code style="font-size:.75rem;word-break:break-all">claude mcp add --transport http june {{ mcp_url }} --header "Authorization: Bearer {{ agent_key.1 }}"</code></p></div>{% endif %}
+  {% for a in agents %}<form method="post" class="billrow">{% csrf_token %}<input type="hidden" name="act" value="agent_off"><input type="hidden" name="pk" value="{{ a.pk }}">
+    <b>{{ a.name }}</b><small class="s">{% if a.can_write %}อ่าน + เพิ่มรายจ่าย (เข้ารอตรวจ){% else %}อ่านอย่างเดียว{% endif %} · ใช้ล่าสุด {{ a.last_used|date:"j M H:i"|default:"ยังไม่เคย" }}</small>
+    <button class="btn ghost sm" style="color:var(--bad)">ปิดกุญแจ</button></form>{% empty %}<p class="note" style="margin:0">ยังไม่มี</p>{% endfor %}
+  <form method="post" class="billrow add">{% csrf_token %}<input type="hidden" name="act" value="agent_add">
+    <input name="name" maxlength="60" placeholder="ชื่อ เช่น Claude ของท๊อป" style="flex:1;min-width:160px">
+    <label><input type="checkbox" name="write" value="1"> ให้เพิ่มรายจ่ายได้</label>
+    <button class="btn sm">สร้างกุญแจ</button></form>
+  <p class="note">agent ลบ ปิดยอด กดถูกต้อง หรือกดโอนแล้วไม่ได้ · ที่เพิ่มมาอยู่ใน "รอตรวจ" ทุกครั้ง</p>
+  {% if agent_logs %}<details><summary class="note" style="cursor:pointer">agent ทำอะไรไปบ้าง ({{ agent_logs|length }} ครั้งล่าสุด)</summary>
+    {% for l in agent_logs %}<div class="note" style="margin:4px 0">{{ l.at|date:"j M H:i" }} · {{ l.token.name }} · {{ l.tool }} · {% if l.ok %}ได้{% else %}<span class="out-c">ไม่ได้: {{ l.result }}</span>{% endif %}</div>{% endfor %}</details>{% endif %}
+</div>
+
 <div class="sec">กันกำไรไว้ในร้าน</div>
 <form method="post" class="box" style="display:flex;gap:8px;align-items:center">{% csrf_token %}<input type="hidden" name="act" value="keep">
   <input name="v" inputmode="numeric" value="{{ keep_pct }}" style="width:80px"> % ของกำไรทุกเดือน ก่อนแบ่งหุ้นส่วน <button class="btn ghost sm">บันทึก</button></form>

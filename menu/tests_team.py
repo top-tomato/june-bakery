@@ -442,3 +442,84 @@ class TeamBillsAndLedgerTests(TestCase):
         self.assertNotIn("มัดจำจองร้าน", one)
         csv_ = self.client.get(reverse("team:ledger") + "?m=all&csv=1").content.decode()
         self.assertIn("ใครออกเงิน", csv_)
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class ExpenseDetailTests(TestCase):
+    def setUp(self) -> None:
+        self.top = member("ท๊อป", is_partner=True, can_expense=True, is_accountant=True, share_pct=Decimal(20))
+        self.june = member("จูน", is_partner=True, can_expense=True, share_pct=Decimal(80))
+        self.mer = member("เมร์", can_expense=True)
+        self.e = Expense.objects.create(amount=1892, category="ingredients", paid_from="invest", created_by=self.top.user, paid_by=self.june.user, note="Makro")
+
+    def test_lines_change_the_category_report_and_check_the_total(self) -> None:
+        self.client.force_login(self.top.user)
+        url = reverse("team:expense-detail", args=[self.e.pk])
+        self.assertContains(self.client.get(url), "ของในใบเสร็จ")
+        self.client.post(url, {"act": "items", "i_name": ["แป้ง", "ถุง", "ของส่วนตัว"], "i_amount": ["1783", "109", "140"],
+                               "i_cat": ["ingredients", "packaging", "other"], "i_not": ["2"]})
+        self.assertEqual(self.e.items.count(), 3)
+        self.assertTrue(self.e.items.get(name="ของส่วนตัว").not_shop)
+        page = self.client.get(url)
+        self.assertContains(page, "ตรงกับยอดรายจ่าย")
+        by = dict(books.month_books(timezone.localdate()).by_category)
+        self.assertEqual((by["ingredients"], by["packaging"]), (1783, 109))
+        self.assertNotIn("other", by)
+        self.client.post(url, {"act": "ok"})
+        self.e.refresh_from_db()
+        self.assertIsNotNone(self.e.reviewed_at)
+        self.client.force_login(self.mer.user)
+        self.assertEqual(self.client.get(url).status_code, 404)  # staff only see their own
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class McpTests(TestCase):
+    def setUp(self) -> None:
+        from menu.mcp import token_hash
+        from menu.models import AgentToken
+
+        self.top = member("ท๊อป", is_partner=True, can_expense=True, is_accountant=True, share_pct=Decimal(20))
+        self.june = member("จูน", is_partner=True, can_expense=True, share_pct=Decimal(80))
+        self.ro = AgentToken.objects.create(name="read", token_hash=token_hash("k-read-0123456789"), user=self.top.user)
+        self.rw = AgentToken.objects.create(name="write", token_hash=token_hash("k-write-0123456789"), user=self.top.user, can_write=True)
+
+    def rpc(self, key: str, method: str, params: dict | None = None, i: int = 1):  # noqa: ANN201
+        import json
+
+        return self.client.post("/mcp/", json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params or {}}),
+                                content_type="application/json", headers={"Authorization": f"Bearer {key}"})
+
+    def call(self, key: str, name: str, args: dict) -> dict:
+        return self.rpc(key, "tools/call", {"name": name, "arguments": args}).json()["result"]
+
+    def test_auth_and_handshake(self) -> None:
+        self.assertEqual(self.client.post("/mcp/", "{}", content_type="application/json").status_code, 401)
+        self.assertEqual(self.rpc("wrong-key-0123456789", "initialize").status_code, 401)
+        r = self.rpc("k-read-0123456789", "initialize", {"protocolVersion": "2025-06-18"}).json()
+        self.assertEqual(r["result"]["capabilities"], {"tools": {}})
+        names = [t["name"] for t in self.rpc("k-read-0123456789", "tools/list").json()["result"]["tools"]]
+        self.assertIn("shop_money", names)
+        self.assertNotIn("add_expense", names)  # read-only key
+        self.assertIn("error", self.rpc("k-read-0123456789", "tools/call", {"name": "add_expense", "arguments": {}}).json())
+        self.assertEqual(self.client.get("/mcp/").status_code, 405)
+
+    def test_add_expense_goes_to_review_with_lines_and_receipt(self) -> None:
+        import base64
+
+        png = base64.b64encode(TINY_GIF).decode()
+        bad = self.call("k-write-0123456789", "add_expense", {"amount": 10, "category": "ingredients", "receipt_base64": png})
+        self.assertTrue(bad["isError"])  # a GIF isn't a receipt photo
+        jpg = base64.b64encode(b"\xff\xd8\xff\xe0" + b"0" * 50).decode()
+        r = self.call("k-write-0123456789", "add_expense", {
+            "amount": 1892, "category": "ingredients", "paid_from": "invest", "payer": "จูน", "date": timezone.localdate().isoformat(), "note": "Makro",
+            "receipt_base64": jpg, "items": [{"name": "แป้ง", "amount": 1783}, {"name": "ถุง", "amount": 109, "category": "packaging"},
+                                             {"name": "ส่วนตัว", "amount": 140, "not_shop": True}]})
+        self.assertFalse(r["isError"], r)
+        e = Expense.objects.get(note="Makro")
+        self.assertEqual((e.amount, e.paid_from, e.paid_by, e.agent, e.reviewed_at, e.items.count(), bool(e.receipt)),
+                         (1892, "invest", self.june.user, self.rw, None, 3, True))
+        wrong = self.call("k-write-0123456789", "add_expense", {"amount": 100, "category": "ingredients", "items": [{"name": "x", "amount": 90}]})
+        self.assertIn("add up", wrong["content"][0]["text"])
+        money = self.call("k-read-0123456789", "shop_money", {})["structuredContent"]
+        self.assertEqual(money["invested"], 1892)
+        self.assertEqual(self.ro.logs.count() + self.rw.logs.count(), 4)

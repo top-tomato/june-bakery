@@ -443,6 +443,7 @@ class Expense(models.Model):
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+")
     query = models.CharField("นักบัญชีถาม", max_length=160, blank=True)
     bill = models.ForeignKey("MonthlyBill", on_delete=models.SET_NULL, null=True, blank=True, related_name="payments")
+    agent = models.ForeignKey("AgentToken", on_delete=models.SET_NULL, null=True, blank=True, related_name="expenses")  # written by an AI agent
 
     class Meta:
         ordering = ["-date", "-created_at"]
@@ -610,6 +611,49 @@ class Payout(models.Model):
     @property
     def total(self):  # noqa: ANN201
         return self.share + self.reimburse
+
+
+class ExpenseItem(models.Model):
+    """บรรทัดในใบเสร็จ (ไม่ต้องกรอกก็ได้) · not_shop = ของส่วนตัวที่ขีดทับ ไม่นับ"""
+
+    expense = models.ForeignKey(Expense, on_delete=models.CASCADE, related_name="items")
+    name = models.CharField("ของ", max_length=120)
+    amount = models.DecimalField("บาท", max_digits=10, decimal_places=2)
+    category = models.CharField("หมวด", max_length=20, choices=Expense.CATEGORIES, default="ingredients")
+    not_shop = models.BooleanField("ไม่ใช่ของร้าน", default=False)
+    pos = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["pos", "pk"]
+
+
+class AgentToken(models.Model):
+    """กุญแจให้ AI agent ต่อ MCP (/mcp/) · เก็บแค่ hash · write = เพิ่มรายจ่ายได้ (เข้า รอตรวจ เสมอ)"""
+
+    name = models.CharField("ชื่อ", max_length=60)
+    token_hash = models.CharField(max_length=64, unique=True)
+    can_write = models.BooleanField("เพิ่มรายการได้", default=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")  # entries are written as this person
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class AgentLog(models.Model):
+    """ทุกครั้งที่ agent เรียกเครื่องมือ"""
+
+    token = models.ForeignKey(AgentToken, on_delete=models.CASCADE, related_name="logs")
+    tool = models.CharField(max_length=40)
+    args = models.TextField(blank=True)
+    ok = models.BooleanField(default=True)
+    result = models.CharField(max_length=300, blank=True)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-at"]
 
 
 class MonthlyBill(models.Model):

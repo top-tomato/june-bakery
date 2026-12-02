@@ -21,9 +21,9 @@
   <tbody>
   {% for r in rows %}
     {% if all_months and r.new_month %}<tr class="month"><td colspan="8">{{ r.new_month }}</td></tr>{% endif %}
-    <tr>
+    <tr {% if r.kind == 'out' %}class="go" onclick="if(!event.target.closest('a'))location='{% url 'team:expense-detail' r.pk %}'"{% endif %}>
       <td class="when">{{ r.day|date:"j M" }}</td>
-      <td class="what">{{ r.title }}</td>
+      <td class="what">{% if r.kind == 'out' %}<a href="{% url 'team:expense-detail' r.pk %}" class="plain">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}</td>
       <td class="lcat">{% if r.deposit %}<span class="tag dep">มัดจำ</span>{% else %}{{ r.cat }}{% endif %}</td>
       <td class="who">{% if r.kind == 'in' %}<span class="dim">จดโดย</span> {% endif %}{{ r.who }}</td>
       <td class="how">{% if r.how_kind == 'invest' %}<span class="tag inv">{{ r.how }}</span>{% elif r.how_kind == 'own' %}<span class="tag own">{{ r.how }}</span>{% else %}{{ r.how }}{% endif %}</td>

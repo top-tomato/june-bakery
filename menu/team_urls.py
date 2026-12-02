@@ -14,6 +14,7 @@ urlpatterns = [
     path("prep/<int:pk>/delivered/", team.delivered, name="delivered"),
     path("expense/", team.expense, name="expense"),
     path("expense/<int:pk>/", team.expense, name="expense-edit"),
+    path("expense/<int:pk>/detail/", team.expense_detail, name="expense-detail"),
     path("receipt/<int:pk>/", team.receipt, name="receipt"),
     path("delete/<str:kind>/<int:pk>/", team.delete, name="delete"),
     path("mine/", team.mine, name="mine"),

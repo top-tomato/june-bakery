@@ -1,0 +1,57 @@
+{% extends "team/base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="cols">
+<div>
+  <div class="box">
+    <div class="money-top"><div><small>{{ e.note|default:e.get_category_display }}</small>
+      <div class="money-big out-c">−{{ e.amount|floatformat:0|intcomma }} บาท</div></div>
+      <div class="acts-r">{% if can_fix %}<a class="btn ghost sm" href="{% url 'team:expense-edit' e.pk %}">แก้</a>{% endif %}
+        {% if tm.is_accountant and not e.reviewed_at %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="ok"><button class="btn in sm">ถูกต้อง</button></form>{% endif %}</div></div>
+    <dl class="facts">
+      <dt>วันที่</dt><dd>{{ day }}</dd>
+      <dt>หมวด</dt><dd>{{ e.get_category_display }}</dd>
+      <dt>ใครออกเงิน</dt><dd>{{ payer }} · {% if e.paid_from == 'invest' %}<span class="tag inv">{{ how }}</span>{% elif e.paid_from == 'own' %}<span class="tag own">{{ how }}</span>{% else %}{{ how }}{% endif %}</dd>
+      {% if e.bought_at %}<dt>ซื้อที่</dt><dd>{{ e.bought_at }}</dd>{% endif %}
+      <dt>กรอกโดย</dt><dd>{{ e.created_by.team.name|default:e.created_by.get_username|default:"-" }}{% if e.agent %} <span class="tag">AI: {{ e.agent.name }}</span>{% endif %} · {{ e.created_at|date:"j M H:i" }}</dd>
+      <dt>สถานะ</dt><dd>{% if e.reviewed_at %}<span class="tag inv" style="background:#e3f1e8;color:var(--good)">ตรวจแล้ว · {{ e.reviewed_by.team.name|default:e.reviewed_by.get_username }} {{ e.reviewed_at|date:"j M" }}</span>{% else %}<span class="tag w">รอตรวจ</span>{% endif %}
+        {% if e.query %}<br><span class="out-c" style="font-size:.85rem">นักบัญชีถาม: {{ e.query }}</span>{% endif %}</dd>
+    </dl>
+  </div>
+
+  <div class="sec">ของในใบเสร็จ <small>ไม่ต้องกรอกก็ได้ · กรอกแล้วรายงานตามหมวดแม่นขึ้น</small></div>
+  <form method="post" class="box" id="lines">{% csrf_token %}<input type="hidden" name="act" value="items">
+    <table class="tbl items">
+      <thead><tr><th>ของ</th><th>หมวด</th><th>บาท</th>{% if can_lines %}<th>ไม่ใช่ของร้าน</th><th></th>{% endif %}</tr></thead>
+      <tbody id="lb">
+      {% for i in items %}
+        {% if can_lines %}<tr><td><input name="i_name" value="{{ i.name }}" maxlength="120"></td>
+          <td><select name="i_cat">{% for v, l in cats %}<option value="{{ v }}" {% if i.category == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></td>
+          <td><input name="i_amount" inputmode="decimal" value="{{ i.amount|floatformat:'-2' }}" class="amt"></td>
+          <td class="c"><input type="checkbox" name="i_not" value="{{ forloop.counter0 }}" {% if i.not_shop %}checked{% endif %}></td>
+          <td><button type="button" class="del" aria-label="ลบบรรทัด">ลบ</button></td></tr>
+        {% else %}<tr {% if i.not_shop %}class="x"{% endif %}><td>{{ i.name }}</td><td>{% if i.not_shop %}<span class="tag">ไม่ใช่ของร้าน</span>{% else %}{{ i.get_category_display }}{% endif %}</td><td>{{ i.amount|floatformat:0|intcomma }}</td></tr>{% endif %}
+      {% empty %}{% if not can_lines %}<tr><td colspan="3" class="dim">ยังไม่ได้กรอก</td></tr>{% endif %}{% endfor %}
+      </tbody>
+      {% if items %}<tfoot><tr><td>ของร้าน</td><td></td><td>{{ shop|floatformat:0|intcomma }}</td>{% if can_lines %}<td></td><td></td>{% endif %}</tr></tfoot>{% endif %}
+    </table>
+    {% if by or not_shop %}<div class="chips">{% for l, v in by %}<span>{{ l }} {{ v|floatformat:0|intcomma }}</span>{% endfor %}{% if not_shop %}<span>ไม่ใช่ของร้าน {{ not_shop|floatformat:0|intcomma }}</span>{% endif %}</div>{% endif %}
+    {% if items %}<p class="note {% if matches %}in-c{% else %}out-c{% endif %}">{% if matches %}ยอดของร้าน {{ shop|floatformat:0|intcomma }} ตรงกับยอดรายจ่าย{% else %}ยอดของร้าน {{ shop|floatformat:0|intcomma }} ไม่ตรงกับยอดรายจ่าย {{ e.amount|floatformat:0|intcomma }} · เช็กอีกที{% endif %}{% if not_shop %} · ใบเสร็จรวม {{ shop|add:not_shop|floatformat:0|intcomma }}{% endif %}</p>{% endif %}
+    {% if can_lines %}<div class="acts-r" style="margin-top:10px"><button type="button" class="btn ghost sm" id="addLine">+ เพิ่มบรรทัด</button><button class="btn sm">บันทึก</button></div>{% endif %}
+  </form>
+</div>
+<div>
+  <div class="sec">ใบเสร็จ {% if e.receipt %}<small><a href="{% url 'team:receipt' e.pk %}" target="_blank">เปิดเต็มจอ</a></small>{% endif %}</div>
+  {% if e.receipt %}<a href="{% url 'team:receipt' e.pk %}" target="_blank"><img class="slip" src="{% url 'team:receipt' e.pk %}" alt="ใบเสร็จ"></a>
+  {% else %}<div class="box note" style="margin:0">ไม่มีใบเสร็จ{% if can_fix %} · <a href="{% url 'team:expense-edit' e.pk %}">แนบรูป</a>{% endif %}</div>{% endif %}
+</div>
+</div>
+{% endblock %}
+{% block js %}{% if can_lines %}<template id="lt"><tr><td><input name="i_name" maxlength="120"></td><td><select name="i_cat">{% for v, l in cats %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></td><td><input name="i_amount" inputmode="decimal" class="amt"></td><td class="c"><input type="checkbox" name="i_not"></td><td><button type="button" class="del" aria-label="ลบบรรทัด">ลบ</button></td></tr></template>
+<script>
+const lb = document.getElementById('lb')
+const renum = () => lb.querySelectorAll('input[name=i_not]').forEach((c, i) => { c.value = i })
+document.getElementById('addLine').onclick = () => { lb.appendChild(document.getElementById('lt').content.cloneNode(true)); renum(); lb.lastElementChild.querySelector('input').focus() }
+lb.addEventListener('click', e => { if (e.target.classList.contains('del')) { e.target.closest('tr').remove(); renum() } })
+if (!lb.children.length) document.getElementById('addLine').click()
+</script>{% endif %}{% endblock %}

@@ -28,7 +28,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from menu import books, line_auth, richmenu
-from menu.models import CapitalMove, ClosedDay, Expense, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
+from menu.models import AgentLog, AgentToken, CapitalMove, ClosedDay, Expense, ExpenseItem, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
 
 INVITE_HOURS = 24
 TH_DAYS_LONG = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
@@ -344,9 +344,51 @@ def expense(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> Http
 
 
 @team_view()
+def expense_detail(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse:
+    """One expense: the facts, the slip, and the lines on the receipt (optional)."""
+    e = get_object_or_404(Expense.objects.select_related("created_by__team", "paid_by__team", "reviewed_by", "agent"), pk=pk)
+    mine = tm.user_id in (e.created_by_id, e.paid_by_id)
+    if not (tm.is_accountant or tm.is_partner or mine):
+        raise Http404
+    can_lines = can_edit(tm, e) or (mine and not MonthClose.is_closed(e.date))
+    if request.method == "POST":
+        act = request.POST.get("act")
+        if act == "ok" and tm.is_accountant:
+            e.reviewed_at, e.reviewed_by, e.query = timezone.now(), request.user, ""
+            e.save(update_fields=["reviewed_at", "reviewed_by", "query"])
+            messages.success(request, "ตรวจแล้ว")
+        elif act == "items" and can_lines:
+            names, amts, cats, nots = (request.POST.getlist(k) for k in ("i_name", "i_amount", "i_cat", "i_not"))
+            keep = []
+            for i, (n, a, c) in enumerate(zip(names, amts, cats, strict=False)):
+                v = _dec(a)
+                if n.strip() and v is not None:
+                    keep.append(ExpenseItem(expense=e, name=n.strip()[:120], amount=v, category=c if c in dict(Expense.CATEGORIES) else "other",
+                                            not_shop=str(i) in nots, pos=i))
+            with transaction.atomic():
+                e.items.all().delete()
+                ExpenseItem.objects.bulk_create(keep)
+            messages.success(request, f"บันทึกของในใบเสร็จ {len(keep)} บรรทัด")
+        return redirect("team:expense-detail", e.pk)
+    items = list(e.items.all())
+    shop = sum((i.amount for i in items if not i.not_shop), Decimal(0))
+    not_shop = sum((i.amount for i in items if i.not_shop), Decimal(0))
+    by = {}
+    for i in items:
+        if not i.not_shop:
+            by[i.get_category_display()] = by.get(i.get_category_display(), Decimal(0)) + i.amount
+    how = {"bank": "บัญชีร้าน", "cash": "เงินสดร้าน", "own": "เงินตัวเอง · ร้านคืนให้", "invest": "เงินตัวเอง · ลงทุน (ไม่ต้องคืน)"}[e.paid_from]
+    return render(request, "team/expense_detail.html", ctx(request, tm, "รายละเอียดรายจ่าย", "team:ledger" if tm.is_accountant else "team:mine",
+                                                         e=e, items=items, shop=shop, not_shop=not_shop, by=sorted(by.items(), key=lambda x: -x[1]),
+                                                         how=how, day=f"{th_day(e.date)} {e.date.year + 543}", payer=_name(e.payer) if e.paid_from in ("own", "invest") else "ร้าน",
+                                                         can_lines=can_lines, can_fix=can_edit(tm, e), cats=Expense.CATEGORIES,
+                                                         matches=not items or shop == e.amount))
+
+
+@team_view()
 def receipt(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
     e = get_object_or_404(Expense, pk=pk)
-    if not e.receipt or not (tm.is_accountant or e.created_by_id == tm.user_id):
+    if not e.receipt or not (tm.is_accountant or tm.is_partner or tm.user_id in (e.created_by_id, e.paid_by_id)):
         raise Http404
     r = FileResponse(e.receipt.open("rb"))
     r["Cache-Control"] = "private, max-age=3600"
@@ -707,6 +749,15 @@ def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
             b.save()
         elif act == "bill_remove":
             MonthlyBill.objects.filter(pk=request.POST.get("pk")).update(is_active=False)
+        elif act == "agent_add":
+            name = (request.POST.get("name") or "").strip()[:60] or "AI agent"
+            key = "june_" + secrets.token_urlsafe(32)
+            from menu.mcp import token_hash
+
+            AgentToken.objects.create(name=name, token_hash=token_hash(key), can_write=bool(request.POST.get("write")), user=request.user)
+            request.session["agent_key"] = [name, key]
+        elif act == "agent_off":
+            AgentToken.objects.filter(pk=request.POST.get("pk")).update(is_active=False)
         elif act == "keep":
             v = _dec(request.POST.get("v"))
             if v is not None and 0 <= v <= 100:
@@ -725,4 +776,7 @@ def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
     return render(request, "team/members.html", ctx(request, tm, "ทีมงาน", "team:home", people=people, perms=TeamMember.PERMS, invite_url=invite_url,
                                                     invite_for=inv[0] if inv else None, total_pct=sum((p.share_pct for p in partners), Decimal(0)),
                                                     n_partners=len(partners), keep_pct=shop_info.keep_pct, has_acct=any(p.is_accountant for p in people),
-                                                    bills=MonthlyBill.objects.filter(is_active=True), cats=Expense.CATEGORIES))
+                                                    bills=MonthlyBill.objects.filter(is_active=True), cats=Expense.CATEGORIES,
+                                                    agents=AgentToken.objects.filter(is_active=True), agent_key=request.session.pop("agent_key", None),
+                                                    agent_logs=AgentLog.objects.select_related("token")[:15],
+                                                    mcp_url=request.build_absolute_uri("/mcp/")))
