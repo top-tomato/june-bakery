@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · หน้าทีมงานบนคอม (แบบ ก)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* /team/ on a computer (>= 900px): side menu like the old back office + full-width content and tables.
+   Phones / LINE keep the current one-column layout. Click the menu to switch pages. Every number is SAMPLE. */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--peach:#F3A18F;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink);padding-left:248px}
+.banner{position:fixed;right:14px;bottom:14px;background:#2a2a2a;color:#f2ece0;font-size:.8rem;border-radius:12px;padding:8px 12px;z-index:50;max-width:330px;line-height:1.5}
+.side{position:fixed;left:0;top:0;bottom:0;width:248px;background:var(--green);color:var(--cream);display:flex;flex-direction:column;padding:18px 12px 14px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 16px;border-bottom:1px solid rgba(255,246,230,.14);margin-bottom:8px}
+.brand .lg{width:56px;height:38px;background:var(--cream);-webkit-mask:url(img/logo.png) center/contain no-repeat;mask:url(img/logo.png) center/contain no-repeat}
+.brand b{font:600 .95rem Mitr,sans-serif;display:block}
+.brand small{opacity:.7;font-size:.78rem}
+.side nav{display:grid;gap:2px;overflow:auto}
+.side .grp{font-size:.72rem;letter-spacing:.06em;opacity:.55;padding:14px 12px 4px}
+.side a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--cream);text-decoration:none;font-size:.95rem;opacity:.86;cursor:pointer}
+.side a:hover{background:rgba(255,246,230,.08);opacity:1}
+.side a.on{background:var(--cream);color:var(--ink);opacity:1;font-weight:600}
+.side a svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.side a .badge{margin-left:auto;font-size:.72rem;background:var(--peach);color:var(--ink);border-radius:99px;padding:1px 8px}
+.side .me{margin-top:auto;border-top:1px solid rgba(255,246,230,.14);padding-top:10px;font-size:.84rem}
+.side .me .who{display:flex;align-items:center;gap:10px;padding:6px 12px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 .9rem Mitr,sans-serif;color:#fff;flex:none}
+.side .me small{display:block;opacity:.7;font-size:.72rem}
+header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:14px}
+header h1{font:600 1.3rem Mitr,sans-serif;flex:1}
+header .sub{font-size:.85rem;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:500 .9rem Mitr,sans-serif;padding:9px 16px;cursor:pointer;white-space:nowrap}
+.btn.in{background:var(--good)}.btn.out{background:var(--bad)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:5px 11px;font-size:.8rem}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+main{padding:22px 28px 60px;max-width:1240px}
+.view[hidden]{display:none}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1.4fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1200px){.g4{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tile small{display:block;font-size:.8rem;color:var(--muted)}
+.tile strong{font:600 1.6rem Mitr,sans-serif}
+.tile.dark{background:var(--green);color:var(--cream);border:0}
+.tile.dark small{color:var(--cream);opacity:.78}
+.in-c{color:var(--good)}.out-c{color:var(--bad)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.panel h2{font:600 1rem Mitr,sans-serif;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+.panel h2 a{font:400 .82rem Anuphan,sans-serif;color:var(--muted);cursor:pointer;text-decoration:underline}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:600;font-size:.78rem;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #f0e8da;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+td.num{font-family:Mitr,sans-serif;font-weight:500;white-space:nowrap}
+.chip{display:inline-block;font-size:.7rem;border-radius:99px;padding:1px 8px;background:#efe7d8;white-space:nowrap}
+.chip.w{background:#fdf0d5;color:var(--warn)}.chip.g{background:#e3f1e8;color:var(--good)}.chip.r{background:#fbe6e0;color:var(--bad)}
+.ok{width:32px;height:30px;border-radius:999px;border:1px solid #c5e1cf;background:#e3f1e8;color:var(--good);cursor:pointer;display:inline-grid;place-items:center}
+.ok svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.row-done td{opacity:.35}
+.filters{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.filters select,.filters input{font:inherit;font-size:.88rem;border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:#fff;color:var(--ink)}
+.mnav{display:inline-flex;align-items:center;gap:10px;font:600 1rem Mitr,sans-serif}
+.mnav button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.bar{height:10px;border-radius:5px;background:#efe7d8;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--peach)}
+.cat{display:grid;grid-template-columns:110px 1fr 80px;gap:10px;align-items:center;font-size:.88rem;margin:8px 0}
+.cat span:last-child{text-align:right;font-family:Mitr,sans-serif}
+.line2{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.93rem}
+.line2.t{font:600 1.1rem Mitr,sans-serif;border-top:2px solid var(--line);border-bottom:0;margin-top:4px;padding-top:10px}
+.steps{display:grid;gap:0}
+.chk{display:grid;grid-template-columns:30px 1fr 260px;gap:12px;align-items:center;padding:13px 0;border-bottom:1px dashed var(--line)}
+.chk:last-child{border-bottom:0}
+.chk .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 .8rem Mitr,sans-serif;background:#efe7d8}
+.chk.done .n{background:var(--good);color:#fff}
+.chk small{display:block;color:var(--muted);font-size:.78rem}
+.chk form{display:flex;gap:6px;justify-content:flex-end}
+.chk input{width:120px;font:inherit;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.perm{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:.78rem;cursor:pointer;color:var(--muted)}
+.perm.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.who-cell{display:flex;align-items:center;gap:10px}
+.note{font-size:.82rem;color:var(--muted);margin-top:10px;line-height:1.55}
+/* add sheet (right drawer) */
+.veil{position:fixed;inset:0;background:rgba(20,30,28,.4);z-index:30;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:440px;background:var(--paper);z-index:31;padding:20px 22px;overflow:auto;transform:translateX(100%);transition:transform .25s}
+.drawer.on{transform:none}.veil.on{display:block}
+.drawer h2{font:600 1.15rem Mitr,sans-serif;display:flex;justify-content:space-between;margin-bottom:6px}
+.drawer h2 button{border:0;background:none;font-size:1.3rem;cursor:pointer;color:var(--muted)}
+label.f{display:block;font-size:.8rem;color:var(--muted);margin:12px 0 5px}
+.drawer input,.drawer select{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.drop{border:1.5px dashed #cfc3ad;border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:.86rem;background:#fff}
+</style>
+</head>
+<body>
+<p class="banner">mock แบบ ก · บนคอม (กว้าง 900px ขึ้นไป) ได้เมนูซ้าย + หน้าเต็มจอ + ตาราง · บนมือถือ / LINE ยังเป็นหน้าเดิม · กดเมนูซ้ายเพื่อดูแต่ละหน้า · ตัวเลขเป็นตัวอย่าง</p>
+
+<aside class="side">
+  <div class="brand"><div class="lg"></div><div><b>ทีมงาน · บัญชี</b><small>June Bakery</small></div></div>
+  <nav id="nav">
+    <a data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>หน้าหลัก</a>
+    <div class="grp">จด</div>
+    <a data-add="in"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>+ รายรับ</a>
+    <a data-add="out"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>+ รายจ่าย</a>
+    <a data-v="prep"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>ต้องเตรียม<span class="badge">2 วันนี้</span></a>
+    <a data-v="mine"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/></svg>ที่ฉันจด</a>
+    <div class="grp">หุ้นส่วน</div>
+    <a data-v="shop"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/></svg>เงินของฉัน</a>
+    <div class="grp">นักบัญชี</div>
+    <a data-v="review"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>รอตรวจ<span class="badge" id="rvBadge">5</span></a>
+    <a data-v="ledger"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M8 15h3"/></svg>รายการทั้งหมด</a>
+    <a data-v="close"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>ปิดยอดเดือน</a>
+    <a data-v="split"><svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/></svg>แบ่งเงิน</a>
+    <a data-v="tax"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>ภาษี</a>
+    <a data-v="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.6 3.2-5.4 6-5.4s5.2 1.8 6 5.4M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.8c1.6.6 2.6 2.4 3 5.2"/></svg>ทีมงาน + สิทธิ์</a>
+  </nav>
+  <div class="me">
+    <a><svg viewBox="0 0 24 24"><path d="M4 20h16M5 20v-7h14v7M5 13l7-8 7 8"/></svg>หลังร้านเดิม (เมนู โปร Gallery)</a>
+    <div class="who"><span class="av" style="background:#E59A86">ท</span><div>ท๊อป<small>หุ้นส่วน · รายจ่าย · นักบัญชี</small></div></div>
+  </div>
+</aside>
+
+<header>
+  <h1 id="ttl">หน้าหลัก</h1>
+  <span class="sub" id="sub">วันพุธ 2 ธ.ค. 2569</span>
+  <button class="btn in" data-add="in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>รายรับ</button>
+  <button class="btn out" data-add="out"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>รายจ่าย</button>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="view" id="v-home">
+    <div class="grid g4">
+      <div class="tile"><small>เงินเข้า ธ.ค.</small><strong class="in-c">60,000</strong></div>
+      <div class="tile"><small>เงินออก ธ.ค.</small><strong class="out-c">38,000</strong></div>
+      <div class="tile dark"><small>กำไร ธ.ค. (ยังไม่ปิดยอด)</small><strong>22,000</strong></div>
+      <div class="tile"><small>เงินของฉัน (หุ้น 30%)</small><strong>5,580</strong></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="panel"><h2>รอตรวจ <a onclick="go('review')">ตรวจทั้งหมด ›</a></h2>
+        <table><thead><tr><th>รายการ</th><th>คนจด</th><th class="r">จำนวน</th></tr></thead><tbody>
+          <tr><td>กล่อง 100 ใบ <span class="chip r">ไม่มีใบเสร็จ</span></td><td>เจม</td><td class="r num out-c">−500</td></tr>
+          <tr><td>มะพร้าว 10 ลูก</td><td>ท๊อป</td><td class="r num out-c">−300</td></tr>
+          <tr><td>ชิฟฟ่อน 2 กล่อง <span class="chip w">เงินสด</span></td><td>เมร์</td><td class="r num in-c">+240</td></tr>
+        </tbody></table></div>
+      <div class="panel"><h2>ต้องเตรียมวันนี้ <a onclick="go('prep')">ดูทั้งหมด ›</a></h2>
+        <table><tbody>
+          <tr><td class="num">11:00</td><td>คุณแนน · 4 กล่อง</td><td class="r"><span class="chip g">ส่งแล้ว</span></td></tr>
+          <tr><td class="num">14:00</td><td>บริษัท ก. · 10 กล่อง</td><td class="r"><span class="chip w">ยังไม่ส่ง</span></td></tr>
+        </tbody></table>
+        <h2 style="margin-top:16px">ปิดยอด พ.ย. 2569 <a onclick="go('close')">ไปปิดยอด ›</a></h2>
+        <p class="note" style="margin:0">ยังไม่ปิด · ทำต้นเดือนหลังตรวจรายการครบ</p></div>
+    </div>
+  </section>
+
+  <!-- PREP -->
+  <section class="view" id="v-prep" hidden>
+    <div class="filters"><select><option>วันนี้ · 2</option><option>พรุ่งนี้ · 1</option><option>ทั้งหมด · 3</option></select></div>
+    <div class="panel"><table><thead><tr><th>วันเวลารับ</th><th>ลูกค้า / งาน</th><th>ขนม</th><th>รับยังไง</th><th>จ่าย</th><th>จด</th><th class="r">สถานะ</th></tr></thead><tbody>
+      <tr><td class="num">พ. 2 ธ.ค. 11:00</td><td>คุณแนน</td><td>ชิฟฟ่อน × 4</td><td>หน้าร้าน</td><td>โอน</td><td>ขอแยกถุง</td><td class="r"><button class="btn ghost sm">ส่งแล้ว</button></td></tr>
+      <tr><td class="num">พ. 2 ธ.ค. 14:00</td><td>บริษัท ก.</td><td>ชิฟฟ่อน × 10</td><td>Grab</td><td>โอน</td><td>มัดจำ 500</td><td class="r"><button class="btn sm">ยังไม่ส่ง</button></td></tr>
+      <tr><td class="num">พฤ. 3 ธ.ค. 09:30</td><td>คุณบี</td><td>ชิฟฟ่อน × 6</td><td>ร้านไปส่ง</td><td>เงินสด</td><td></td><td class="r"><span class="chip">พรุ่งนี้</span></td></tr>
+    </tbody></table></div>
+  </section>
+
+  <!-- MINE -->
+  <section class="view" id="v-mine" hidden>
+    <div class="panel"><table><thead><tr><th>วันที่</th><th>รายการ</th><th>รายละเอียด</th><th class="r">จำนวน</th><th>สถานะ</th><th></th></tr></thead><tbody>
+      <tr><td>วันนี้</td><td>มะพร้าว 10 ลูก</td><td>วัตถุดิบ · เงินตัวเอง · มีใบเสร็จ</td><td class="r num out-c">−300</td><td><span class="chip">รอตรวจ</span></td><td class="r"><a href="#">แก้</a> · <a href="#" style="color:var(--bad)">ลบ</a></td></tr>
+      <tr><td>1 ธ.ค.</td><td>ค่าเช่าที่</td><td>ค่าเช่า · บัญชีร้าน</td><td class="r num out-c">−6,000</td><td><span class="chip g">ตรวจแล้ว</span></td><td></td></tr>
+      <tr><td>30 พ.ย.</td><td>แป้ง ไข่ กะทิ</td><td>วัตถุดิบ · บัญชีร้าน · ไม่มีใบเสร็จ</td><td class="r num out-c">−1,200</td><td><span class="chip r">นักบัญชีขอใบเสร็จ</span></td><td></td></tr>
+    </tbody></table><p class="note">วันนี้แก้ / ลบได้ · วันก่อน ๆ ให้นักบัญชีแก้ (นักบัญชีแก้ได้ทุกรายการจนกว่าจะปิดยอด)</p></div>
+  </section>
+
+  <!-- SHOP -->
+  <section class="view" id="v-shop" hidden>
+    <div class="grid g4">
+      <div class="tile"><small>เงินเข้า</small><strong class="in-c">60,000</strong></div>
+      <div class="tile"><small>เงินออก</small><strong class="out-c">38,000</strong></div>
+      <div class="tile dark"><small>กำไรร้าน ธ.ค.</small><strong>22,000</strong></div>
+      <div class="tile"><small>ต้นทุนต่อกล่อง</small><strong>52</strong></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="panel"><h2>เงินของฉัน ธ.ค. (หุ้น 30%)</h2>
+        <div class="line2"><span>กำไร 22,000 − กันไว้ในร้าน 20%</span><span>17,600</span></div>
+        <div class="line2"><span>ส่วนของฉัน 30%</span><span>5,280</span></div>
+        <div class="line2"><span>คืนเงินที่ออกให้ร้านก่อน</span><span>300</span></div>
+        <div class="line2 t"><span>รวม</span><span>5,580 บาท</span></div>
+        <p class="note">ตัวเลขเปลี่ยนได้จนกว่านักบัญชีจะปิดยอด</p></div>
+      <div class="panel"><h2>เดือนก่อน ๆ</h2><table><tbody>
+        <tr><td>พ.ย. 2569</td><td><span class="chip g">โอนแล้ว 1 ธ.ค.</span></td><td class="r num">4,950</td></tr>
+        <tr><td>ต.ค. 2569</td><td><span class="chip g">โอนแล้ว 1 พ.ย.</span></td><td class="r num">3,120</td></tr>
+      </tbody></table></div>
+    </div>
+  </section>
+
+  <!-- REVIEW -->
+  <section class="view" id="v-review" hidden>
+    <div class="filters"><select><option>ทั้งหมด 5</option><option>รายรับ 2</option><option>รายจ่าย 3</option><option>มีปัญหา 1</option></select></div>
+    <div class="panel"><table><thead><tr><th>เวลา</th><th>รายการ</th><th>รายละเอียด</th><th>คนจด</th><th class="r">จำนวน</th><th>ถาม</th><th class="r">ตรวจ</th></tr></thead><tbody id="rvBody">
+      <tr><td>2 ธ.ค. 15:08</td><td>กล่อง 100 ใบ <span class="chip r">ไม่มีใบเสร็จ</span></td><td>กล่อง/ถุง · เงินตัวเอง</td><td>เจม</td><td class="r num out-c">−500</td><td><button class="btn ghost sm">ขอใบเสร็จ</button></td><td class="r"><button class="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button></td></tr>
+      <tr><td>2 ธ.ค. 15:02</td><td>มะพร้าว 10 ลูก</td><td>วัตถุดิบ · เงินตัวเอง · <a href="#">ใบเสร็จ</a></td><td>ท๊อป</td><td class="r num out-c">−300</td><td><button class="btn ghost sm">ถาม</button></td><td class="r"><button class="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button></td></tr>
+      <tr><td>2 ธ.ค. 11:40</td><td>ชิฟฟ่อน 2 กล่อง <span class="chip w">เงินสด</span></td><td>หน้าร้าน</td><td>เมร์</td><td class="r num in-c">+240</td><td><button class="btn ghost sm">ถาม</button></td><td class="r"><button class="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button></td></tr>
+      <tr><td>2 ธ.ค. 10:15</td><td>ชิฟฟ่อน 10 กล่อง · บริษัท ก.</td><td>สั่งล่วงหน้า · โอน</td><td>จูน</td><td class="r num in-c">+1,100</td><td><button class="btn ghost sm">ถาม</button></td><td class="r"><button class="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button></td></tr>
+      <tr><td>1 ธ.ค. 17:30</td><td>น้ำแข็ง + แก๊ส</td><td>อื่น ๆ · เงินสดร้าน · <a href="#">ใบเสร็จ</a></td><td>เจม</td><td class="r num out-c">−350</td><td><button class="btn ghost sm">ถาม</button></td><td class="r"><button class="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button></td></tr>
+    </tbody></table></div>
+  </section>
+
+  <!-- LEDGER -->
+  <section class="view" id="v-ledger" hidden>
+    <div class="filters"><span class="mnav"><button>‹</button>ธันวาคม 2569<button>›</button></span>
+      <select><option>ทั้งหมด</option><option>เงินเข้า</option><option>เงินออก</option></select><select><option>ทุกคน</option><option>เมร์</option><option>ท๊อป</option><option>จูน</option><option>เจม</option></select>
+      <input placeholder="ค้นหา…"><span style="flex:1"></span><button class="btn ghost">ดาวน์โหลดไฟล์ Excel</button></div>
+    <div class="grid g2">
+      <div class="panel"><table><thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / จ่ายจาก</th><th>คนจด</th><th class="r">เข้า</th><th class="r">ออก</th><th>ตรวจ</th></tr></thead><tbody>
+        <tr><td>2 ธ.ค.</td><td>ชิฟฟ่อน 2 กล่อง</td><td>หน้าร้าน · เงินสด</td><td>เมร์</td><td class="r num in-c">240</td><td></td><td><span class="chip">รอ</span></td></tr>
+        <tr><td>2 ธ.ค.</td><td>มะพร้าว 10 ลูก</td><td>วัตถุดิบ · เงินตัวเอง</td><td>ท๊อป</td><td></td><td class="r num out-c">300</td><td><span class="chip">รอ</span></td></tr>
+        <tr><td>1 ธ.ค.</td><td>ชุดเบรก 40 กล่อง · บริษัท ข.</td><td>LINE · โอน</td><td>จูน</td><td class="r num in-c">3,600</td><td></td><td><span class="chip g">✓</span></td></tr>
+        <tr><td>1 ธ.ค.</td><td>ค่าเช่าที่ ธ.ค.</td><td>ค่าเช่า · บัญชีร้าน</td><td>ท๊อป</td><td></td><td class="r num out-c">6,000</td><td><span class="chip g">✓</span></td></tr>
+        <tr><td colspan="4" style="font-weight:600">รวมทั้งเดือน</td><td class="r num in-c">60,000</td><td class="r num out-c">38,000</td><td></td></tr>
+      </tbody></table></div>
+      <div class="panel"><h2>เงินออกตามหมวด</h2>
+        <div class="cat"><span>วัตถุดิบ</span><div class="bar"><i style="width:100%"></i></div><span>20,000</span></div>
+        <div class="cat"><span>ค่าเช่า</span><div class="bar"><i style="width:30%"></i></div><span>6,000</span></div>
+        <div class="cat"><span>กล่อง/ถุง</span><div class="bar"><i style="width:30%"></i></div><span>6,000</span></div>
+        <div class="cat"><span>ค่าน้ำไฟ</span><div class="bar"><i style="width:15%"></i></div><span>3,000</span></div>
+        <div class="cat"><span>ค่าส่ง / อื่น ๆ</span><div class="bar"><i style="width:15%"></i></div><span>3,000</span></div>
+        <p class="note">ต้นทุนต่อกล่อง ≈ (วัตถุดิบ + กล่อง/ถุง) ÷ 500 กล่อง = <b>52 บาท</b></p></div>
+    </div>
+  </section>
+
+  <!-- CLOSE -->
+  <section class="view" id="v-close" hidden>
+    <div class="filters"><span class="mnav"><button>‹</button>พฤศจิกายน 2569<button>›</button></span></div>
+    <div class="grid g2">
+      <div class="panel steps">
+        <div class="chk done"><span class="n">✓</span><div>ตรวจทุกรายการ<small>ครบแล้ว</small></div><div></div></div>
+        <div class="chk"><span class="n">2</span><div>นับเงินสดในกล่อง<small>เดือนนี้เงินสดเข้า 2,400 · จ่ายด้วยเงินสด 550</small></div><form onsubmit="return false"><input placeholder="นับได้"><button class="btn ghost sm">บันทึก</button></form></div>
+        <div class="chk"><span class="n">3</span><div>ยอดในแอปธนาคารของร้าน<small>ยอดคงเหลือวันสิ้นเดือน</small></div><form onsubmit="return false"><input placeholder="ยอด"><button class="btn ghost sm">บันทึก</button></form></div>
+        <div class="chk"><span class="n">4</span><div>ปิดยอดพฤศจิกายน 2569<small>ปิดแล้วแก้ / เพิ่มรายการของเดือนนี้ไม่ได้</small></div><div style="text-align:right"><button class="btn" disabled style="opacity:.4">ปิดยอด</button></div></div>
+      </div>
+      <div class="panel"><h2>สรุป พ.ย.</h2>
+        <div class="line2"><span>เงินเข้า</span><span class="in-c">52,800</span></div>
+        <div class="line2"><span>เงินออก</span><span class="out-c">−36,300</span></div>
+        <div class="line2 t"><span>กำไร</span><span>16,500 บาท</span></div></div>
+    </div>
+  </section>
+
+  <!-- SPLIT -->
+  <section class="view" id="v-split" hidden>
+    <div class="filters"><span class="mnav"><button>‹</button>ธันวาคม 2569<button>›</button></span></div>
+    <div class="grid g2">
+      <div class="panel"><table><thead><tr><th>หุ้นส่วน</th><th class="r">หุ้น</th><th class="r">ส่วนแบ่ง</th><th class="r">คืนเงิน</th><th class="r">รวมโอน</th><th class="r">สถานะ</th></tr></thead><tbody>
+        <tr><td><span class="who-cell"><span class="av" style="background:#E59A86">ท</span>ท๊อป</span></td><td class="r">30%</td><td class="r num">5,280</td><td class="r num">300</td><td class="r num">5,580</td><td class="r"><button class="btn ghost sm">ยังไม่โอน</button></td></tr>
+        <tr><td><span class="who-cell"><span class="av" style="background:#3E5D58">จ</span>จูน</span></td><td class="r">40%</td><td class="r num">7,040</td><td class="r num">0</td><td class="r num">7,040</td><td class="r"><button class="btn ghost sm">ยังไม่โอน</button></td></tr>
+        <tr><td><span class="who-cell"><span class="av" style="background:#C9A34E">จ</span>เจม</span></td><td class="r">30%</td><td class="r num">5,280</td><td class="r num">500</td><td class="r num">5,780</td><td class="r"><button class="btn ghost sm">ยังไม่โอน</button></td></tr>
+      </tbody></table><p class="note">ปุ่ม "โอนแล้ว" กดได้หลังปิดยอดเดือน</p></div>
+      <div class="panel"><h2>คิดยังไง</h2>
+        <div class="line2"><span>เงินเข้า</span><span class="in-c">60,000</span></div>
+        <div class="line2"><span>เงินออก</span><span class="out-c">−38,000</span></div>
+        <div class="line2"><span>กำไร</span><span>22,000</span></div>
+        <div class="line2"><span>กันไว้ในร้าน 20%</span><span class="out-c">−4,400</span></div>
+        <div class="line2 t"><span>เงินแบ่ง</span><span>17,600 บาท</span></div></div>
+    </div>
+  </section>
+
+  <!-- TAX -->
+  <section class="view" id="v-tax" hidden>
+    <div class="grid g3">
+      <div class="panel"><h2>ภ.ง.ด.90 ทั้งปี 2569 <span class="chip w">ยื่นภายใน 31 มี.ค. 2570</span></h2>
+        <div class="line2"><span>รายได้</span><span>95,000</span></div><div class="line2"><span>หักเหมา 60%</span><span>−57,000</span></div>
+        <div class="line2"><span>ลดหย่อน 30,000 × 3 คน</span><span>−90,000</span></div><div class="line2 t"><span>ภาษีโดยประมาณ</span><span>0 บาท</span></div></div>
+      <div class="panel"><h2>ภ.ง.ด.94 ครึ่งปี 2570 <span class="chip">ยื่นภายใน 30 ก.ย. 2570</span></h2><p class="note">ม.ค.–มิ.ย. 2570 ยังไม่มีรายการ</p></div>
+      <div class="panel"><h2>หมายเหตุ</h2><p class="note" style="margin:0">เงินได้สุทธิ 150,000 แรกไม่เสียภาษี · หุ้นส่วนแต่ละคนต้องยื่นภาษีส่วนตัวของส่วนแบ่งด้วย · ตัวเลขประมาณ ให้สรรพากร (1161) หรือนักบัญชียืนยันก่อนยื่น</p></div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section class="view" id="v-team" hidden>
+    <div class="grid g2">
+      <div class="panel"><h2>ทีมงาน <span class="chip g">หุ้นรวม 100%</span></h2>
+        <table><thead><tr><th>ชื่อ</th><th>สิทธิ์ (กดเปิด/ปิด)</th><th class="r">หุ้น</th><th>LINE</th><th></th></tr></thead><tbody>
+          <tr><td><span class="who-cell"><span class="av" style="background:#E59A86">ท</span>ท๊อป</span></td><td><button class="perm">รายรับ</button> <button class="perm on">รายจ่าย</button> <button class="perm on">หุ้นส่วน</button> <button class="perm on">นักบัญชี</button></td><td class="r">30%</td><td><span class="chip g">ผูกแล้ว</span></td><td class="r"><button class="btn ghost sm">ลิงก์ใหม่</button></td></tr>
+          <tr><td><span class="who-cell"><span class="av" style="background:#8aa39d">ม</span>เมร์</span></td><td><button class="perm on">รายรับ</button> <button class="perm">รายจ่าย</button> <button class="perm">หุ้นส่วน</button> <button class="perm">นักบัญชี</button></td><td class="r">-</td><td><span class="chip w">ยังไม่ผูก</span></td><td class="r"><button class="btn ghost sm">ส่งลิงก์ผูก</button></td></tr>
+          <tr><td><span class="who-cell"><span class="av" style="background:#3E5D58">จ</span>จูน</span></td><td><button class="perm on">รายรับ</button> <button class="perm on">รายจ่าย</button> <button class="perm on">หุ้นส่วน</button> <button class="perm">นักบัญชี</button></td><td class="r">40%</td><td><span class="chip g">ผูกแล้ว</span></td><td class="r"><button class="btn ghost sm">ลิงก์ใหม่</button></td></tr>
+          <tr><td><span class="who-cell"><span class="av" style="background:#C9A34E">จ</span>เจม</span></td><td><button class="perm on">รายรับ</button> <button class="perm on">รายจ่าย</button> <button class="perm on">หุ้นส่วน</button> <button class="perm">นักบัญชี</button></td><td class="r">30%</td><td><span class="chip w">ยังไม่ผูก</span></td><td class="r"><button class="btn ghost sm">ส่งลิงก์ผูก</button></td></tr>
+        </tbody></table></div>
+      <div class="panel"><h2>เพิ่มคน</h2>
+        <label class="f" style="margin-top:0">ชื่อเล่น</label><input style="width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 11px" placeholder="เช่น เมร์">
+        <label class="f">สิทธิ์</label><div class="seg"><button>รายรับ</button><button>รายจ่าย</button><button>หุ้นส่วน</button><button>นักบัญชี</button></div>
+        <button class="btn" style="margin-top:14px;width:100%;justify-content:center">เพิ่ม แล้วสร้างลิงก์ผูกบัญชี</button>
+        <h2 style="margin-top:20px">กันกำไรไว้ในร้าน</h2><div style="display:flex;gap:8px;align-items:center"><input value="20" style="width:80px;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px"> % ของกำไรทุกเดือน <button class="btn ghost sm">บันทึก</button></div></div>
+    </div>
+  </section>
+</main>
+
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer"></aside>
+
+<script>
+const T = { home: 'หน้าหลัก', prep: 'ต้องเตรียม', mine: 'ที่ฉันจด', shop: 'เงินของฉัน', review: 'รอตรวจ', ledger: 'รายการทั้งหมด', close: 'ปิดยอดเดือน', split: 'แบ่งเงินหุ้นส่วน', tax: 'ภาษี', team: 'ทีมงาน + สิทธิ์' }
+function go(v) {
+  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v)
+  document.querySelectorAll('#nav a[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === v))
+  document.getElementById('ttl').textContent = T[v]
+  scrollTo(0, 0)
+}
+document.querySelectorAll('#nav a[data-v]').forEach(a => a.onclick = () => go(a.dataset.v))
+const IN = `<h2>+ รายรับ <button onclick="shut()">✕</button></h2>
+  <div class="seg"><button class="on">ขายเลย</button><button>สั่งล่วงหน้า</button></div>
+  <div class="two"><div><label class="f">จำนวนกล่อง</label><input value="2"></div><div><label class="f">ราคาต่อกล่อง</label><input value="120"></div></div>
+  <label class="f">สั่งทาง</label><div class="seg"><button class="on">LINE</button><button>หน้าร้าน</button><button>อื่น ๆ</button></div>
+  <label class="f">จ่ายด้วย</label><div class="seg"><button class="on">โอนเข้าบัญชีร้าน</button><button>เงินสด</button></div>
+  <label class="f">จด</label><input placeholder="เช่น ขอแยกถุง">
+  <button class="btn in" style="width:100%;justify-content:center;margin-top:16px;padding:12px">บันทึก · รวม 240 บาท</button>`
+const OUT = `<h2>+ รายจ่าย <button onclick="shut()">✕</button></h2>
+  <div class="two"><div><label class="f">จำนวนเงิน</label><input placeholder="0"></div><div><label class="f">วันที่</label><input type="date" value="2026-12-02"></div></div>
+  <label class="f">รายการ</label><input placeholder="เช่น มะพร้าว 10 ลูก">
+  <label class="f">หมวด</label><div class="seg"><button class="on">วัตถุดิบ</button><button>กล่อง/ถุง</button><button>ค่าเช่า</button><button>ค่าน้ำไฟ</button><button>ค่าส่ง</button><button>อื่น ๆ</button></div>
+  <label class="f">จ่ายจาก</label><div class="seg"><button class="on">บัญชีร้าน</button><button>เงินสดร้าน</button><button>เงินตัวเอง (ร้านคืนให้)</button></div>
+  <label class="f">ใบเสร็จ</label><div class="drop">ลากรูปใบเสร็จมาวาง หรือคลิกเพื่อเลือกไฟล์<br><small>ไม่มีใบเสร็จ? <a href="#">บอกว่าซื้อที่ไหนแทน</a></small></div>
+  <button class="btn out" style="width:100%;justify-content:center;margin-top:16px;padding:12px">บันทึก</button>`
+function shut() { document.getElementById('drawer').classList.remove('on'); document.getElementById('veil').classList.remove('on') }
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  const d = document.getElementById('drawer'); d.innerHTML = b.dataset.add === 'in' ? IN : OUT
+  d.classList.add('on'); document.getElementById('veil').classList.add('on')
+})
+document.getElementById('veil').onclick = shut
+document.addEventListener('click', e => {
+  const s = e.target.closest('.seg button'); if (s) s.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === s))
+  const p = e.target.closest('.perm'); if (p) p.classList.toggle('on')
+  const ok = e.target.closest('.ok'); if (ok) { ok.closest('tr').classList.add('row-done'); document.getElementById('rvBadge').textContent = document.querySelectorAll('#rvBody tr:not(.row-done)').length }
+})
+</script>
+</body>
+</html>
