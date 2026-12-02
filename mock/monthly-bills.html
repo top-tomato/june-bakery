@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* Monthly bills: set once (rent 8,000 · wages 15,000), every month the home page lists what's due,
-   one tap writes the expense (then attach the slip). Days are guesses: rent on the 1st, wages on the 30th. */
+   one tap writes the expense (then attach the slip). Both paid on the 1st. */
 :root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
 *{box-sizing:border-box;margin:0}
 body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
@@ -52,7 +52,7 @@ main{padding:14px 14px 70px}
   <div class="sec">หน้าหลัก · ต้องจ่ายเดือนธันวาคม <small>เห็นนักบัญชี + หุ้นส่วน</small></div>
   <div class="box" id="due">
     <div class="bill" data-k="rent"><div>ค่าเช่าร้าน <span class="pill late">เลยวันจ่าย 1 วัน</span></div><div class="s">ทุกวันที่ 1 · หมวด ค่าเช่า</div><div class="amt">8,000</div><div class="act"><button class="btn">จ่ายแล้ว</button></div></div>
-    <div class="bill" data-k="wage"><div>ค่าจ้างพนักงาน <span class="pill due">อีก 28 วัน</span></div><div class="s">ทุกวันที่ 30 · หมวด ค่าจ้าง</div><div class="amt">15,000</div><div class="act"><button class="btn">จ่ายแล้ว</button></div></div>
+    <div class="bill" data-k="wage"><div>ค่าจ้างพนักงาน <span class="pill late">เลยวันจ่าย 1 วัน</span></div><div class="s">ทุกวันที่ 1 · หมวด ค่าจ้าง</div><div class="amt">15,000</div><div class="act"><button class="btn">จ่ายแล้ว</button></div></div>
   </div>
   <div class="total"><span>รวมต่อเดือน</span><span>23,000 บาท</span></div>
   <p class="note">กด "จ่ายแล้ว" = ลงรายจ่ายให้เลย (ยอดตามที่ตั้ง แก้ได้) แล้วไปหน้าแนบสลิป<br>ปิดยอดเดือนไม่ได้ถ้ายังมีค่าประจำที่ยังไม่จ่าย (หรือกด "เดือนนี้ไม่ต้องจ่าย")</p>
@@ -61,14 +61,14 @@ main{padding:14px 14px 70px}
   <div class="sec">ตั้งค่าประจำ (นักบัญชี) <small>หน้า ทีมงาน + สิทธิ์</small></div>
   <div class="box">
     <div class="bill"><div>ค่าเช่าร้าน</div><div class="s">ทุกวันที่ 1 · ค่าเช่า · จ่ายจากบัญชีร้าน</div><div class="amt">8,000</div><div class="act"><button class="btn ghost">แก้</button></div></div>
-    <div class="bill"><div>ค่าจ้างพนักงาน</div><div class="s">ทุกวันที่ 30 · ค่าจ้าง · จ่ายจากบัญชีร้าน</div><div class="amt">15,000</div><div class="act"><button class="btn ghost">แก้</button></div></div>
+    <div class="bill"><div>ค่าจ้างพนักงาน</div><div class="s">ทุกวันที่ 1 · ค่าจ้าง · จ่ายจากบัญชีร้าน</div><div class="amt">15,000</div><div class="act"><button class="btn ghost">แก้</button></div></div>
     <div class="form">
       <label>เพิ่มค่าประจำ</label>
       <div class="row3"><input placeholder="ชื่อ เช่น ค่าเน็ต"><input placeholder="บาท" inputmode="decimal"><select><option>วันที่ 1</option><option>วันที่ 5</option><option>วันที่ 15</option><option>วันที่ 30</option></select></div>
       <button class="btn ghost" style="justify-self:start">+ เพิ่ม</button>
     </div>
   </div>
-  <p class="note">หมวดใหม่ "ค่าจ้าง" (เดิมไม่มี) · วันที่จ่ายผมเดาไว้ เปลี่ยนได้</p>
+  <p class="note">หมวดใหม่ "ค่าจ้าง" (เดิมไม่มี)</p>
 </div>
 </div>
 </main>
