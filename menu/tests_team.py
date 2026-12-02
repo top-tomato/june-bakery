@@ -141,11 +141,11 @@ class TeamBooksTests(TestCase):
         self.assertEqual((by["จูน"].share, by["จูน"].reimburse, by["จูน"].total), (12_320, 700, 13_020))
         self.assertEqual([(s.member.name, s.reimburse) for s in others], [("เมร์", 300)])
 
-    def test_deposit_is_not_spend_but_is_paid_back(self) -> None:
+    def test_deposit_counts_as_money_gone_and_is_paid_back(self) -> None:
         Expense.objects.create(date=self.m.replace(day=11), amount=15_000, category="deposit", paid_from="own", created_by=self.june.user)
         mb = books.month_books(self.m)
-        self.assertEqual((mb.spend, mb.deposits, mb.profit), (38_000, 15_000, 22_000))
-        self.assertNotIn("deposit", dict(mb.by_category))
+        self.assertEqual((mb.spend, mb.deposits, mb.profit), (53_000, 0, 7_000))  # owner's call: a deposit is spent
+        self.assertIn("deposit", dict(mb.by_category))
         by = {s.member.name: s for s in books.split(mb)[0]}
         self.assertEqual(by["จูน"].reimburse, 15_700)
 
@@ -360,7 +360,7 @@ class TeamCapitalTests(TestCase):
 
     def test_capital_by_share_and_who_sends_whom(self) -> None:
         m = books.shop_money()
-        self.assertEqual((m.have, m.owe_total, m.net, m.invested, m.deposits), (0, 0, 0, 20_608, 16_000))
+        self.assertEqual((m.have, m.owe_total, m.net, m.invested, m.deposits), (0, 0, 0, 20_608, 0))
         by = {c.member.name: c for c in m.capital}
         self.assertEqual((by["ท๊อป"].should, by["จูน"].put, by["เจมส์"].short), (4_122, 19_608, 7_243))
         self.assertEqual(sorted((x.sender.name, x.receiver.name, x.amount) for x in m.moves), [("ท๊อป", "จูน", 4_122), ("เจมส์", "จูน", 7_243)])

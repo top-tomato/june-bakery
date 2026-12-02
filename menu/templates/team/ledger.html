@@ -11,8 +11,8 @@
 
 <div class="tiles">
   <div class="tile"><small>เงินเข้า · {{ label }}</small><strong class="in-c">{{ totals.income|floatformat:0|intcomma }}</strong></div>
-  <div class="tile"><small>เงินออก (ไม่รวมมัดจำ)</small><strong class="out-c">{{ totals.spend|floatformat:0|intcomma }}</strong></div>
-  <div class="tile"><small>มัดจำ (ได้คืน)</small><strong>{{ totals.deposits|floatformat:0|intcomma }}</strong></div>
+  <div class="tile"><small>เงินออก</small><strong class="out-c">{{ totals.spend|floatformat:0|intcomma }}</strong></div>
+  {% if totals.deposits %}<div class="tile"><small>มัดจำ (ไม่นับเป็นเงินออก)</small><strong>{{ totals.deposits|floatformat:0|intcomma }}</strong></div>{% endif %}
 </div>
 
 {% if rows %}

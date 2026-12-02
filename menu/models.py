@@ -421,7 +421,8 @@ class Expense(models.Model):
         ("other", "อื่น ๆ"),
         ("deposit", "มัดจำ"),
     ]
-    NOT_SPEND = ("deposit",)  # money that comes back: left the shop's pocket but isn't a cost, so not in profit or tax
+    # categories left out of เงินออก / profit / tax. Empty: the owner counts deposits as money gone (2 Dec 2026)
+    NOT_SPEND: tuple[str, ...] = ()
 
     PAID_FROM = [("bank", "โอน / สแกนจากบัญชีร้าน"), ("cash", "เงินสดร้าน"), ("own", "เงินตัวเอง (ร้านคืนให้)"), ("invest", "เงินตัวเอง (ลงทุน)")]
     FORM_FROM = [("bank", "โอน / สแกนจากบัญชีร้าน"), ("cash", "เงินสดร้าน"), ("own", "เงินตัวเอง")]  # "own" splits into ลงทุน / ร้านคืนให้ for partners
