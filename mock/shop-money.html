@@ -23,7 +23,7 @@ main{padding:14px 14px 60px}
 .money .big{font-size:2.1rem;line-height:1.1;margin-top:2px}
 .neg{color:var(--bad)}.pos{color:var(--good)}
 .chip{display:inline-block;flex:none;font-size:.8rem;line-height:1.5;border-radius:99px;padding:3px 12px;white-space:nowrap}
-.chip.r{background:#fbe6e0;color:var(--bad)}.chip.g{background:#e3f1e8;color:var(--good)}
+.chip.minus{background:#fbe6e0;color:var(--bad)}.chip.plus{background:#e3f1e8;color:var(--good)}
 .say{font-size:.88rem;margin-top:6px;color:var(--ink)}
 .rows{margin-top:12px;border-top:1px solid var(--line)}
 .r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
@@ -90,7 +90,7 @@ function render(k) {
   document.getElementById('money').innerHTML = `
     <div class="top"><div><small>เงินร้านจริง ๆ (หักที่ติดคนในทีมแล้ว)</small>
       <div class="big num ${neg ? 'neg' : 'pos'}">${fmt(net)} บาท</div></div>
-      <span class="chip ${neg ? 'r' : 'g'}">${neg ? 'ติดลบ' : 'เป็นบวก'}</span></div>
+      <span class="chip ${neg ? 'minus' : 'plus'}">${neg ? 'ติดลบ' : 'เป็นบวก'}</span></div>
     <p class="say">${neg ? `ร้านยังไม่มีเงิน และยังต้องคืนเงินคนในทีม ${fmt(owe)} บาท` : 'ร้านมีเงินพอ ไม่ได้ติดเงินใคร'}</p>
     <div class="rows">
       <div class="r"><div>เงินในบัญชีร้าน + เงินสด</div><div class="s">เงินเข้าทั้งหมด − ที่จ่ายจากเงินร้าน − ที่แบ่ง/คืนไปแล้ว</div><div class="v num">${fmt(d.have)}</div></div>
