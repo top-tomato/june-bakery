@@ -138,7 +138,8 @@ input,select{width:100%;font:inherit;border:1px solid var(--line);border-radius:
       <div class="tile"><small>เงินออก</small><strong class="out">38,000</strong></div>
       <div class="tile big"><small>กำไรเดือนนี้ (เงินเข้า − เงินออก)</small><strong>22,000 บาท</strong></div>
       <div class="tile"><small>เงินในบัญชีร้านตอนนี้</small><strong>41,250</strong></div>
-      <div class="tile"><small>ขายได้</small><strong>500 <span style="font-size:.9rem">กล่อง</span></strong></div>
+      <div class="tile"><small>เงินสดร้าน (ในกล่อง)</small><strong>1,850</strong></div>
+      <div class="tile" style="grid-column:span 2"><small>ขายได้</small><strong>500 <span style="font-size:.9rem">กล่อง</span></strong></div>
     </div>
 
     <div class="fa">
@@ -223,8 +224,13 @@ input,select{width:100%;font:inherit;border:1px solid var(--line);border-radius:
   <label>หมวด</label>
   <div class="seg" id="cats"><button class="on">วัตถุดิบ</button><button>บรรจุภัณฑ์</button><button>ค่าเช่า</button><button>ค่าส่ง</button><button>ค่าแรง</button><button>อื่น ๆ</button></div>
   <label>จ่ายจาก</label>
-  <div class="seg" id="from"><button class="on">บัญชีร้าน</button><button>A ออกให้ก่อน</button><button>B ออกให้ก่อน</button><button>C ออกให้ก่อน</button></div>
-  <div class="two"><div><label>วันที่</label><input type="date" value="2026-12-02"></div><div><label>รูปใบเสร็จ</label><input type="file" accept="image/*"></div></div>
+  <div class="seg" id="from"><button class="on">โอน / สแกนจากบัญชีร้าน</button><button>เงินสดร้าน</button><button>ออกเงินตัวเองให้ก่อน</button></div>
+  <p class="note" style="margin-top:4px">"ออกเงินตัวเองให้ก่อน" = ร้านจะขึ้นยอดต้องคืนให้คนนั้น แล้วคืนตอนแบ่งเงินสิ้นเดือน</p>
+  <label>วันที่</label><input type="date" value="2026-12-02">
+  <label>ใบเสร็จ</label>
+  <div class="seg" id="rc"><button class="on">ถ่ายรูปใบเสร็จ</button><button>ไม่มีใบเสร็จ</button></div>
+  <div id="rcPhoto"><input type="file" accept="image/*" capture="environment" style="margin-top:6px"></div>
+  <div id="rcNone" hidden><label>ซื้อที่ไหน (แทนใบเสร็จ)</label><input placeholder="เช่น แม่ค้ามะพร้าว ตลาด อ.ต.ก."><p class="note" style="margin-top:4px">ถ่ายรูปของที่ซื้อแนบแทนได้ · นักบัญชีจะเห็นป้าย "ไม่มีใบเสร็จ"</p></div>
   <button class="btn" style="width:100%;justify-content:center;margin-top:16px;padding:12px" data-toast="บันทึกแล้ว (ตัวอย่าง)">บันทึก</button>
 </div>
 <div class="toast" id="toast"></div>
@@ -293,6 +299,7 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
   open(true)
 })
 $('#veil').onclick = () => open(false)
+$('#rc').addEventListener('click', e => { if (e.target.tagName !== 'BUTTON') return; const none = e.target.textContent.includes('ไม่มี'); $('#rcPhoto').hidden = none; $('#rcNone').hidden = !none })
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-toast]')
   if (!t) return
