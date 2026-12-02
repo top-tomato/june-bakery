@@ -25,10 +25,12 @@
   <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/></symbol>
   <symbol id="i-rcpt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
   <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 10 6 4h12l2 6M4 10h16v10H4ZM9 20v-5h6v5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.6 3.2-5.4 6-5.4s5.2 1.8 6 5.4M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.8c1.6.6 2.6 2.4 3 5.2"/></symbol>
 </svg>
 {% if tm and tm.any_perm %}
-{% url 'team:home' as u_home %}{% url 'team:income' as u_in %}{% url 'team:expense' as u_out %}{% url 'team:shop' as u_shop %}{% url 'team:review' as u_rv %}{% url 'team:prep' as u_prep %}{% url 'team:mine' as u_mine %}{% url 'team:ledger' as u_led %}{% url 'team:close' as u_close %}{% url 'team:split' as u_split %}{% url 'team:tax' as u_tax %}{% url 'team:members' as u_mem %}
+{% url 'team:home' as u_home %}{% url 'team:income' as u_in %}{% url 'team:expense' as u_out %}{% url 'team:shop' as u_shop %}{% url 'team:review' as u_rv %}{% url 'team:prep' as u_prep %}{% url 'team:mine' as u_mine %}{% url 'team:ledger' as u_led %}{% url 'team:close' as u_close %}{% url 'team:split' as u_split %}{% url 'team:tax' as u_tax %}{% url 'team:members' as u_mem %}{% url 'team:capital' as u_cap %}
 <aside class="side" aria-label="เมนูทีมงาน">
   <div class="brand"><div class="lg" role="img" aria-label="June" style="-webkit-mask-image:url('{% static 'backoffice/login-logo.png' %}');mask-image:url('{% static 'backoffice/login-logo.png' %}')"></div><div><b>ทีมงาน · บัญชี</b><small>June Bakery</small></div></div>
   <nav>
@@ -39,6 +41,7 @@
     {% if tm.can_income %}<a href="{{ u_prep }}"{% if request.path == u_prep %} class="on"{% endif %}><svg class="i"><use href="#i-list"/></svg>ต้องเตรียม{% if badges.prep %}<span class="badge">{{ badges.prep }} วันนี้</span>{% endif %}</a>{% endif %}
     {% if tm.can_income or tm.can_expense or tm.is_accountant %}<a href="{{ u_mine }}"{% if request.path == u_mine %} class="on"{% endif %}><svg class="i"><use href="#i-user"/></svg>ที่ฉันจด</a>{% endif %}
     {% if tm.is_partner %}<div class="grp">หุ้นส่วน</div><a href="{{ u_shop }}"{% if request.path == u_shop %} class="on"{% endif %}><svg class="i"><use href="#i-coin"/></svg>เงินของฉัน</a>{% endif %}
+    {% if tm.is_partner or tm.is_accountant %}{% if not tm.is_partner %}<div class="grp">หุ้นส่วน</div>{% endif %}<a href="{{ u_cap }}"{% if request.path == u_cap %} class="on"{% endif %}><svg class="i"><use href="#i-swap"/></svg>เงินลงทุน</a>{% endif %}
     {% if tm.is_accountant %}<div class="grp">นักบัญชี</div>
     <a href="{{ u_rv }}"{% if request.path == u_rv %} class="on"{% endif %}><svg class="i"><use href="#i-check"/></svg>รอตรวจ{% if badges.review %}<span class="badge">{{ badges.review }}</span>{% endif %}</a>
     <a href="{{ u_led }}"{% if request.path == u_led %} class="on"{% endif %}><svg class="i"><use href="#i-book"/></svg>รายการทั้งหมด</a>

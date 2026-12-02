@@ -13,7 +13,7 @@ from django.db.models import F, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from menu.models import Expense, MonthClose, Order, Payout, ShopInfo, TeamMember
+from menu.models import CapitalMove, Expense, MonthClose, Order, Payout, ShopInfo, TeamMember
 
 TH_MONTHS_LONG = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
 ZERO = Decimal(0)
@@ -161,6 +161,94 @@ def split(mb: Month) -> tuple[list[Share], list[Share]]:
         elif r:
             others.append(Share(tm, ZERO, ZERO, r, paid.get(tm.pk)))
     return partners, others
+
+
+# ---------------------------------------------------------------- the shop's money + partners' capital
+
+
+@dataclass
+class Capital:
+    member: TeamMember
+    pct: Decimal
+    should: Decimal  # by share %
+    put: Decimal  # own money spent as "invest" + sent to other partners − received from them
+
+    @property
+    def gap(self) -> Decimal:  # + put in too much · − still owes
+        return self.put - self.should
+
+    @property
+    def short(self) -> Decimal:
+        return -self.gap
+
+
+@dataclass
+class Move:
+    sender: TeamMember
+    receiver: TeamMember
+    amount: Decimal
+
+
+@dataclass
+class ShopMoney:
+    have: Decimal  # bank + cash by the books
+    owe: list[tuple[TeamMember | None, Decimal]]  # own money not paid back yet, per person
+    deposits: Decimal
+    invested: Decimal
+    capital: list[Capital]
+    moves: list[Move]
+
+    @property
+    def owe_total(self) -> Decimal:
+        return sum((v for _, v in self.owe), ZERO)
+
+    @property
+    def net(self) -> Decimal:
+        return self.have - self.owe_total
+
+
+def _by_payer(qs) -> dict[int, Decimal]:  # noqa: ANN001
+    rows = qs.annotate(who=Coalesce("paid_by", "created_by")).filter(who__isnull=False)
+    return {uid: Decimal(v) for uid, v in rows.values_list("who").annotate(v=Sum("amount"))}
+
+
+def settle(capital: list[Capital]) -> list[Move]:
+    """Fewest transfers so everyone has put in their share: who owes most pays whoever is owed most."""
+    owes = sorted(([c.member, -c.gap] for c in capital if c.gap <= -1), key=lambda x: -x[1])
+    owed = sorted(([c.member, c.gap] for c in capital if c.gap >= 1), key=lambda x: -x[1])
+    moves, i, j = [], 0, 0
+    while i < len(owes) and j < len(owed):
+        amt = baht(min(owes[i][1], owed[j][1]))
+        if amt >= 1:
+            moves.append(Move(owes[i][0], owed[j][0], amt))
+        owes[i][1] -= amt
+        owed[j][1] -= amt
+        if owes[i][1] < 1:
+            i += 1
+        if owed[j][1] < 1:
+            j += 1
+    return moves
+
+
+def shop_money() -> ShopMoney:
+    """Since the shop opened: money in the shop, money it owes the team, and who put in what."""
+    exps = Expense.objects.all()
+    paid_back = Decimal(Payout.objects.aggregate(v=Sum("reimburse"))["v"] or 0)
+    shares = Decimal(Payout.objects.aggregate(v=Sum("share"))["v"] or 0)
+    have = income_of(Order.objects.all()) - paid_of(exps.filter(paid_from__in=("bank", "cash"))) - shares - paid_back
+    # owed = own money spent − what was paid back at the split (paid back per person through Payout.reimburse)
+    own = _by_payer(exps.filter(paid_from="own"))
+    back = {uid: Decimal(v) for uid, v in Payout.objects.values_list("member__user").annotate(v=Sum("reimburse"))}
+    people = {tm.user_id: tm for tm in TeamMember.objects.select_related("user")}
+    owe = [(people.get(uid), v - back.get(uid, ZERO)) for uid, v in own.items() if v - back.get(uid, ZERO) >= 1]
+    invest = _by_payer(exps.filter(paid_from="invest"))
+    invested = sum(invest.values(), ZERO)
+    sent = {k: Decimal(v) for k, v in CapitalMove.objects.values_list("sender").annotate(v=Sum("amount"))}
+    got = {k: Decimal(v) for k, v in CapitalMove.objects.values_list("receiver").annotate(v=Sum("amount"))}
+    capital = [Capital(tm, tm.share_pct, baht(invested * tm.share_pct / 100), invest.get(tm.user_id, ZERO) + sent.get(tm.pk, ZERO) - got.get(tm.pk, ZERO))
+               for tm in people.values() if tm.is_partner]
+    capital.sort(key=lambda c: (-c.pct, c.member.name))
+    return ShopMoney(have, sorted(owe, key=lambda x: -x[1]), paid_of(exps.filter(category__in=Expense.NOT_SPEND)), invested, capital, settle(capital))
 
 
 # ---------------------------------------------------------------- tax (estimate only)

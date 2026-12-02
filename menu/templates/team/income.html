@@ -1,7 +1,7 @@
 {% extends "team/base.html" %}
 {% block content %}
 <div class="narrow">
-<form method="post" id="inc">{% csrf_token %}
+<form class="panel-form" method="post" id="inc">{% csrf_token %}
   <div class="seg">
     <label><input type="radio" name="kind" value="now" {% if not o or o.kind == 'now' %}checked{% endif %}><span>ขายเลย</span></label>
     <label><input type="radio" name="kind" value="pre" {% if o.kind == 'pre' %}checked{% endif %}><span>สั่งล่วงหน้า</span></label>

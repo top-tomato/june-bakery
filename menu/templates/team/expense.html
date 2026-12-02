@@ -1,18 +1,25 @@
 {% extends "team/base.html" %}
 {% block content %}
 <div class="narrow">
-<form method="post" enctype="multipart/form-data" id="exp">{% csrf_token %}
+<form class="panel-form" method="post" enctype="multipart/form-data" id="exp">{% csrf_token %}
   <label class="f" for="amt" style="margin-top:0">จำนวนเงิน (บาท)</label>
   <input class="amount" id="amt" name="amount" inputmode="decimal" required value="{{ form.amount.value|default_if_none:'' }}" placeholder="0">
   <label class="f" for="nt">รายการ</label><input id="nt" name="note" maxlength="160" value="{{ form.note.value|default:'' }}" placeholder="เช่น มะพร้าว 10 ลูก">
   <label class="f">หมวด</label>
   <div class="seg">{% for v, l in cats %}<label><input type="radio" name="category" value="{{ v }}" {% if form.category.value == v or not form.category.value and forloop.first %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div>
   <label class="f">จ่ายจาก</label>
-  <div class="seg">{% for v, l in froms %}<label><input type="radio" name="paid_from" value="{{ v }}" {% if form.paid_from.value == v %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div>
-  <div id="ownNote" {% if form.paid_from.value != 'own' %}hidden{% endif %}>
+  <div class="seg">{% for v, l in froms %}<label><input type="radio" name="paid_from" value="{{ v }}" {% if form.paid_from.value == v or v == 'own' and form.paid_from.value == 'invest' %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div>
+  <div id="ownNote" {% if form.paid_from.value != 'own' and form.paid_from.value != 'invest' %}hidden{% endif %}>
     {% if payers %}<label class="f" for="pb">ใครออกเงิน</label>
     <select id="pb" name="paid_by">{% for p in payers %}<option value="{{ p.user_id }}" {% if p.user_id == payer_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% endif %}
-    <p class="note">ร้านจะคืนเงินให้{% if payers %}คนนี้{% endif %}ตอนแบ่งเงินสิ้นเดือน</p>
+    <div id="kindBox" {% if not tm.is_partner and not payers %}hidden{% endif %}>
+      <label class="f">เงินตัวเองนี้</label>
+      <div class="seg">
+        <label><input type="radio" name="own_kind" value="invest" {% if invest %}checked{% endif %}><span>ลงทุน (หุ้นส่วน · ไม่ต้องคืน)</span></label>
+        <label><input type="radio" name="own_kind" value="back" {% if not invest %}checked{% endif %}><span>ร้านคืนให้</span></label>
+      </div>
+    </div>
+    <p class="note" id="kindNote"></p>
   </div>
   <p class="note" id="depNote" {% if form.category.value != 'deposit' %}hidden{% endif %}>มัดจำได้เงินคืน จึงไม่นับเป็นเงินออก ไม่หักกำไร</p>
   <label class="f" for="dt">วันที่</label><input id="dt" type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" max="{{ today|date:'Y-m-d' }}">
@@ -36,10 +43,20 @@
 {% endblock %}
 {% block js %}<script>
 const f = document.getElementById('exp')
+const partners = {{ partner_ids|safe }}, mePartner = {{ tm.is_partner|yesno:"true,false" }}
+const kind = () => {
+  const pb = document.getElementById('pb')
+  const partner = pb ? partners.includes(+pb.value) : mePartner
+  document.getElementById('kindBox').hidden = !partner
+  if (!partner) f.querySelector('input[name=own_kind][value=back]').checked = true
+  const inv = partner && f.own_kind.value === 'invest'
+  document.getElementById('kindNote').textContent = inv ? 'นับเป็นเงินลงทุนของคนนี้ ร้านไม่คืน · ดูหน้าเงินลงทุน' : 'ร้านจะคืนเงินให้ตอนแบ่งเงินสิ้นเดือน'
+}
 const rc = () => { const none = f.rc.value === 'none'; document.getElementById('rcPhoto').hidden = none; document.getElementById('rcNone').hidden = !none; document.getElementById('noRc').value = none ? '1' : '' }
 f.addEventListener('change', e => {
   if (e.target.name === 'rc') rc()
   if (e.target.name === 'paid_from') document.getElementById('ownNote').hidden = e.target.value !== 'own'
+  if (e.target.name === 'own_kind' || e.target.id === 'pb') kind()
   if (e.target.name === 'category') document.getElementById('depNote').hidden = e.target.value !== 'deposit'
 })
 document.getElementById('rcIn').onchange = e => {
@@ -47,5 +64,5 @@ document.getElementById('rcIn').onchange = e => {
   const img = new Image(); img.src = URL.createObjectURL(file); img.alt = 'ใบเสร็จ'
   const t = document.getElementById('rcTxt'); t.textContent = ''; t.appendChild(img)
 }
-rc()
+rc(); kind()
 </script>{% endblock %}

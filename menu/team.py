@@ -27,7 +27,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from menu import books, line_auth, richmenu
-from menu.models import ClosedDay, Expense, MonthClose, Order, Payout, Product, ShopInfo, TeamMember
+from menu.models import CapitalMove, ClosedDay, Expense, MonthClose, Order, Payout, Product, ShopInfo, TeamMember
 
 INVITE_HOURS = 24
 TH_DAYS_LONG = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
@@ -175,6 +175,7 @@ def home(request: HttpRequest, tm: TeamMember) -> HttpResponse:
         c["mine"] = _mine(tm, today, today)
     if tm.is_partner or tm.is_accountant:
         c["mb"] = books.month_books(today)
+        c["money"] = books.shop_money()
     if tm.is_partner:
         partners, _ = books.split(c["mb"])
         c["my_share"] = next((s for s in partners if s.member.pk == tm.pk), None)
@@ -311,10 +312,17 @@ def expense(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> Http
             x = form.save(commit=False)
             if not e:
                 x.created_by = request.user
+            if x.paid_from == "invest":
+                x.paid_from = "own"
             if tm.is_accountant:  # the accountant writes down slips for everyone: say whose money it was
                 pick = request.POST.get("paid_by", "")
                 who = TeamMember.objects.filter(user_id=pick).select_related("user").first() if pick.isdigit() else None
                 x.paid_by = who.user if who and x.paid_from == "own" and who.user_id != x.created_by_id else None
+            # a partner's own money can be capital (ลงทุน) instead of a debt the shop pays back
+            if x.paid_from == "own" and request.POST.get("own_kind") == "invest":
+                payer = TeamMember.objects.filter(user_id=x.paid_by_id or x.created_by_id or request.user.pk).first()
+                if (payer and payer.is_partner) or (not payer and tm.is_partner):
+                    x.paid_from = "invest"
             if request.POST.get("no_receipt"):
                 x.receipt = ""
             x.reviewed_at = x.reviewed_by = None
@@ -325,9 +333,12 @@ def expense(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> Http
         messages.error(request, next(iter(sum(form.errors.values(), [])), "ข้อมูลไม่ครบ"))
     else:
         form = ExpenseForm(instance=e, initial={"date": timezone.localdate(), "paid_from": "bank"})
-    return render(request, "team/expense.html", ctx(request, tm, "แก้รายจ่าย" if e else "+ รายจ่าย", "team:mine" if e else "team:home", form=form, e=e, cats=Expense.CATEGORIES, froms=Expense.PAID_FROM,
+    # partners' own money is capital unless they say the shop pays it back
+    invest = (request.POST.get("own_kind") == "invest") if request.method == "POST" else (e.paid_from == "invest" if e else True)
+    return render(request, "team/expense.html", ctx(request, tm, "แก้รายจ่าย" if e else "+ รายจ่าย", "team:mine" if e else "team:home", form=form, e=e, cats=Expense.CATEGORIES, froms=Expense.FORM_FROM,
+                                                 partner_ids=list(TeamMember.objects.filter(is_partner=True).values_list("user_id", flat=True)),
                                                  payers=TeamMember.objects.select_related("user").order_by("name") if tm.is_accountant else [],
-                                                 payer_id=(e.payer.pk if e and e.payer else request.user.pk)))
+                                                 payer_id=(e.payer.pk if e and e.payer else request.user.pk), invest=invest))
 
 
 @team_view()
@@ -378,8 +389,10 @@ def _row_in(o: Order, tm: TeamMember | None = None) -> dict[str, Any]:
 def _row_out(e: Expense, tm: TeamMember | None = None) -> dict[str, Any]:
     no_rc = not e.receipt
     sub = [e.get_category_display(), dict(Expense.PAID_FROM)[e.paid_from].split(" (")[0]]
-    if e.paid_from == "own" and e.paid_by_id:
+    if e.paid_from in ("own", "invest") and e.paid_by_id:
         sub[1] = f"เงิน{_name(e.paid_by)}"
+    if e.paid_from == "invest":
+        sub[1] = ("ลงทุน · " + sub[1]) if e.paid_by_id else "ลงทุน"
     if no_rc:
         sub.append(f"ไม่มีใบเสร็จ{': ' + e.bought_at if e.bought_at else ''}")
     at = timezone.make_aware(datetime.combine(e.date, timezone.localtime(e.created_at).time())) if e.created_at else timezone.now()
@@ -411,6 +424,25 @@ def shop(request: HttpRequest, tm: TeamMember) -> HttpResponse:
     mine_ = next((s for s in partners if s.member.pk == tm.pk), None)
     history = Payout.objects.filter(member=tm).exclude(month=mb.month)[:12] if tm.pk else []
     return render(request, "team/shop.html", ctx(request, tm, "ร้านเดือนนี้", "team:home", mb=mb, mine=mine_, history=[(books.month_label(p.month), p) for p in history]))
+
+
+@team_view()
+def capital(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    """Partners' money put into the shop, by share %, and who sends whom to even it out."""
+    if not (tm.is_partner or tm.is_accountant):
+        return render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
+    if request.method == "POST":
+        a = TeamMember.objects.filter(pk=request.POST.get("sender"), is_partner=True).first()
+        b = TeamMember.objects.filter(pk=request.POST.get("receiver"), is_partner=True).first()
+        amt = _dec(request.POST.get("amount"))
+        if a and b and a != b and amt and amt > 0:
+            CapitalMove.objects.create(sender=a, receiver=b, amount=amt, by=request.user)
+            messages.success(request, f"บันทึกแล้ว: {a.name} โอนให้ {b.name} {amt:,.0f} บาท")
+        else:
+            messages.error(request, "ข้อมูลไม่ครบ")
+        return redirect("team:capital")
+    money = books.shop_money()
+    return render(request, "team/capital.html", ctx(request, tm, "เงินลงทุน", "team:home", money=money, history=CapitalMove.objects.select_related("sender", "receiver")[:20]))
 
 
 # ---------------------------------------------------------------- accountant

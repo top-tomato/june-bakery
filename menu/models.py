@@ -422,7 +422,8 @@ class Expense(models.Model):
     ]
     NOT_SPEND = ("deposit",)  # money that comes back: left the shop's pocket but isn't a cost, so not in profit or tax
 
-    PAID_FROM = [("bank", "โอน / สแกนจากบัญชีร้าน"), ("cash", "เงินสดร้าน"), ("own", "เงินตัวเอง (ร้านคืนให้)")]
+    PAID_FROM = [("bank", "โอน / สแกนจากบัญชีร้าน"), ("cash", "เงินสดร้าน"), ("own", "เงินตัวเอง (ร้านคืนให้)"), ("invest", "เงินตัวเอง (ลงทุน)")]
+    FORM_FROM = [("bank", "โอน / สแกนจากบัญชีร้าน"), ("cash", "เงินสดร้าน"), ("own", "เงินตัวเอง")]  # "own" splits into ลงทุน / ร้านคืนให้ for partners
 
     date = models.DateField("วันที่", default=timezone.localdate, db_index=True)
     category = models.CharField("หมวด", max_length=20, choices=CATEGORIES, default="ingredients")
@@ -430,7 +431,7 @@ class Expense(models.Model):
     note = models.CharField("จด", max_length=160, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
-    paid_from = models.CharField("จ่ายจาก", max_length=8, choices=PAID_FROM, default="bank")
+    paid_from = models.CharField("จ่ายจาก", max_length=8, choices=PAID_FROM, default="bank")  # invest = a partner's money put into the shop, never paid back
     # who put in their own money (paid back at the split); empty = the person who wrote it down
     paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="ใครออกเงิน", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     # private/ is never served by menu.media.serve_media; receipts go through the team page that checks who asks
@@ -606,6 +607,19 @@ class Payout(models.Model):
     @property
     def total(self):  # noqa: ANN201
         return self.share + self.reimburse
+
+
+class CapitalMove(models.Model):
+    """หุ้นส่วนโอนเงินให้กันเพื่อให้ทุกคนลงทุนตาม % หุ้น (หน้าเงินลงทุน กด โอนแล้ว)"""
+
+    sender = models.ForeignKey(TeamMember, on_delete=models.PROTECT, related_name="capital_sent")
+    receiver = models.ForeignKey(TeamMember, on_delete=models.PROTECT, related_name="capital_received")
+    amount = models.DecimalField("จำนวนเงิน", max_digits=10, decimal_places=2)
+    at = models.DateTimeField(default=timezone.now)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-at"]
 
 
 class TeamRichMenu(models.Model):

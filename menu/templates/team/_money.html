@@ -1,0 +1,10 @@
+{% load humanize %}
+<div class="box money">
+  <div class="money-top"><div><small>เงินร้านตอนนี้ (หักที่ติดคนในทีมแล้ว)</small>
+    <div class="money-big {% if money.net < 0 %}out-c{% else %}in-c{% endif %}">{{ money.net|floatformat:0|intcomma }} บาท</div></div>
+    <span class="pill {% if money.net < 0 %}minus{% else %}plus{% endif %}">{% if money.net < 0 %}ติดลบ{% else %}ไม่ติดลบ{% endif %}</span></div>
+  <div class="line2"><span>เงินในบัญชีร้าน + เงินสด<small class="s">เงินเข้า − ที่จ่ายจากเงินร้าน − ที่แบ่ง/คืนไปแล้ว</small></span><span>{{ money.have|floatformat:0|intcomma }}</span></div>
+  <div class="line2"><span>ร้านติดเงินคนในทีม{% for who, v in money.owe %}<span class="chip">{{ who.name|default:"-" }} {{ v|floatformat:0|intcomma }}</span>{% endfor %}<small class="s">ออกเงินตัวเอง เลือก "ร้านคืนให้" ยังไม่ได้คืน</small></span><span {% if money.owe_total %}class="out-c"{% endif %}>{% if money.owe_total %}−{% endif %}{{ money.owe_total|floatformat:0|intcomma }}</span></div>
+  {% if money.invested %}<div class="line2"><span>เงินลงทุนของหุ้นส่วน<small class="s">ไม่ต้องคืน · <a href="{% url 'team:capital' %}">ดูใครต้องโอนให้ใคร</a></small></span><span>{{ money.invested|floatformat:0|intcomma }}</span></div>{% endif %}
+  {% if money.deposits %}<div class="line2"><span>มัดจำที่วางไว้<small class="s">ได้คืนตอนเลิกเช่า ไม่นับเป็นเงินออก</small></span><span>{{ money.deposits|floatformat:0|intcomma }}</span></div>{% endif %}
+</div>

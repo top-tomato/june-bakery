@@ -343,3 +343,60 @@ class TeamRichMenuTests(TestCase):
 
         self.assertFalse(richmenu.sync_member(self.top))
         self.assertEqual(self.calls, [])
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class TeamCapitalTests(TestCase):
+    """The 5 slips from 2 Dec 2026: partners paid with their own money and count it as capital."""
+
+    def setUp(self) -> None:
+        self.top = member("ท๊อป", is_partner=True, can_expense=True, is_accountant=True, share_pct=Decimal(20))
+        self.june = member("จูน", is_partner=True, can_expense=True, share_pct=Decimal(40))
+        self.james = member("เจมส์", is_partner=True, can_expense=True, share_pct=Decimal(40))
+        self.mer = member("เมร์", can_expense=True)
+        d = timezone.localdate()
+        for amt, cat, who in ((1000, "deposit", self.june), (1000, "other", self.james), (800, "delivery", self.june), (15000, "deposit", self.june), (2808, "other", self.june)):
+            Expense.objects.create(date=d, amount=amt, category=cat, paid_from="invest", created_by=self.top.user, paid_by=who.user)
+
+    def test_capital_by_share_and_who_sends_whom(self) -> None:
+        m = books.shop_money()
+        self.assertEqual((m.have, m.owe_total, m.net, m.invested, m.deposits), (0, 0, 0, 20_608, 16_000))
+        by = {c.member.name: c for c in m.capital}
+        self.assertEqual((by["ท๊อป"].should, by["จูน"].put, by["เจมส์"].short), (4_122, 19_608, 7_243))
+        self.assertEqual(sorted((x.sender.name, x.receiver.name, x.amount) for x in m.moves), [("ท๊อป", "จูน", 4_122), ("เจมส์", "จูน", 7_243)])
+        self.assertEqual(books.split(books.month_books(timezone.localdate()))[0][1].reimburse, 0)  # capital is never paid back
+        # pressing โอนแล้ว evens it out
+        self.client.force_login(self.james.user)
+        page = self.client.get(reverse("team:capital"))
+        self.assertContains(page, "7,243")
+        for x in m.moves:
+            self.client.post(reverse("team:capital"), {"sender": x.sender.pk, "receiver": x.receiver.pk, "amount": x.amount})
+        self.assertEqual(books.shop_money().moves, [])
+        self.assertContains(self.client.get(reverse("team:capital")), "ไม่ต้องโอนให้กัน")
+        self.client.force_login(self.mer.user)
+        self.assertEqual(self.client.get(reverse("team:capital")).status_code, 403)
+
+    def test_money_goes_negative_when_the_shop_owes(self) -> None:
+        Expense.objects.create(amount=500, category="ingredients", paid_from="own", created_by=self.mer.user)
+        Order.objects.create(product_name="ชิฟฟ่อน", qty=2, unit_price=120)
+        Expense.objects.create(amount=100, category="packaging", paid_from="cash")
+        m = books.shop_money()
+        self.assertEqual((m.have, m.owe_total, m.net), (140, 500, -360))
+        self.client.force_login(self.top.user)
+        self.assertContains(self.client.get(reverse("team:home")), "ติดลบ")
+
+    def test_expense_form_invest_only_for_partners(self) -> None:
+        self.client.force_login(self.top.user)
+        today = timezone.localdate().isoformat()
+        base = {"category": "other", "paid_from": "own", "date": today, "bought_at": "x", "no_receipt": "1", "own_kind": "invest"}
+        self.client.post(reverse("team:expense"), base | {"amount": "11", "paid_by": self.june.user_id})
+        self.client.post(reverse("team:expense"), base | {"amount": "12", "paid_by": self.mer.user_id})
+        self.assertEqual(Expense.objects.get(amount=11).paid_from, "invest")
+        self.assertEqual(Expense.objects.get(amount=12).paid_from, "own")  # staff money is always paid back
+        self.client.force_login(self.mer.user)
+        self.client.post(reverse("team:expense"), base | {"amount": "13"})
+        self.assertEqual(Expense.objects.get(amount=13).paid_from, "own")
+        self.client.force_login(self.james.user)
+        self.client.post(reverse("team:expense"), base | {"amount": "14"})
+        self.assertEqual(Expense.objects.get(amount=14).paid_from, "invest")
+        self.assertContains(self.client.get(reverse("team:mine")), "ลงทุน")

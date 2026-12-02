@@ -15,7 +15,7 @@
   <select name="u" onchange="this.form.submit()"><option value="">ทุกคน</option>{% for p in people %}<option value="{{ p.user_id }}" {% if who == p.user_id|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
 </form>
 {% for r in rows %}{% include "team/_row.html" with show_who=1 show_date=1 %}{% empty %}<p class="empty">ไม่มีรายการ</p>{% endfor %}
-<a class="btn ghost full" href="?m={{ m_param }}&t={{ typ }}&u={{ who }}&csv=1">ดาวน์โหลดไฟล์ (เปิดใน Excel ได้)</a>
+<a class="btn ghost full dl" href="?m={{ m_param }}&t={{ typ }}&u={{ who }}&csv=1">ดาวน์โหลดไฟล์ (เปิดใน Excel ได้)</a>
 </div>
 <div>
 {% if cats %}<div class="box" style="margin-top:8px"><b style="font:600 .92rem Mitr,sans-serif">เงินออกตามหมวด</b>

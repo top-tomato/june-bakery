@@ -1,0 +1,35 @@
+{% extends "team/base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="cols even">
+<div>
+{% include "team/_money.html" %}
+<div class="sec">ทุกคนลงทุนตาม % หุ้น</div>
+<div class="box">
+  <small class="s">เงินลงทุนรวม (ที่หุ้นส่วนจ่ายแล้วเลือก "ลงทุน")</small>
+  <div class="money-mid">{{ money.invested|floatformat:0|intcomma }} บาท</div>
+  <table class="tbl">
+    <thead><tr><th>คน</th><th>หุ้น</th><th>ควรลง</th><th>ลงแล้ว</th><th>ขาด / เกิน</th></tr></thead>
+    <tbody>{% for c in money.capital %}<tr><td>{{ c.member.name }}</td><td>{{ c.pct|floatformat:"-2" }}%</td><td>{{ c.should|floatformat:0|intcomma }}</td><td>{{ c.put|floatformat:0|intcomma }}</td>
+      <td>{% if c.gap <= -1 %}<span class="out-c">ขาด {{ c.short|floatformat:0|intcomma }}</span>{% elif c.gap >= 1 %}<span class="in-c">เกิน {{ c.gap|floatformat:0|intcomma }}</span>{% else %}<span class="chip g">ครบ</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5">ยังไม่มีหุ้นส่วน · ตั้งที่หน้าทีมงาน</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+</div>
+<div>
+<div class="sec">ต้องโอนให้กัน</div>
+<div class="box">
+{% for m in money.moves %}
+  <form method="post" class="pay">{% csrf_token %}<input type="hidden" name="sender" value="{{ m.sender.pk }}"><input type="hidden" name="receiver" value="{{ m.receiver.pk }}"><input type="hidden" name="amount" value="{{ m.amount }}">
+    <div><b>{{ m.sender.name }}</b> <svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-arrow"/></svg> <b>{{ m.receiver.name }}</b><small class="s">{{ m.sender.name }} โอนเข้าบัญชี {{ m.receiver.name }}</small></div>
+    <div class="money-mid">{{ m.amount|floatformat:0|intcomma }}</div>
+    <button class="btn sm">โอนแล้ว</button>
+  </form>
+{% empty %}<p class="note" style="margin:0">ทุกคนลงทุนครบตาม % หุ้นแล้ว ไม่ต้องโอนให้กัน</p>{% endfor %}
+</div>
+<p class="note">กด "โอนแล้ว" หลังโอนจริง · ถ้ามีรายจ่าย "ลงทุน" เพิ่ม ระบบคิดใหม่ให้เอง</p>
+{% if history %}<div class="sec">โอนไปแล้ว</div>
+{% for h in history %}<div class="card"><div>{{ h.sender.name }} โอนให้ {{ h.receiver.name }}</div><div class="s">{{ h.at|date:"j M Y H:i" }}</div><div class="m">{{ h.amount|floatformat:0|intcomma }}</div></div>{% endfor %}{% endif %}
+</div>
+</div>
+{% endblock %}
