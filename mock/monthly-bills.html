@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · ค่าใช้จ่ายประจำเดือน</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Monthly bills: set once (rent 8,000 · wages 15,000), every month the home page lists what's due,
+   one tap writes the expense (then attach the slip). Days are guesses: rent on the 1st, wages on the 30th. */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.side{display:none}
+header{background:var(--green);color:var(--cream);padding:14px 16px}
+header h1{font:600 1.15rem Mitr,sans-serif}
+main{padding:14px 14px 70px}
+.sec{font:600 .92rem Mitr,sans-serif;margin:18px 2px 6px;display:flex;justify-content:space-between}
+.sec small{font:400 .8rem Anuphan,sans-serif;color:var(--muted)}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:6px 16px}
+.bill{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.bill:last-child{border-bottom:0}
+.bill .s{grid-column:1;color:var(--muted);font-size:.8rem}
+.bill .amt{grid-row:1/span 2;grid-column:2;font:600 1.15rem Anuphan,sans-serif;text-align:right}
+.bill .act{grid-row:1/span 2;grid-column:3}
+.pill{display:inline-block;font-size:.74rem;line-height:1.5;border-radius:99px;padding:1px 9px;margin-left:6px;white-space:nowrap}
+.pill.due{background:#fdf0d5;color:var(--warn)}.pill.late{background:#fbe6e0;color:var(--bad)}.pill.done{background:#e3f1e8;color:var(--good)}
+.btn{border:0;border-radius:999px;background:var(--bad);color:#fff;font:500 .85rem Mitr,sans-serif;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.total{display:flex;justify-content:space-between;padding:12px 2px 0;font-weight:600}
+.form{display:grid;gap:8px;padding:14px 0}
+.form label{font-size:.8rem;color:var(--muted)}
+.form input,.form select{font:inherit;border:1px solid var(--line);border-radius:11px;padding:9px 12px;width:100%;background:#fff}
+.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.note{font-size:.8rem;color:var(--muted);margin-top:8px;line-height:1.6}
+.banner{position:fixed;right:14px;bottom:14px;background:#2a2a2a;color:#f2ece0;font-size:.8rem;border-radius:12px;padding:8px 12px;max-width:340px;line-height:1.5}
+@media (min-width:900px){
+  body{padding-left:248px}
+  .side{display:block;position:fixed;left:0;top:0;bottom:0;width:248px;background:var(--green)}
+  header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line);padding:16px 28px}
+  main{padding:22px 28px 70px;max-width:1320px;margin:0 auto}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+}
+</style>
+</head>
+<body>
+<div class="side"></div>
+<header><h1>ค่าใช้จ่ายประจำเดือน</h1></header>
+<main>
+<div class="cols">
+<div>
+  <div class="sec">หน้าหลัก · ต้องจ่ายเดือนธันวาคม <small>เห็นนักบัญชี + หุ้นส่วน</small></div>
+  <div class="box" id="due">
+    <div class="bill" data-k="rent"><div>ค่าเช่าร้าน <span class="pill late">เลยวันจ่าย 1 วัน</span></div><div class="s">ทุกวันที่ 1 · หมวด ค่าเช่า</div><div class="amt">8,000</div><div class="act"><button class="btn">จ่ายแล้ว</button></div></div>
+    <div class="bill" data-k="wage"><div>ค่าจ้างพนักงาน <span class="pill due">อีก 28 วัน</span></div><div class="s">ทุกวันที่ 30 · หมวด ค่าจ้าง</div><div class="amt">15,000</div><div class="act"><button class="btn">จ่ายแล้ว</button></div></div>
+  </div>
+  <div class="total"><span>รวมต่อเดือน</span><span>23,000 บาท</span></div>
+  <p class="note">กด "จ่ายแล้ว" = ลงรายจ่ายให้เลย (ยอดตามที่ตั้ง แก้ได้) แล้วไปหน้าแนบสลิป<br>ปิดยอดเดือนไม่ได้ถ้ายังมีค่าประจำที่ยังไม่จ่าย (หรือกด "เดือนนี้ไม่ต้องจ่าย")</p>
+</div>
+<div>
+  <div class="sec">ตั้งค่าประจำ (นักบัญชี) <small>หน้า ทีมงาน + สิทธิ์</small></div>
+  <div class="box">
+    <div class="bill"><div>ค่าเช่าร้าน</div><div class="s">ทุกวันที่ 1 · ค่าเช่า · จ่ายจากบัญชีร้าน</div><div class="amt">8,000</div><div class="act"><button class="btn ghost">แก้</button></div></div>
+    <div class="bill"><div>ค่าจ้างพนักงาน</div><div class="s">ทุกวันที่ 30 · ค่าจ้าง · จ่ายจากบัญชีร้าน</div><div class="amt">15,000</div><div class="act"><button class="btn ghost">แก้</button></div></div>
+    <div class="form">
+      <label>เพิ่มค่าประจำ</label>
+      <div class="row3"><input placeholder="ชื่อ เช่น ค่าเน็ต"><input placeholder="บาท" inputmode="decimal"><select><option>วันที่ 1</option><option>วันที่ 5</option><option>วันที่ 15</option><option>วันที่ 30</option></select></div>
+      <button class="btn ghost" style="justify-self:start">+ เพิ่ม</button>
+    </div>
+  </div>
+  <p class="note">หมวดใหม่ "ค่าจ้าง" (เดิมไม่มี) · วันที่จ่ายผมเดาไว้ เปลี่ยนได้</p>
+</div>
+</div>
+</main>
+<div class="banner">mock · กด "จ่ายแล้ว" ลองได้</div>
+<script>
+document.querySelectorAll('#due .btn').forEach(b => b.onclick = () => {
+  const row = b.closest('.bill'); row.querySelector('.pill').className = 'pill done'; row.querySelector('.pill').textContent = 'จ่ายแล้ว 2 ธ.ค.'
+  b.replaceWith(Object.assign(document.createElement('button'), { className: 'btn ghost', textContent: 'แนบสลิป' }))
+})
+</script>
+</body>
+</html>
