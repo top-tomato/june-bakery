@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>June — หลังร้านใน LINE ทุกหน้า (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Clickable prototype of the whole team back office inside LINE (LIFF).
+   Left: who is logged in + index of every page. Middle: the phone (LIFF page + that person's rich menu).
+   Pages a person has no permission for show the "no access" page. Every number is SAMPLE. */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--peach:#F3A18F;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:#2a2a2a;color:var(--ink);padding:22px 16px 60px}
+.top{max-width:1180px;margin:0 auto 16px;color:#f2ece0}
+.top h1{font:600 1.2rem Mitr,sans-serif}
+.top p{opacity:.75;font-size:.86rem}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:300px 390px 1fr;gap:24px;align-items:start}
+@media (max-width:1100px){.wrap{grid-template-columns:300px 390px}.side2{grid-column:span 2}}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}.side2{grid-column:auto}}
+.lab{color:#f2ece0;font:600 .9rem Mitr,sans-serif;margin:0 0 8px}
+.lab small{display:block;font:400 .76rem Anuphan,sans-serif;opacity:.7}
+.box{background:#353535;border-radius:18px;padding:12px;margin-bottom:16px}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.who button{border:2px solid transparent;background:#444;color:#f2ece0;border-radius:12px;padding:8px 4px;font:600 .9rem Mitr,sans-serif;cursor:pointer}
+.who button small{display:block;font:400 .64rem Anuphan,sans-serif;opacity:.7;line-height:1.3;margin-top:2px}
+.who button.on{border-color:#c9de98;background:#4a5a52}
+.idx a{display:flex;justify-content:space-between;gap:8px;color:#f2ece0;text-decoration:none;font-size:.86rem;padding:6px 8px;border-radius:8px}
+.idx a:hover{background:#444}
+.idx a.on{background:#c9de98;color:var(--ink);font-weight:600}
+.idx a.no{opacity:.4}
+.idx a small{font-size:.68rem;opacity:.75;white-space:nowrap}
+.idx .g{color:#c9de98;font:600 .72rem Mitr,sans-serif;letter-spacing:.05em;margin:10px 8px 2px}
+
+.phone{width:390px;max-width:100%;background:#000;border-radius:34px;padding:10px;position:sticky;top:12px}
+.scr{background:var(--paper);border-radius:26px;overflow:hidden;display:flex;flex-direction:column;height:820px}
+.lbar{background:#fff;border-bottom:1px solid var(--line);padding:9px 14px;font-size:.76rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+.lbar b{flex:1;text-align:center;color:var(--ink);font-weight:600}
+.lbar .x{cursor:pointer;font-size:1rem}
+.page{flex:1;overflow:auto;position:relative}
+.chatbar{background:#fff;border-top:1px solid #ddd;padding:5px 10px;font-size:.68rem;color:#999;display:flex;justify-content:space-between}
+.rich{display:grid;gap:3px;background:#243b37;padding:3px;height:170px;flex:none}
+.rich button{border:0;background:var(--green);color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 .9rem Mitr,sans-serif;cursor:pointer;padding:4px}
+.rich button svg{width:24px;height:24px}
+.rich button small{font:400 .64rem Anuphan,sans-serif;opacity:.8}
+.rich .in{background:#3d7a58}.rich .out{background:#a5503c}.rich .cust{background:#efe3c8;color:var(--ink)}
+.rich button.on{outline:3px solid #c9de98;outline-offset:-3px}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* page parts */
+.hd{background:var(--green);color:var(--cream);padding:14px 16px 16px}
+.hd small{opacity:.75;font-size:.78rem}
+.hd h2{font:600 1.15rem/1.3 Mitr,sans-serif}
+.hd .back{background:none;border:0;color:var(--cream);font:inherit;font-size:.82rem;opacity:.8;cursor:pointer;padding:0;margin-bottom:4px}
+.bd{padding:12px 14px 24px}
+.sec{font:600 .9rem Mitr,sans-serif;margin:16px 2px 6px;display:flex;justify-content:space-between;align-items:baseline}
+.sec small{font:400 .74rem Anuphan,sans-serif;color:var(--muted)}
+.sec:first-child{margin-top:2px}
+.acts{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.act{border:0;border-radius:16px;padding:16px 8px;font:600 1rem Mitr,sans-serif;color:#fff;cursor:pointer}
+.act.in{background:var(--good)}.act.out{background:var(--bad)}
+.act:only-child{grid-column:span 2}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;font-size:.88rem;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.card.link{cursor:pointer}
+.card .s{font-size:.74rem;color:var(--muted);grid-column:1}
+.card .m{font:500 .98rem Mitr,sans-serif;white-space:nowrap;text-align:right;grid-row:1/span 2;grid-column:2}
+.card .m small{display:block;font:400 .66rem Anuphan,sans-serif;color:var(--muted)}
+.in-c{color:var(--good)}.out-c{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.tile small{display:block;font-size:.72rem;color:var(--muted)}
+.tile strong{font:600 1.2rem Mitr,sans-serif}
+.tile.dark{grid-column:span 2;background:var(--green);color:var(--cream);border:0}
+.tile.dark small{color:var(--cream);opacity:.75}
+.tile.dark strong{font-size:1.6rem}
+.chip{display:inline-block;font-size:.66rem;border-radius:99px;padding:0 7px;background:#efe7d8;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.chip.w{background:#fdf0d5;color:var(--warn)}.chip.g{background:#e3f1e8;color:var(--good)}.chip.r{background:#fbe6e0;color:var(--bad)}
+.note{font-size:.78rem;color:var(--muted);line-height:1.55;margin:8px 2px}
+.btn{border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:500 .86rem Mitr,sans-serif;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.full{width:100%;padding:13px;font-size:.98rem;margin-top:14px}
+.btn.in{background:var(--good)}.btn.out{background:var(--bad)}
+.btn:disabled{opacity:.4;cursor:default}
+label.f{display:block;font-size:.78rem;color:var(--muted);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink)}
+.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:.86rem;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.step{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.step button{border:0;background:#f4ede0;width:44px;height:44px;font:600 1.2rem Mitr,sans-serif;cursor:pointer;color:var(--ink)}
+.step span{flex:1;text-align:center;font:600 1.2rem Mitr,sans-serif}
+.total{display:flex;justify-content:space-between;align-items:baseline;background:#eef4e2;border-radius:12px;padding:10px 12px;margin-top:12px}
+.total b{font:600 1.4rem Mitr,sans-serif}
+.tabs{display:flex;gap:2px;background:#efe7d8;border-radius:999px;padding:3px;margin-bottom:10px}
+.tabs button{flex:1;border:0;background:none;border-radius:999px;padding:7px 8px;font:500 .82rem Mitr,sans-serif;color:var(--ink);cursor:pointer}
+.tabs button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ok{width:36px;height:36px;border-radius:50%;border:1px solid #c5e1cf;background:#e3f1e8;color:var(--good);cursor:pointer;display:grid;place-items:center}
+.ok svg{width:16px;height:16px}
+.ask{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-size:.74rem;cursor:pointer;color:var(--ink)}
+.rvrow{display:grid;grid-template-columns:1fr auto auto;gap:2px 8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;font-size:.88rem}
+.rvrow .s{font-size:.72rem;color:var(--muted);grid-column:1}
+.rvrow .m{font:500 .95rem Mitr,sans-serif;grid-row:1/span 2;grid-column:2}
+.rvrow .b{grid-row:1/span 2;grid-column:3;display:flex;gap:4px}
+.rvrow.done{opacity:.4}
+.chk{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+.chk:last-child{border-bottom:0}
+.chk .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 .78rem Mitr,sans-serif;background:#efe7d8}
+.chk.done .n{background:var(--good);color:#fff}
+.chk .s{display:block;font-size:.74rem;color:var(--muted)}
+.box2{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.line2{display:flex;justify-content:space-between;padding:6px 0;font-size:.9rem;border-bottom:1px dashed var(--line)}
+.line2:last-child{border-bottom:0}
+.line2.t{font:600 1.05rem Mitr,sans-serif;border-top:2px solid var(--line);border-bottom:0;margin-top:4px;padding-top:8px}
+.pt{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pt:last-child{border-bottom:0}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 1rem Mitr,sans-serif;color:#fff}
+.pt .t{font-weight:600;font-size:.92rem}
+.pt .s{font-size:.74rem;color:var(--muted);line-height:1.4}
+.pt .m{text-align:right;font:600 1.1rem Mitr,sans-serif}
+.paid{display:block;margin-top:3px;font-size:.7rem;border-radius:99px;padding:2px 8px;background:#efe7d8;border:0;cursor:pointer;font-family:Anuphan,sans-serif}
+.paid.on{background:#e3f1e8;color:var(--good)}
+.perm{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:.78rem;cursor:pointer;color:var(--muted)}
+.perm.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.tm{display:grid;grid-template-columns:40px 1fr;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.tm .perms{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tm .meta{font-size:.72rem;color:var(--muted);margin-top:4px}
+.center{text-align:center;padding:40px 24px}
+.center .big{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:#eef4e2;color:var(--good)}
+.center .big svg{width:40px;height:40px}
+.center h3{font:600 1.2rem Mitr,sans-serif;margin-bottom:6px}
+.center p{font-size:.88rem;color:var(--muted);line-height:1.6}
+.photo{height:120px;border-radius:12px;border:1.5px dashed #cfc3ad;display:grid;place-items:center;color:var(--muted);font-size:.84rem;background:#fff;cursor:pointer}
+.photo.has{border-style:solid;background:repeating-linear-gradient(45deg,#f6efe2,#f6efe2 10px,#efe5d3 10px,#efe5d3 20px);color:var(--ink)}
+.bar{height:10px;border-radius:5px;background:#efe7d8;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--peach)}
+.cat{display:grid;grid-template-columns:84px 1fr 62px;gap:8px;align-items:center;font-size:.84rem;margin:6px 0}
+.cat span:last-child{text-align:right;font-family:Mitr,sans-serif}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:8px 16px;border-radius:999px;font-size:.84rem;z-index:9;display:none;white-space:nowrap}
+.side2 .desc{background:#353535;border-radius:18px;padding:14px 16px;color:#f2ece0;font-size:.86rem;line-height:1.7}
+.side2 .desc h3{font:600 1rem Mitr,sans-serif;margin-bottom:6px}
+.side2 .desc li{margin-left:18px}
+.side2 .desc .pill{display:inline-block;background:#c9de98;color:var(--ink);border-radius:99px;padding:0 8px;font-size:.72rem;margin-right:4px}
+.rmgal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.rmgal div{font-size:.72rem;color:#ccc}
+.rmgal .mini{display:grid;gap:2px;background:#243b37;padding:2px;height:62px;border-radius:6px;overflow:hidden;margin-top:3px}
+.rmgal .mini span{background:var(--green);color:var(--cream);font:500 .6rem Mitr,sans-serif;display:grid;place-items:center;text-align:center}
+.rmgal .mini .in{background:#3d7a58}.rmgal .mini .out{background:#a5503c}.rmgal .mini .cust{background:#efe3c8;color:var(--ink)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+</svg>
+
+<div class="top">
+  <h1>mock · หลังร้านใน LINE ครบทุกหน้า</h1>
+  <p>เลือกว่ากำลังเป็นใคร แล้วกดหน้าในรายการ หรือกดปุ่มในหน้า / rich menu ได้เหมือนแอปจริง · หน้าที่คนนั้นไม่มีสิทธิ์จะขึ้น "ไม่มีสิทธิ์" · ตัวเลขทั้งหมดเป็นตัวอย่าง</p>
+</div>
+
+<div class="wrap">
+  <div>
+    <p class="lab">เป็นใคร<small>สิทธิ์ตามที่ตั้งไว้ · แก้ได้ในหน้า "ทีมงาน"</small></p>
+    <div class="box"><div class="who" id="who"></div></div>
+    <p class="lab">ทุกหน้า<small>สีจาง = คนนี้ไม่มีสิทธิ์เข้า</small></p>
+    <div class="box idx" id="idx"></div>
+  </div>
+
+  <div>
+    <div class="phone">
+      <div class="scr">
+        <div class="lbar"><span class="x" onclick="go('home')">✕</span><b>June หลังร้าน</b><span>⋯</span></div>
+        <div class="page" id="page"><div class="toast" id="toast"></div><div id="pg"></div></div>
+        <div class="chatbar"><span>rich menu ของ <b id="rmWho"></b></span><span>แตะเพื่อเปิด</span></div>
+        <div class="rich" id="rich"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="side2">
+    <div class="desc" id="desc"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const PEOPLE = [
+  { id: 'mer', name: 'เมร์', c: '#8aa39d', p: ['in'], pct: 0 },
+  { id: 'top', name: 'ท๊อป', c: '#3E5D58', p: ['partner', 'out', 'acct'], pct: 30 },
+  { id: 'june', name: 'จูน', c: '#E59A86', p: ['partner', 'out', 'in'], pct: 40 },
+  { id: 'jem', name: 'เจม', c: '#C9A34E', p: ['partner', 'out', 'in'], pct: 30 },
+]
+const PERM_L = { in: 'รายรับ', out: 'รายจ่าย', partner: 'หุ้นส่วน', acct: 'นักบัญชี' }
+const PAGES = [
+  ['เริ่มใช้', [['link', 'ผูกบัญชี LINE', null], ['home', 'หน้าหลัก', 'any'], ['noaccess', 'ไม่มีสิทธิ์', null]]],
+  ['รายรับ', [['income', '+ รายรับ (จดออเดอร์)', 'in'], ['prep', 'ต้องเตรียม / ออเดอร์ล่วงหน้า', 'in']]],
+  ['รายจ่าย', [['expense', '+ รายจ่าย', 'out']]],
+  ['ของฉัน', [['mine', 'ที่ฉันจด (แก้ / ลบ)', 'inout'], ['shop', 'ร้านเดือนนี้ + เงินของฉัน', 'partner']]],
+  ['นักบัญชี', [['review', 'รอตรวจ', 'acct'], ['ledger', 'รายการทั้งหมด', 'acct'], ['close', 'ปิดยอดเดือน', 'acct'], ['split', 'แบ่งเงินหุ้นส่วน', 'acct'], ['tax', 'ภาษี', 'acct'], ['team', 'ทีมงาน + สิทธิ์', 'acct']]],
+  ['อื่น ๆ', [['richmenus', 'rich menu ทุกแบบ', null]]],
+]
+const DESC = {
+  link: ['ผูกบัญชี LINE', 'นักบัญชีกด "ส่งลิงก์ผูกบัญชี" ในหน้าทีมงาน → ส่งลิงก์ให้คนนั้นในแชต → คนนั้นกดลิงก์ใน LINE แล้วกดยืนยัน 1 ครั้ง · ลิงก์ใช้ได้ครั้งเดียว หมดอายุใน 24 ชม. · ไม่มีรหัสผ่าน'],
+  home: ['หน้าหลัก', 'หน้าแรกหลังเปิดจาก rich menu · ปุ่มและการ์ดที่เห็น ประกอบจากสิทธิ์ของคนนั้น · ลองสลับเป็นคนอื่นทางซ้าย'],
+  noaccess: ['ไม่มีสิทธิ์', 'ถ้าเปิดลิงก์หน้าที่ไม่มีสิทธิ์ (เช่น ลูกค้าได้ลิงก์ไป หรือพนักงานเปิดหน้าแบ่งเงิน) เซิร์ฟเวอร์ไม่ส่งข้อมูลให้ ขึ้นหน้านี้แทน'],
+  income: ['+ รายรับ', 'ขายเลย หรือ สั่งล่วงหน้า (มีวันเวลารับ) · เลือกขนม จำนวน ราคาขึ้นเอง แก้ได้ · สั่งทาง/จ่ายด้วย · บันทึกแล้วขึ้นในรายการของฉันและรอตรวจ'],
+  prep: ['ต้องเตรียม', 'ออเดอร์ที่ต้องส่ง/มีคนมารับ เรียงตามเวลา · วันนี้ / พรุ่งนี้ / ทั้งหมด · กด "ส่งแล้ว" เมื่อลูกค้าได้ของ'],
+  expense: ['+ รายจ่าย', 'จำนวนเงิน รายการ หมวด · จ่ายจาก: บัญชีร้าน / เงินสดร้าน / เงินตัวเอง (ร้านคืนให้) · ถ่ายใบเสร็จ หรือ ไม่มีใบเสร็จ (พิมพ์ว่าซื้อที่ไหน)'],
+  mine: ['ที่ฉันจด', 'รายการที่ตัวเองจด · วันนี้แก้/ลบได้ · วันก่อนแก้ไม่ได้ ต้องบอกนักบัญชี · นักบัญชีตรวจแล้วขึ้นป้าย "ตรวจแล้ว"'],
+  shop: ['ร้านเดือนนี้', 'สำหรับหุ้นส่วน: เงินเข้า เงินออก กำไร · เงินของฉัน = ส่วนแบ่งตาม % + เงินที่ออกให้ร้านก่อน · ประวัติเดือนก่อน ๆ · ไม่เห็นว่าคนอื่นได้เท่าไร'],
+  review: ['รอตรวจ', 'ทุกรายการที่ทีมจด ต้องผ่านนักบัญชี · ✓ = ถูกต้อง · "ถาม" = ส่งข้อความหาคนจดใน LINE (เช่น ขอรูปใบเสร็จ)'],
+  ledger: ['รายการทั้งหมด', 'เงินเข้า/ออกทั้งเดือน กรองตามประเภท คน หมวด · สรุปเงินออกตามหมวด · ดาวน์โหลด Excel ส่งนักบัญชีภายนอกได้'],
+  close: ['ปิดยอดเดือน', 'ทำทุกสิ้นเดือน 4 ขั้น: ตรวจครบ → นับเงินสดตรง → ยอดบัญชีธนาคารตรง → ปิดยอด · ปิดแล้วแก้รายการเดือนนั้นไม่ได้'],
+  split: ['แบ่งเงิน', 'กำไร − กันไว้ในร้าน % = เงินแบ่ง · คูณ % หุ้น + คืนเงินที่ออกให้ก่อน · กด "โอนแล้ว" ระบบลงเป็นเงินออกให้ และแจ้งหุ้นส่วนใน LINE'],
+  tax: ['ภาษี', 'รวมรายได้ให้ตามช่วงที่ต้องยื่น · เทียบหักเหมา 60% กับหักตามจริง · เตือนก่อนถึงกำหนด · ตัวเลขภาษีเป็นการประมาณ ต้องให้สรรพากร/นักบัญชียืนยัน'],
+  team: ['ทีมงาน', 'เปิด/ปิดสิทธิ์ทีละข้อ · % หุ้น (รวมต้อง 100) · ส่งลิงก์ผูกบัญชี · เปลี่ยนสิทธิ์แล้ว rich menu ของคนนั้นเปลี่ยนตาม'],
+  richmenus: ['rich menu ทุกแบบ', 'ระบบวาดรูปเมนูจากสิทธิ์ให้เอง · ไม่มีสิทธิ์ = เมนูลูกค้า'],
+}
+let me = PEOPLE[1], cur = 'home', state = { reviewed: 0, closeDone: 1, paid: {} }
+const $ = s => document.querySelector(s)
+const has = k => me.p.includes(k)
+const ini = n => n.replace(/^[เแโใไ]/, '')[0]
+const fmt = n => n.toLocaleString('th-TH')
+function can(req) {
+  if (req === null) return true
+  if (req === 'any') return me.p.length > 0
+  if (req === 'inout') return has('in') || has('out')
+  return has(req)
+}
+const reqOf = id => PAGES.flatMap(g => g[1]).find(p => p[0] === id)[2]
+
+/* ---------- money (sample) ---------- */
+const IN = 60000, OUT = 38000, PROFIT = IN - OUT, KEEP = 20
+const POOL = PROFIT * (100 - KEEP) / 100
+const ADV = { top: 300, june: 0, jem: 850 }
+
+/* ---------- pages ---------- */
+const hd = (t, sub, back) => `<div class="hd">${back ? `<button class="back" onclick="go('${back}')">‹ กลับ</button>` : ''}${sub ? `<small>${sub}</small>` : ''}<h2>${t}</h2></div>`
+const P = {}
+P.link = () => `${hd('ผูกบัญชี LINE', 'ลิงก์จาก นักบัญชี (ท๊อป)')}
+  <div class="center"><div class="big"><svg class="i"><use href="#i-link"/></svg></div>
+  <h3>คุณคือ ${me.name} ใช่ไหม</h3>
+  <p>นักบัญชีเพิ่มคุณเข้าทีมร้าน June<br>สิทธิ์ของคุณ: <b>${me.p.map(k => PERM_L[k]).join(' · ') || '-'}</b></p>
+  <p style="margin-top:10px">กดยืนยันแล้ว LINE นี้จะใช้เข้าหลังร้านได้ทันที<br>เมนูด้านล่างแชตจะเปลี่ยนเป็นเมนูทีมงาน</p>
+  <button class="btn full" onclick="toast('ผูกบัญชีแล้ว');go('home')">ใช่ ยืนยัน</button>
+  <button class="btn ghost full" style="margin-top:8px" onclick="toast('ยกเลิกแล้ว')">ไม่ใช่ฉัน</button>
+  <p class="note" style="margin-top:14px">ลิงก์ใช้ได้ครั้งเดียว หมดอายุ 24 ชม.</p></div>`
+
+P.noaccess = () => `${hd('ไม่มีสิทธิ์')}
+  <div class="center"><div class="big" style="background:#fbe6e0;color:var(--bad)"><svg class="i"><use href="#i-lock"/></svg></div>
+  <h3>หน้านี้ยังเปิดไม่ได้</h3><p>บัญชี LINE นี้ไม่มีสิทธิ์เข้าหน้านี้<br>ถ้าคิดว่าควรเข้าได้ ทักนักบัญชีของร้าน</p>
+  <button class="btn full" onclick="go('home')">กลับหน้าหลัก</button></div>`
+
+P.home = () => {
+  let h = hd('วันนี้ อังคาร 2 ธ.ค.', `สวัสดี ${me.name} · ${me.p.map(k => PERM_L[k]).join(' · ')}`) + '<div class="bd">'
+  const a = [has('in') && `<button class="act in" onclick="go('income')">+ รายรับ</button>`, has('out') && `<button class="act out" onclick="go('expense')">+ รายจ่าย</button>`].filter(Boolean)
+  if (a.length) h += `<div class="acts">${a.join('')}</div>`
+  if (has('acct')) h += `<div class="sec">นักบัญชี</div>
+    <div class="card link" onclick="go('review')"><div>รอตรวจ</div><div class="s">รายการที่ทีมจดมา</div><div class="m">${5 - state.reviewed} รายการ</div></div>
+    <div class="card link" onclick="go('close')"><div>ปิดยอด ธ.ค.</div><div class="s">ทำสิ้นเดือน · เหลืออีก 29 วัน</div><div class="m"><span class="chip">ยังไม่ถึง</span></div></div>`
+  if (has('in')) h += `<div class="sec">ต้องเตรียมวันนี้ <small>14 กล่อง</small></div>
+    <div class="card link" onclick="go('prep')"><div>11:00 คุณแนน · ชิฟฟ่อน 4</div><div class="s">มารับหน้าร้าน</div><div class="m"><span class="chip g">ส่งแล้ว</span></div></div>
+    <div class="card link" onclick="go('prep')"><div>14:00 บริษัท ก. · ชุดเบรก 10</div><div class="s">Grab</div><div class="m"><span class="chip w">ยังไม่ส่ง</span></div></div>`
+  if (has('partner')) {
+    const mine = Math.round(POOL * me.pct / 100) + (ADV[me.id] || 0)
+    h += `<div class="sec">ร้านเดือนนี้</div><div class="tiles">
+      <div class="tile"><small>เงินเข้า</small><strong class="in-c">${fmt(IN)}</strong></div>
+      <div class="tile"><small>เงินออก</small><strong class="out-c">${fmt(OUT)}</strong></div>
+      <div class="tile dark" style="cursor:pointer" onclick="go('shop')"><small>เงินของฉัน ธ.ค. (หุ้น ${me.pct}%) · ยังไม่ปิดยอด</small><strong>${fmt(mine)} บาท</strong></div></div>`
+  }
+  if (has('in') || has('out')) h += `<div class="sec">ที่ฉันจดวันนี้ <small><a href="#" onclick="go('mine');return false">ดูทั้งหมด</a></small></div>` +
+    (has('in') ? `<div class="card"><div>ขายชิฟฟ่อน 2 กล่อง</div><div class="s">หน้าร้าน · เงินสด</div><div class="m in-c">+240</div></div>` : '') +
+    (has('out') ? `<div class="card"><div>มะพร้าว 10 ลูก</div><div class="s">เงินตัวเอง · ร้านต้องคืน</div><div class="m out-c">−300</div></div>` : '')
+  if (!me.p.length) return P.noaccess()
+  return h + '</div>'
+}
+
+P.income = () => `${hd('+ รายรับ', 'จดออเดอร์ / เงินเข้า', 'home')}<div class="bd">
+  <div class="seg" id="kind"><button class="on" data-k="now">ขายเลย</button><button data-k="pre">สั่งล่วงหน้า</button><button data-k="other">เงินเข้าอื่น ๆ</button></div>
+  <div id="incomeBody"></div></div>`
+function incomeBody(kind) {
+  if (kind === 'other') return `<label class="f">จำนวนเงิน (บาท)</label><input class="amount" inputmode="numeric" placeholder="0">
+    <label class="f">เงินเข้าจาก</label><div class="seg"><button class="on">หุ้นส่วนเติมเงินร้าน</button><button>ขายของอื่น</button><button>อื่น ๆ</button></div>
+    <label class="f">รายละเอียด</label><input placeholder="เช่น จูนเติมเงินร้าน">
+    <button class="btn in full" onclick="saved('income')">บันทึก</button>`
+  return `<label class="f">ขนม</label><div class="seg"><button class="on">ชิฟฟ่อนมะพร้าวใบเตย</button><button>ชุดเบรก</button></div>
+    <div class="two"><div><label class="f">จำนวนกล่อง</label><div class="step"><button onclick="qty(-1)">−</button><span id="q">2</span><button onclick="qty(1)">+</button></div></div>
+    <div><label class="f">ราคาต่อกล่อง</label><input id="up" value="120" inputmode="numeric" oninput="qty(0)"></div></div>
+    <div class="total"><span>รวม</span><b id="tot">240 บาท</b></div>
+    ${kind === 'pre' ? `<label class="f">ชื่อลูกค้า / งาน</label><input placeholder="เช่น บริษัท ก. สัมมนา">
+    <div class="two"><div><label class="f">วันรับ</label><input type="date" value="2026-12-05"></div><div><label class="f">เวลา</label><input type="time" value="10:00"></div></div>
+    <label class="f">รับยังไง</label><div class="seg"><button class="on">มารับหน้าร้าน</button><button>Grab / LINE MAN</button><button>ร้านไปส่ง</button></div>
+    <label class="f">มัดจำ</label><div class="seg"><button class="on">ยังไม่จ่าย</button><button>จ่ายมัดจำแล้ว</button><button>จ่ายเต็มแล้ว</button></div>` : ''}
+    <label class="f">สั่งทาง</label><div class="seg"><button class="on">LINE</button><button>หน้าร้าน</button><button>อื่น ๆ</button></div>
+    <label class="f">จ่ายด้วย</label><div class="seg"><button class="on">โอนเข้าบัญชีร้าน</button><button>เงินสด</button></div>
+    <label class="f">จด (ถ้ามี)</label><input placeholder="เช่น ขอแยกถุง">
+    <button class="btn in full" onclick="saved('income')">บันทึก</button>`
+}
+let q = 2
+function qty(d) { q = Math.max(1, q + d); $('#q').textContent = q; $('#tot').textContent = fmt(q * (+$('#up').value || 0)) + ' บาท' }
+
+P.prep = () => `${hd('ต้องเตรียม', 'ออเดอร์ที่ต้องส่ง / มีคนมารับ', 'home')}<div class="bd">
+  <div class="tabs"><button class="on">วันนี้ · 14</button><button>พรุ่งนี้ · 6</button><button>ทั้งหมด · 31</button></div>
+  <div class="sec">วันนี้ อังคาร 2 ธ.ค.</div>
+  <div class="card"><div>11:00 คุณแนน · ชิฟฟ่อน 4 กล่อง</div><div class="s">มารับหน้าร้าน · โอนแล้ว · จด: ขอแยกถุง</div><div class="m"><button class="paid on" onclick="tg(this,'ส่งแล้ว','ยังไม่ส่ง')">ส่งแล้ว</button></div></div>
+  <div class="card"><div>14:00 บริษัท ก. · ชุดเบรก 10 กล่อง</div><div class="s">Grab · มัดจำแล้ว 500 · เหลือเก็บ 400</div><div class="m"><button class="paid" onclick="tg(this,'ส่งแล้ว','ยังไม่ส่ง')">ยังไม่ส่ง</button></div></div>
+  <div class="sec">พรุ่งนี้ พุธ 3 ธ.ค.</div>
+  <div class="card"><div>09:30 คุณบี · ชิฟฟ่อน 6 กล่อง</div><div class="s">ร้านไปส่ง · ยังไม่จ่าย</div><div class="m"><span class="chip w">พรุ่งนี้</span></div></div>
+  <p class="note">ต้องอบพรุ่งนี้รวม 6 กล่อง · ออเดอร์ที่ลูกค้าได้ของแล้ว กด "ส่งแล้ว"</p></div>`
+
+P.expense = () => `${hd('+ รายจ่าย', 'จดเงินออก', 'home')}<div class="bd">
+  <label class="f" style="margin-top:0">จำนวนเงิน (บาท)</label><input class="amount" inputmode="numeric" value="300">
+  <label class="f">รายการ</label><input value="มะพร้าว 10 ลูก">
+  <label class="f">หมวด</label><div class="seg"><button class="on">วัตถุดิบ</button><button>กล่อง / ถุง</button><button>ค่าเช่า</button><button>ค่าน้ำไฟ</button><button>ค่าส่ง</button><button>อื่น ๆ</button></div>
+  <label class="f">จ่ายจาก</label><div class="seg" id="from"><button>โอน / สแกนจากบัญชีร้าน</button><button>เงินสดร้าน</button><button class="on">เงินตัวเอง (ร้านคืนให้)</button></div>
+  <p class="note">เงินตัวเอง = ขึ้นยอด "ร้านต้องคืน ${me.name} 300" ${has('partner') ? 'คืนพร้อมแบ่งเงินสิ้นเดือน' : 'นักบัญชีโอนคืนให้'}</p>
+  <label class="f">วันที่</label><input type="date" value="2026-12-02">
+  <label class="f">ใบเสร็จ</label><div class="seg" id="rc"><button class="on">ถ่ายรูปใบเสร็จ</button><button>ไม่มีใบเสร็จ</button></div>
+  <div id="rcBody" style="margin-top:8px"><div class="photo" onclick="this.classList.add('has');this.textContent='ใบเสร็จ.jpg · แตะเพื่อถ่ายใหม่'"><span><svg class="i" style="width:26px;height:26px;display:block;margin:0 auto 4px"><use href="#i-cam"/></svg>แตะเพื่อถ่ายรูป</span></div></div>
+  <button class="btn out full" onclick="saved('expense')">บันทึก</button></div>`
+
+P.mine = () => `${hd('ที่ฉันจด', me.name, 'home')}<div class="bd">
+  <div class="sec">วันนี้ <small>แก้ / ลบได้ถึงเที่ยงคืน</small></div>
+  ${has('in') ? `<div class="card"><div>ขายชิฟฟ่อน 2 กล่อง</div><div class="s">หน้าร้าน · เงินสด · <a href="#" onclick="go('income');return false">แก้</a> · <a href="#" onclick="toast('ลบแล้ว');return false" style="color:var(--bad)">ลบ</a></div><div class="m in-c">+240<small>รอตรวจ</small></div></div>` : ''}
+  ${has('out') ? `<div class="card"><div>มะพร้าว 10 ลูก</div><div class="s">เงินตัวเอง · มีใบเสร็จ · <a href="#" onclick="go('expense');return false">แก้</a> · <a href="#" onclick="toast('ลบแล้ว');return false" style="color:var(--bad)">ลบ</a></div><div class="m out-c">−300<small>รอตรวจ</small></div></div>` : ''}
+  <div class="sec">ก่อนหน้า <small>แก้ไม่ได้ · บอกนักบัญชี</small></div>
+  ${has('in') ? `<div class="card"><div>ชุดเบรก 40 กล่อง · บริษัท ข.</div><div class="s">1 ธ.ค. · โอน</div><div class="m in-c">+3,600<small><span class="chip g">ตรวจแล้ว</span></small></div></div>` : ''}
+  ${has('out') ? `<div class="card"><div>กล่อง 100 ใบ</div><div class="s">30 พ.ย. · ไม่มีใบเสร็จ</div><div class="m out-c">−500<small><span class="chip r">นักบัญชีขอใบเสร็จ</span></small></div></div>` : ''}
+  </div>`
+
+P.shop = () => {
+  const share = Math.round(POOL * me.pct / 100), adv = ADV[me.id] || 0
+  return `${hd('ร้านเดือนนี้', 'ธันวาคม 2569 · ยังไม่ปิดยอด', 'home')}<div class="bd">
+  <div class="tiles"><div class="tile"><small>เงินเข้า</small><strong class="in-c">${fmt(IN)}</strong></div><div class="tile"><small>เงินออก</small><strong class="out-c">${fmt(OUT)}</strong></div>
+  <div class="tile dark"><small>กำไรร้าน</small><strong>${fmt(PROFIT)} บาท</strong></div>
+  <div class="tile"><small>เงินในบัญชีร้าน</small><strong>41,250</strong></div><div class="tile"><small>เงินสดร้าน</small><strong>1,850</strong></div></div>
+  <div class="sec">เงินของฉัน (หุ้น ${me.pct}%)</div>
+  <div class="box2"><div class="line2"><span>กำไร ${fmt(PROFIT)} − กันไว้ในร้าน ${KEEP}%</span><span>${fmt(POOL)}</span></div>
+  <div class="line2"><span>ส่วนของฉัน ${me.pct}%</span><span>${fmt(share)}</span></div>
+  ${adv ? `<div class="line2"><span>คืนเงินที่ออกให้ร้านก่อน</span><span>${fmt(adv)}</span></div>` : ''}
+  <div class="line2 t"><span>รวม</span><span>${fmt(share + adv)} บาท</span></div></div>
+  <p class="note">ตัวเลขเปลี่ยนได้จนกว่านักบัญชีจะปิดยอด · ปิดยอดและโอนแล้วจะแจ้งใน LINE</p>
+  <div class="sec">เดือนก่อน ๆ</div>
+  <div class="card"><div>พ.ย. 2569</div><div class="s"><span class="chip g" style="margin:0">โอนแล้ว 1 ธ.ค.</span></div><div class="m">${fmt(Math.round(16500 * me.pct / 100))}</div></div>
+  <div class="card"><div>ต.ค. 2569</div><div class="s"><span class="chip g" style="margin:0">โอนแล้ว 1 พ.ย.</span></div><div class="m">${fmt(Math.round(10400 * me.pct / 100))}</div></div></div>`
+}
+
+const RV = [
+  ['กล่อง 100 ใบ', 'เจม · เงินตัวเอง · ไม่มีใบเสร็จ', '−500', 'out', 'r', 'ไม่มีใบเสร็จ'],
+  ['มะพร้าว 10 ลูก', 'ท๊อป · เงินตัวเอง · มีใบเสร็จ', '−300', 'out'],
+  ['ขายชิฟฟ่อน 2 กล่อง', 'เมร์ · หน้าร้าน · เงินสด', '+240', 'in', 'w', 'เงินสด'],
+  ['ชุดเบรก 10 กล่อง · บริษัท ก.', 'จูน · สั่งล่วงหน้า · มัดจำ 500', '+1,100', 'in'],
+  ['น้ำแข็ง + แก๊ส', 'เจม · เงินสดร้าน · มีใบเสร็จ', '−350', 'out'],
+]
+P.review = () => `${hd('รอตรวจ', `${5 - state.reviewed} รายการ`, 'home')}<div class="bd">
+  <div class="tabs"><button class="on">ทั้งหมด</button><button>รายรับ</button><button>รายจ่าย</button><button>มีปัญหา</button></div>
+  ${RV.map((r, i) => `<div class="rvrow ${i < state.reviewed ? 'done' : ''}"><div>${r[0]}${r[4] ? `<span class="chip ${r[4]}">${r[5]}</span>` : ''}</div><div class="s">${r[1]}</div>
+    <div class="m ${r[3]}-c">${r[2]}</div><div class="b"><button class="ask" onclick="toast('ส่งข้อความหาคนจดใน LINE แล้ว')">ถาม</button><button class="ok" onclick="rv()"><svg class="i"><use href="#i-check"/></svg></button></div></div>`).join('')}
+  <p class="note">✓ = ถูกต้อง · "ถาม" = ส่ง LINE หาคนจด เช่น "ขอรูปใบเสร็จกล่อง 100 ใบ"<br>เงินสดที่ขายได้ ขึ้นป้าย "เงินสด" ให้นับเงินในกล่องตอนปิดยอด</p></div>`
+function rv() { state.reviewed = Math.min(5, state.reviewed + 1); render() }
+
+P.ledger = () => `${hd('รายการทั้งหมด', 'ธันวาคม 2569', 'home')}<div class="bd">
+  <div class="tiles"><div class="tile"><small>เงินเข้า</small><strong class="in-c">${fmt(IN)}</strong></div><div class="tile"><small>เงินออก</small><strong class="out-c">${fmt(OUT)}</strong></div></div>
+  <div class="box2" style="margin-top:8px"><b style="font:600 .9rem Mitr,sans-serif">เงินออกตามหมวด</b>
+    <div class="cat"><span>วัตถุดิบ</span><div class="bar"><i style="width:80%"></i></div><span>20,000</span></div>
+    <div class="cat"><span>ค่าเช่า</span><div class="bar"><i style="width:24%"></i></div><span>6,000</span></div>
+    <div class="cat"><span>กล่อง / ถุง</span><div class="bar"><i style="width:24%"></i></div><span>6,000</span></div>
+    <div class="cat"><span>ค่าน้ำไฟ</span><div class="bar"><i style="width:12%"></i></div><span>3,000</span></div>
+    <div class="cat"><span>ค่าส่ง / อื่น ๆ</span><div class="bar"><i style="width:12%"></i></div><span>3,000</span></div>
+    <p class="note" style="margin:6px 0 0">ต้นทุนต่อกล่อง ≈ (วัตถุดิบ + กล่อง) ÷ 500 กล่อง = <b>52 บาท</b></p></div>
+  <div class="seg" style="margin:10px 0"><button class="on">ทั้งหมด</button><button>เข้า</button><button>ออก</button><button>ทุกคน ▾</button><button>ทุกหมวด ▾</button></div>
+  <div class="card"><div>ขายชิฟฟ่อน 2 กล่อง</div><div class="s">2 ธ.ค. · เมร์ · เงินสด</div><div class="m in-c">+240</div></div>
+  <div class="card"><div>มะพร้าว 10 ลูก</div><div class="s">2 ธ.ค. · ท๊อป · เงินตัวเอง</div><div class="m out-c">−300</div></div>
+  <div class="card"><div>ค่าเช่าที่ ธ.ค.</div><div class="s">1 ธ.ค. · ท๊อป · บัญชีร้าน</div><div class="m out-c">−6,000</div></div>
+  <div class="card"><div>ชุดเบรก 40 กล่อง · บริษัท ข.</div><div class="s">1 ธ.ค. · จูน · โอน</div><div class="m in-c">+3,600</div></div>
+  <button class="btn ghost full" onclick="toast('ดาวน์โหลด june-2569-12.xlsx')">ดาวน์โหลด Excel ทั้งเดือน</button></div>`
+
+P.close = () => {
+  const steps = [
+    ['ตรวจทุกรายการ', `เหลือ ${5 - state.reviewed} รายการ`, state.reviewed >= 5, `<button class="btn ghost" onclick="go('review')">ไปตรวจ</button>`],
+    ['นับเงินสดในกล่อง', 'ระบบบอกควรมี 1,850 · นับได้เท่าไร', state.closeDone > 1, `<input style="width:90px" placeholder="1,850" onchange="state.closeDone=Math.max(state.closeDone,2);render()">`],
+    ['ยอดบัญชีร้านตรงกับแอปธนาคาร', 'ระบบ 41,250 · ในแอปธนาคาร?', state.closeDone > 2, `<button class="btn ghost" onclick="state.closeDone=Math.max(state.closeDone,3);render()">ตรง</button>`],
+    ['ปิดยอด ธ.ค. 2569', 'ปิดแล้วแก้รายการเดือนนี้ไม่ได้', state.closeDone > 3, ''],
+  ]
+  const ready = state.reviewed >= 5 && state.closeDone >= 3
+  return `${hd('ปิดยอดเดือน', 'ธันวาคม 2569', 'home')}<div class="bd">
+  <div class="box2">${steps.map((s, i) => `<div class="chk ${s[2] ? 'done' : ''}"><span class="n">${s[2] ? '✓' : i + 1}</span><div>${s[0]}<span class="s">${s[1]}</span></div><div>${s[2] ? '' : s[3]}</div></div>`).join('')}</div>
+  <p class="note">ถ้าเงินสดหรือยอดธนาคารไม่ตรง ระบบให้ลงรายการ "ปรับยอด" พร้อมเหตุผล แล้วค่อยปิด</p>
+  <button class="btn full" ${ready ? '' : 'disabled'} onclick="state.closeDone=4;toast('ปิดยอด ธ.ค. แล้ว');go('split')">${ready ? 'ปิดยอด แล้วไปแบ่งเงิน' : 'ทำขั้น 1–3 ให้ครบก่อน'}</button></div>`
+}
+
+P.split = () => {
+  const parts = PEOPLE.filter(u => u.p.includes('partner'))
+  return `${hd('แบ่งเงินหุ้นส่วน', 'ธันวาคม 2569', 'home')}<div class="bd">
+  <div class="box2">
+    <div class="line2"><span>เงินเข้า</span><span class="in-c">${fmt(IN)}</span></div>
+    <div class="line2"><span>เงินออก</span><span class="out-c">−${fmt(OUT)}</span></div>
+    <div class="line2"><span>กำไร</span><span>${fmt(PROFIT)}</span></div>
+    <div class="line2"><span>กันไว้ในร้าน ${KEEP}%</span><span class="out-c">−${fmt(PROFIT - POOL)}</span></div>
+    <div class="line2 t"><span>เงินแบ่ง</span><span>${fmt(POOL)} บาท</span></div></div>
+  <div class="box2">${parts.map(u => {
+    const s = Math.round(POOL * u.pct / 100), a = ADV[u.id] || 0
+    return `<div class="pt"><span class="av" style="background:${u.c}">${ini(u.name)}</span><div><div class="t">${u.name} · ${u.pct}%</div><div class="s">ส่วนแบ่ง ${fmt(s)}${a ? ` + คืน ${fmt(a)}` : ''}</div></div>
+      <div class="m">${fmt(s + a)}<button class="paid ${state.paid[u.id] ? 'on' : ''}" onclick="state.paid['${u.id}']=!state.paid['${u.id}'];render()">${state.paid[u.id] ? 'โอนแล้ว' : 'ยังไม่โอน'}</button></div></div>`
+  }).join('')}</div>
+  ${PEOPLE.filter(u => !u.p.includes('partner') && ADV[u.id]).map(u => `<div class="card"><div>คืนเงิน ${u.name}</div><div class="s">ไม่ใช่หุ้นส่วน · โอนคืนแยก</div><div class="m">${fmt(ADV[u.id])}</div></div>`).join('')}
+  <p class="note">กด "โอนแล้ว" หลังโอนจากบัญชีร้าน → ระบบลงเป็นเงินออก และส่ง LINE แจ้งหุ้นส่วนคนนั้น · % กันไว้ในร้าน ตั้งได้ในหน้าทีมงาน</p></div>`
+}
+
+P.tax = () => `${hd('ภาษี', 'ห้างหุ้นส่วนสามัญ (ไม่จดทะเบียน) · ตัวเลขประมาณ', 'home')}<div class="bd">
+  <div class="card" style="background:#fdf0d5;border-color:#f0d9a8"><div><b>ภ.ง.ด.90 ปี 2569</b></div><div class="s">ยื่นภายใน 31 มี.ค. 2570 · อีก 4 เดือน</div><div class="m"><span class="chip w">ถัดไป</span></div></div>
+  <div class="card"><div>ภ.ง.ด.94 ครึ่งปี 2570</div><div class="s">ม.ค.–มิ.ย. · ยื่นภายใน 30 ก.ย. 2570</div><div class="m"><span class="chip">ยังไม่ถึง</span></div></div>
+  <div class="sec">ปี 2569 (พ.ย.–ธ.ค.)</div>
+  <div class="tabs"><button class="on">หักเหมา 60%</button><button>หักตามจริง</button></div>
+  <div class="box2">
+    <div class="line2"><span>รายได้ทั้งปี</span><span>95,000</span></div>
+    <div class="line2"><span>หักค่าใช้จ่ายเหมา 60%</span><span>−57,000</span></div>
+    <div class="line2"><span>ลดหย่อน 30,000 × หุ้นส่วน 3 คน</span><span>−90,000</span></div>
+    <div class="line2 t"><span>เงินได้สุทธิ</span><span>0 บาท</span></div>
+    <p class="note" style="margin:6px 0 0">เงินได้สุทธิ 150,000 แรกไม่เสียภาษี → ประมาณภาษีห้าง <b>0 บาท</b><br>หักตามจริง (เงินออก 61,000): เงินได้สุทธิ 0 เหมือนกัน → ใช้หักเหมา ไม่ต้องแนบใบเสร็จ</p></div>
+  <p class="note">หุ้นส่วนแต่ละคนต้องนำส่วนแบ่งกำไรไปยื่นภาษีส่วนตัวด้วย · ตัวเลขนี้เป็นการประมาณ ให้สรรพากร (1161) หรือนักบัญชียืนยันก่อนยื่น</p>
+  <button class="btn ghost full" onclick="toast('ดาวน์โหลด สรุปรายได้ 2569.pdf')">ดาวน์โหลดสรุปไว้กรอกแบบ</button></div>`
+
+P.team = () => {
+  const parts = PEOPLE.filter(u => u.p.includes('partner')), tot = parts.reduce((a, u) => a + u.pct, 0)
+  return `${hd('ทีมงาน', 'สิทธิ์ · % หุ้น · ผูกบัญชี', 'home')}<div class="bd">
+  ${PEOPLE.map((u, i) => `<div class="tm"><span class="av" style="background:${u.c}">${ini(u.name)}</span><div>
+    <b>${u.name}</b>${u.p.includes('partner') ? ` <span class="chip">หุ้น ${u.pct}%</span>` : ''}
+    <div class="perms">${Object.entries(PERM_L).map(([k, l]) => `<button class="perm ${u.p.includes(k) ? 'on' : ''}" onclick="perm(${i},'${k}')">${l}</button>`).join('')}</div>
+    <div class="meta">ผูก LINE แล้ว · ใช้ล่าสุดวันนี้</div></div></div>`).join('')}
+  <p class="note">หุ้นส่วน ${parts.length} คน · รวม <b style="color:${tot === 100 ? 'var(--good)' : 'var(--bad)'}">${tot}%</b> · กันไว้ในร้าน ${KEEP}% ต่อเดือน</p>
+  <button class="btn full" onclick="toast('สร้างลิงก์แล้ว · ส่งให้คนนั้นในแชต')">+ เพิ่มคน (ส่งลิงก์ผูกบัญชี)</button>
+  <p class="note">เปลี่ยนสิทธิ์แล้ว rich menu ของคนนั้นใน LINE เปลี่ยนตามทันที · เอาสิทธิ์ออกหมด = กลับเป็นลูกค้าธรรมดา</p></div>`
+}
+function perm(i, k) { const u = PEOPLE[i]; u.p = u.p.includes(k) ? u.p.filter(x => x !== k) : [...u.p, k]; render() }
+
+P.richmenus = () => `${hd('rich menu ทุกแบบ', 'ระบบวาดจากสิทธิ์ให้เอง')}<div class="bd">
+  <p class="note" style="margin-top:0">แต่ละคนเห็นเมนูไม่เหมือนกัน ตามสิทธิ์ที่มี</p>
+  ${PEOPLE.map(u => `<div class="sec">${u.name} <small>${u.p.map(k => PERM_L[k]).join(' · ')}</small></div><div class="rich" style="height:auto;grid-auto-rows:70px;border-radius:10px;overflow:hidden;grid-template-columns:repeat(${richButtons(u).cols},1fr)">${richButtons(u).html}</div>`).join('')}
+  <div class="sec">ลูกค้าทั่วไป <small>เมนูร้านเดิม</small></div>
+  <div class="rich" style="height:auto;grid-auto-rows:70px;border-radius:10px;overflow:hidden;grid-template-columns:repeat(2,1fr)"><button class="cust"><svg class="i"><use href="#i-web"/></svg>เว็บไซต์</button><button class="cust"><svg class="i"><use href="#i-chat"/></svg>คุยกับแอดมิน</button></div></div>`
+
+/* ---------- rich menu ---------- */
+function richButtons(u) {
+  const hs = k => u.p.includes(k), b = []
+  const btn = (cls, ic, t, s, to) => `<button class="${cls}" data-to="${to}"><svg class="i"><use href="#${ic}"/></svg>${t}${s ? `<small>${s}</small>` : ''}</button>`
+  if (hs('in')) b.push(btn('in', 'i-in', '+ รายรับ', 'จดออเดอร์', 'income'))
+  if (hs('out')) b.push(btn('out', 'i-out', '+ รายจ่าย', 'ถ่ายใบเสร็จ', 'expense'))
+  if (hs('acct')) b.push(btn('', 'i-check', 'บัญชี', 'ตรวจ · ปิดยอด', 'review'))
+  if (hs('partner')) b.push(btn('', 'i-coin', 'ร้านเดือนนี้', 'เงินของฉัน', 'shop'))
+  if (hs('in') && b.length < 4) b.push(btn('', 'i-list', 'ต้องเตรียม', 'วันนี้', 'prep'))
+  if (b.length && b.length < 4) b.push(btn('', 'i-home', 'หน้าหลัก', '', 'home'))
+  if (!b.length) return { cols: 2, html: btn('cust', 'i-web', 'เว็บไซต์', '', 'home') + btn('cust', 'i-chat', 'คุยกับแอดมิน', '', 'home') }
+  const list = b.slice(0, 4)
+  return { cols: list.length === 3 ? 3 : 2, html: list.join('') }
+}
+
+/* ---------- render ---------- */
+function render() {
+  const req = reqOf(cur)
+  const id = can(req) ? cur : 'noaccess'
+  $('#pg').innerHTML = P[id]()
+  if (id === 'income') { $('#incomeBody').innerHTML = incomeBody('now'); q = 2 }
+  $('#who').innerHTML = PEOPLE.map(u => `<button class="${u === me ? 'on' : ''}" onclick="pick('${u.id}')">${u.name}<small>${u.p.map(k => PERM_L[k]).join(' ') || '-'}</small></button>`).join('')
+  $('#idx').innerHTML = PAGES.map(([g, ps]) => `<div class="g">${g}</div>` + ps.map(([pid, l, r]) => `<a href="#" class="${pid === cur ? 'on' : ''} ${can(r) ? '' : 'no'}" onclick="go('${pid}');return false"><span>${l}</span><small>${r === null ? 'ทุกคน' : r === 'any' ? 'ทีมงาน' : r === 'inout' ? 'รายรับ/รายจ่าย' : PERM_L[r]}</small></a>`).join('')).join('')
+  const rm = richButtons(me)
+  $('#rich').style.gridTemplateColumns = `repeat(${rm.cols},1fr)`
+  $('#rich').innerHTML = rm.html
+  $('#rich').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.to === cur))
+  $('#rmWho').textContent = me.name
+  const d = DESC[cur]
+  $('#desc').innerHTML = `<h3>${d[0]}</h3><p>${d[1]}</p>` + (cur === 'richmenus' ? '' : `<p style="margin-top:10px"><span class="pill">${me.name}</span>${can(req) ? 'เข้าหน้านี้ได้' : 'ไม่มีสิทธิ์ → เห็นหน้า "ไม่มีสิทธิ์"'}</p>`)
+  $('#page').scrollTop = 0
+}
+function go(id) { cur = id; render() }
+function pick(id) { me = PEOPLE.find(u => u.id === id); render() }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 1800) }
+function saved(kind) { toast(kind === 'income' ? 'บันทึกรายรับแล้ว · รอนักบัญชีตรวจ' : 'บันทึกรายจ่ายแล้ว · รอนักบัญชีตรวจ'); setTimeout(() => go('mine'), 700) }
+function tg(b, on, off) { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? on : off }
+document.addEventListener('click', e => {
+  const r = e.target.closest('.rich button[data-to]')
+  if (r && r.closest('#rich')) { go(r.dataset.to); return }
+  const s = e.target.closest('.seg button')
+  if (!s) return
+  const g = s.parentElement
+  g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === s))
+  if (g.id === 'kind') $('#incomeBody').innerHTML = incomeBody(s.dataset.k), q = 2
+  if (g.id === 'rc') $('#rcBody').innerHTML = s.textContent.includes('ไม่มี')
+    ? `<input placeholder="ซื้อที่ไหน เช่น แม่ค้ามะพร้าว ตลาด อ.ต.ก."><p class="note">ถ่ายรูปของที่ซื้อแทนได้ · นักบัญชีจะเห็นป้าย "ไม่มีใบเสร็จ"</p>`
+    : `<div class="photo" onclick="this.classList.add('has');this.textContent='ใบเสร็จ.jpg · แตะเพื่อถ่ายใหม่'">แตะเพื่อถ่ายรูป</div>`
+})
+render()
+</script>
+</body>
+</html>
