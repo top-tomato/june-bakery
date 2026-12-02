@@ -418,7 +418,7 @@ class Expense(models.Model):
         ("utilities", "ค่าน้ำไฟ"),
         ("delivery", "ค่าส่ง"),
         ("other", "อื่น ๆ"),
-        ("deposit", "มัดจำ (ได้คืน)"),
+        ("deposit", "มัดจำ"),
     ]
     NOT_SPEND = ("deposit",)  # money that comes back: left the shop's pocket but isn't a cost, so not in profit or tax
 

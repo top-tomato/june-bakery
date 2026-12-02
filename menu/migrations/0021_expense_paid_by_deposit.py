@@ -21,6 +21,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='expense',
             name='category',
-            field=models.CharField(choices=[('ingredients', 'วัตถุดิบ'), ('packaging', 'กล่อง/ถุง'), ('rent', 'ค่าเช่า'), ('utilities', 'ค่าน้ำไฟ'), ('delivery', 'ค่าส่ง'), ('other', 'อื่น ๆ'), ('deposit', 'มัดจำ (ได้คืน)')], default='ingredients', max_length=20, verbose_name='หมวด'),
+            field=models.CharField(choices=[('ingredients', 'วัตถุดิบ'), ('packaging', 'กล่อง/ถุง'), ('rent', 'ค่าเช่า'), ('utilities', 'ค่าน้ำไฟ'), ('delivery', 'ค่าส่ง'), ('other', 'อื่น ๆ'), ('deposit', 'มัดจำ')], default='ingredients', max_length=20, verbose_name='หมวด'),
         ),
     ]

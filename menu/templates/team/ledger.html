@@ -5,7 +5,7 @@
 <div class="tiles">
   <div class="tile"><small>เงินเข้า</small><strong class="in-c">{{ mb.income|floatformat:0|intcomma }}</strong></div>
   <div class="tile"><small>เงินออก</small><strong class="out-c">{{ mb.spend|floatformat:0|intcomma }}</strong></div>
-  {% if mb.deposits %}<div class="tile"><small>มัดจำ (ได้คืน · ไม่นับเป็นเงินออก)</small><strong>{{ mb.deposits|floatformat:0|intcomma }}</strong></div>{% endif %}
+  {% if mb.deposits %}<div class="tile"><small>มัดจำ (ไม่นับเป็นเงินออก)</small><strong>{{ mb.deposits|floatformat:0|intcomma }}</strong></div>{% endif %}
 </div>
 
 <div class="cols">
