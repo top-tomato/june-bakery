@@ -32,6 +32,11 @@
 <div class="sec">กันกำไรไว้ในร้าน</div>
 <form method="post" class="box" style="display:flex;gap:8px;align-items:center">{% csrf_token %}<input type="hidden" name="act" value="keep">
   <input name="v" inputmode="numeric" value="{{ keep_pct }}" style="width:80px"> % ของกำไรทุกเดือน ก่อนแบ่งหุ้นส่วน <button class="btn ghost sm">บันทึก</button></form>
+
+<div class="sec">rich menu ใน LINE</div>
+<form method="post" class="box">{% csrf_token %}<input type="hidden" name="act" value="richmenus">
+  <p class="note" style="margin-top:0">เมนูใต้แชตของแต่ละคนเปลี่ยนเองตามสิทธิ์ตอนผูก LINE และตอนกดเปิด/ปิดสิทธิ์ · ถ้าเมนูของใครไม่ตรง กดปุ่มนี้</p>
+  <button class="btn ghost">ตั้ง rich menu ทุกคนใหม่</button></form>
 </div>
 </div>
 {% endblock %}

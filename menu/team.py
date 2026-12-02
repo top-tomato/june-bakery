@@ -25,7 +25,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from menu import books, line_auth
+from menu import books, line_auth, richmenu
 from menu.models import ClosedDay, Expense, MonthClose, Order, Payout, Product, ShopInfo, TeamMember
 
 INVITE_HOURS = 24
@@ -106,6 +106,7 @@ def auth_line(request: HttpRequest) -> JsonResponse:
     tm = TeamMember.objects.filter(line_user_id=sub, user__is_active=True).select_related("user").first() if sub else None
     if not tm:
         return JsonResponse({"ok": False, "error": "LINE นี้ยังไม่ได้ผูกกับทีมร้าน ขอลิงก์ผูกบัญชีจากนักบัญชี"}, status=403)
+    richmenu.sync_member(tm)  # keeps the menu right even for people linked before menus existed
     login(request, tm.user, backend="django.contrib.auth.backends.ModelBackend")
     return JsonResponse({"ok": True})
 
@@ -132,11 +133,14 @@ def link(request: HttpRequest, token: str) -> HttpResponse:
             return JsonResponse({"ok": False, "error": "ยืนยันกับ LINE ไม่ผ่าน ลองเปิดลิงก์ในแอป LINE อีกครั้ง"}, status=400)
         if TeamMember.objects.filter(line_user_id=sub).exclude(pk=tm.pk).exists():
             return JsonResponse({"ok": False, "error": "LINE นี้ผูกกับคนอื่นในทีมอยู่แล้ว"}, status=409)
+        if tm.line_user_id and tm.line_user_id != sub:  # moved to another LINE: the old one gets the shop menu back
+            richmenu.unlink(tm.line_user_id)
         tm.line_user_id = sub
         tm.invite_hash, tm.invite_expires = "", None
         tm.save(update_fields=["line_user_id", "invite_hash", "invite_expires"])
         tm.user.is_active = True
         tm.user.save(update_fields=["is_active"])
+        richmenu.sync_member(tm)
         login(request, tm.user, backend="django.contrib.auth.backends.ModelBackend")
         return JsonResponse({"ok": True, "next": reverse("team:home")})
     return render(request, "team/link.html", {"member": tm, "title": "ผูกบัญชี LINE", "liff": line_auth.enabled(), "liff_id": settings.LIFF_ID, "post_url": request.path})
@@ -552,6 +556,7 @@ def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
             else:
                 setattr(m, f, not getattr(m, f))
                 m.save(update_fields=[f])
+                richmenu.sync_member(m)
         elif act == "pct" and m:
             v = _dec(request.POST.get("v"))
             if v is None or not 0 <= v <= 100:
@@ -567,11 +572,18 @@ def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
             else:
                 for f, _ in TeamMember.PERMS:
                     setattr(m, f, False)
+                richmenu.unlink(m.line_user_id or "")
                 m.line_user_id, m.invite_hash, m.invite_expires = None, "", None
                 m.save()
                 m.user.is_active = False
                 m.user.save(update_fields=["is_active"])
                 messages.success(request, f"เอา {m.name} ออกจากทีมแล้ว")
+        elif act == "richmenus":
+            done = sum(richmenu.sync_member(p) for p in TeamMember.objects.exclude(line_user_id=None).select_related("user"))
+            if richmenu.enabled():
+                messages.success(request, f"ตั้ง rich menu ให้ {done} คนแล้ว")
+            else:
+                messages.error(request, "ยังไม่ได้ตั้ง LINE_CHANNEL_ACCESS_TOKEN")
         elif act == "keep":
             v = _dec(request.POST.get("v"))
             if v is not None and 0 <= v <= 100:

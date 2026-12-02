@@ -112,6 +112,8 @@ cd frontend && npm run build && npm run test:e2e   # Playwright (ใช้ Chrom
 - **คนในทีมไม่มีรหัสผ่าน**: นักบัญชีกด "เพิ่มคน" ได้ลิงก์ผูกบัญชี (ใช้ครั้งเดียว หมดอายุ 24 ชม.) ส่งให้ทาง LINE คนนั้นกดยืนยันใน LINE แล้วเข้าได้ด้วย LINE ตลอด
 - เจ้าของ (superuser ของหลังร้านเดิม) เข้าได้ทุกหน้า ล็อกอินที่ `/admin/login/?next=/team/` ระหว่างที่ยังไม่ได้ตั้ง LIFF
 
+- **rich menu แยกตามคน** (`menu/richmenu.py`): ปุ่มใต้แชตของคนในทีมมาจากสิทธิ์ (เช่น + รายรับ · + รายจ่าย · บัญชี · ร้านเดือนนี้) ตั้งให้เองตอนผูก LINE ตอนล็อกอินด้วย LINE และตอนเปิด/ปิดสิทธิ์ เอาคนออกจากทีม = กลับไปเห็นเมนูร้านปกติ ลูกค้าเห็นเมนูร้านเหมือนเดิม · รูปเมนู 15 แบบ (ทุกชุดสิทธิ์) วาดไว้ใน `menu/assets/richmenu/` แก้ปุ่มแล้ววาดใหม่ด้วย `uv run python manage.py richmenu_spec && cd frontend && npm run richmenu:team` แล้วเพิ่ม `VERSION` ใน `menu/richmenu.py` และกด "ตั้ง rich menu ทุกคนใหม่" ในหน้าทีมงาน (หรือ `manage.py sync_richmenus`)
+
 ตั้ง LINE (ทำครั้งเดียว ใน Provider เดียวกับ OA ของร้าน): ช่อง **LINE Login** (Web app) → แท็บ LIFF → Add: Size Full, Endpoint `https://junedessert.com/team/`, Scopes `openid` + `profile` → Publish ช่อง แล้วใส่ `LIFF_ID` กับ `LINE_LOGIN_CHANNEL_ID` ใน `fly.toml` `[env]`
 
 ## ตัวแปรสภาพแวดล้อม
@@ -125,6 +127,7 @@ cd frontend && npm run build && npm run test:e2e   # Playwright (ใช้ Chrom
 | `DATA_DIR` | โฟลเดอร์โปรเจกต์ | ที่เก็บ `db.sqlite3` และ `media/` ตอนใช้งานจริงชี้ไปที่ดิสก์ถาวร |
 | `LINE_OA_ID` | `@561hgrea` | ID ของ LINE Official Account รวม `@` |
 | `LIFF_ID` | ว่าง | LIFF app ของหน้าทีมงาน (เช่น `1234567890-AbCdEfGh`) ว่าง = ล็อกอินหน้าทีมงานด้วยรหัสผ่านหลังร้านแทน LINE |
+| `LINE_CHANNEL_ACCESS_TOKEN` | ว่าง | **ความลับ** (ตั้งด้วย `fly secrets set`) token ของช่อง Messaging API ของ OA ใช้ตั้ง rich menu แยกตามคนในทีม ว่าง = ไม่ตั้ง |
 | `LINE_LOGIN_CHANNEL_ID` | ว่าง | Channel ID ของช่อง LINE Login ใช้ตรวจว่า ID token มาจากช่องของร้าน (ไม่ใช่ความลับ ไม่ต้องใช้ channel secret) |
 | `VITE_DEV_SERVER` | ว่าง | ตอนพัฒนาหน้าบ้าน ตั้งเป็น `http://localhost:5173` เพื่อโหลดโค้ดจาก Vite แทนไฟล์ที่ build แล้ว |
 

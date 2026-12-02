@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test:e2e": "playwright test",
     "preview": "vite preview",
-    "og:layers": "node tools/og-layers.mjs"
+    "og:layers": "node tools/og-layers.mjs",
+    "richmenu:team": "node tools/team-richmenu.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.0",

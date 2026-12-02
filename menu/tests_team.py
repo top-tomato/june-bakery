@@ -228,3 +228,83 @@ class TeamMembersAndLineTests(TestCase):
         token = __import__("menu.team", fromlist=["new_invite"]).new_invite(mer)
         TeamMember.objects.filter(pk=mer.pk).update(invite_expires=timezone.now() - timedelta(minutes=1))
         self.assertEqual(self.client.get(reverse("team:link", args=[token])).status_code, 404)
+
+
+@override_settings(LIFF_ID="123-abc", LINE_LOGIN_CHANNEL_ID="123", LINE_CHANNEL_ACCESS_TOKEN="test-token")
+class TeamRichMenuTests(TestCase):
+    """rich menu per person: menus are created once per set of permissions, linked per LINE user, unlinked when removed."""
+
+    def setUp(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+        self.n = 0
+
+        def fake(method: str, url: str, body: bytes | None = None, ctype: str = "application/json") -> dict:
+            self.calls.append((method, url.split("/v2/bot")[-1]))
+            if url.endswith("/richmenu") and method == "POST":
+                self.n += 1
+                return {"richMenuId": f"richmenu-{self.n}"}
+            return {}
+
+        patcher = mock.patch("menu.richmenu._call", side_effect=fake)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.top = member("ท๊อป", is_accountant=True, line_user_id="U" + "a" * 32)
+
+    def test_buttons_follow_permissions(self) -> None:
+        from menu import richmenu
+
+        self.assertEqual([b.label for b in richmenu.buttons_for({"can_income"})], ["+ รายรับ", "ต้องเตรียม", "หน้าหลัก"])
+        self.assertEqual([b.label for b in richmenu.buttons_for({"is_partner", "can_expense", "is_accountant"})], ["+ รายจ่าย", "บัญชี", "ร้านเดือนนี้", "หน้าหลัก"])
+        self.assertEqual(len(richmenu.all_specs()), 15)
+        for spec in richmenu.all_specs():  # every set of permissions has its picture
+            self.assertTrue(richmenu.image_path(spec["key"]).is_file(), spec["key"])
+        body = richmenu.menu_body("in", richmenu.buttons_for({"can_income"}))
+        self.assertEqual(body["areas"][0]["action"]["uri"], "https://liff.line.me/123-abc/income/")
+        self.assertEqual(sum(a["bounds"]["width"] for a in body["areas"]), 2500)
+
+    def test_toggle_links_and_reuses_menus(self) -> None:
+        self.client.force_login(self.top.user)
+        mer = member("เมร์", can_income=True, line_user_id="U" + "b" * 32)
+        url = reverse("team:members")
+        self.client.post(url, {"act": "perm", "pk": mer.pk, "f": "can_expense"})  # in-out: create + upload + link
+        self.assertEqual(self.calls, [("POST", "/richmenu"), ("POST", "/richmenu/richmenu-1/content"), ("POST", f"/user/{mer.line_user_id}/richmenu/richmenu-1")])
+        self.calls.clear()
+        self.client.post(url, {"act": "perm", "pk": mer.pk, "f": "can_expense"})  # back to in: a new menu
+        self.client.post(url, {"act": "perm", "pk": mer.pk, "f": "can_expense"})  # in-out again: reused, only linked
+        self.assertEqual(self.calls[-1], ("POST", f"/user/{mer.line_user_id}/richmenu/richmenu-1"))
+        self.assertEqual(sum(1 for c in self.calls if c == ("POST", "/richmenu")), 1)
+
+    def test_removed_member_gets_the_shop_menu_back(self) -> None:
+        self.client.force_login(self.top.user)
+        mer = member("เมร์", can_income=True, line_user_id="U" + "b" * 32)
+        self.client.post(reverse("team:members"), {"act": "remove", "pk": mer.pk})
+        self.assertIn(("DELETE", f"/user/{'U' + 'b' * 32}/richmenu"), self.calls)
+
+    def test_linking_sets_the_menu_and_line_errors_do_not_break_the_page(self) -> None:
+        from menu import richmenu
+        from menu.team import new_invite
+
+        jem = member("เจม", is_partner=True, can_expense=True)
+        token = new_invite(jem)
+        with mock.patch("menu.line_auth.verify_id_token", return_value="U" + "c" * 32):
+            self.assertTrue(self.client.post(reverse("team:link", args=[token]), {"id_token": "t"}).json()["ok"])
+        self.assertTrue(any(c[1].startswith(f"/user/{'U' + 'c' * 32}/richmenu/") for c in self.calls))
+        with mock.patch("menu.richmenu._call", side_effect=richmenu.LineError("down")):
+            self.assertFalse(richmenu.sync_member(TeamMember.objects.get(pk=jem.pk)))
+
+    def test_resync_button_and_login_set_the_menu(self) -> None:
+        self.client.force_login(self.top.user)
+        self.client.post(reverse("team:members"), {"act": "richmenus"})
+        self.assertIn(("POST", f"/user/{self.top.line_user_id}/richmenu/richmenu-1"), self.calls)
+        self.calls.clear()
+        self.client.logout()
+        with mock.patch("menu.line_auth.verify_id_token", return_value=self.top.line_user_id):
+            self.assertTrue(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).json()["ok"])
+        self.assertEqual(self.calls, [("POST", f"/user/{self.top.line_user_id}/richmenu/richmenu-1")])
+
+    @override_settings(LINE_CHANNEL_ACCESS_TOKEN="")
+    def test_no_token_no_calls(self) -> None:
+        from menu import richmenu
+
+        self.assertFalse(richmenu.sync_member(self.top))
+        self.assertEqual(self.calls, [])

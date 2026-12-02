@@ -598,3 +598,15 @@ class Payout(models.Model):
     @property
     def total(self):  # noqa: ANN201
         return self.share + self.reimburse
+
+
+class TeamRichMenu(models.Model):
+    """rich menu ของทีมที่สร้างใน LINE แล้ว หนึ่งแถวต่อชุดสิทธิ์ (menu/richmenu.py)"""
+
+    key = models.CharField(max_length=40, unique=True)
+    rich_menu_id = models.CharField(max_length=80)
+    version = models.CharField(max_length=10)
+    created_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return self.key

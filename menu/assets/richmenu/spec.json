@@ -1,0 +1,431 @@
+{
+ "width": 2500,
+ "height": 843,
+ "menus": [
+  {
+   "key": "in",
+   "buttons": [
+    {
+     "label": "+ รายรับ",
+     "sub": "จดออเดอร์",
+     "icon": "in",
+     "kind": "in",
+     "path": "income/"
+    },
+    {
+     "label": "ต้องเตรียม",
+     "sub": "ออเดอร์วันนี้",
+     "icon": "list",
+     "kind": "plain",
+     "path": "prep/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "out",
+   "buttons": [
+    {
+     "label": "+ รายจ่าย",
+     "sub": "ถ่ายใบเสร็จ",
+     "icon": "out",
+     "kind": "out",
+     "path": "expense/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "partner",
+   "buttons": [
+    {
+     "label": "ร้านเดือนนี้",
+     "sub": "เงินของฉัน",
+     "icon": "coin",
+     "kind": "plain",
+     "path": "shop/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "acct",
+   "buttons": [
+    {
+     "label": "บัญชี",
+     "sub": "ตรวจ · ปิดยอด",
+     "icon": "check",
+     "kind": "plain",
+     "path": "review/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "in-out",
+   "buttons": [
+    {
+     "label": "+ รายรับ",
+     "sub": "จดออเดอร์",
+     "icon": "in",
+     "kind": "in",
+     "path": "income/"
+    },
+    {
+     "label": "+ รายจ่าย",
+     "sub": "ถ่ายใบเสร็จ",
+     "icon": "out",
+     "kind": "out",
+     "path": "expense/"
+    },
+    {
+     "label": "ต้องเตรียม",
+     "sub": "ออเดอร์วันนี้",
+     "icon": "list",
+     "kind": "plain",
+     "path": "prep/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "in-partner",
+   "buttons": [
+    {
+     "label": "+ รายรับ",
+     "sub": "จดออเดอร์",
+     "icon": "in",
+     "kind": "in",
+     "path": "income/"
+    },
+    {
+     "label": "ร้านเดือนนี้",
+     "sub": "เงินของฉัน",
+     "icon": "coin",
+     "kind": "plain",
+     "path": "shop/"
+    },
+    {
+     "label": "ต้องเตรียม",
+     "sub": "ออเดอร์วันนี้",
+     "icon": "list",
+     "kind": "plain",
+     "path": "prep/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "in-acct",
+   "buttons": [
+    {
+     "label": "+ รายรับ",
+     "sub": "จดออเดอร์",
+     "icon": "in",
+     "kind": "in",
+     "path": "income/"
+    },
+    {
+     "label": "บัญชี",
+     "sub": "ตรวจ · ปิดยอด",
+     "icon": "check",
+     "kind": "plain",
+     "path": "review/"
+    },
+    {
+     "label": "ต้องเตรียม",
+     "sub": "ออเดอร์วันนี้",
+     "icon": "list",
+     "kind": "plain",
+     "path": "prep/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "out-partner",
+   "buttons": [
+    {
+     "label": "+ รายจ่าย",
+     "sub": "ถ่ายใบเสร็จ",
+     "icon": "out",
+     "kind": "out",
+     "path": "expense/"
+    },
+    {
+     "label": "ร้านเดือนนี้",
+     "sub": "เงินของฉัน",
+     "icon": "coin",
+     "kind": "plain",
+     "path": "shop/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "out-acct",
+   "buttons": [
+    {
+     "label": "+ รายจ่าย",
+     "sub": "ถ่ายใบเสร็จ",
+     "icon": "out",
+     "kind": "out",
+     "path": "expense/"
+    },
+    {
+     "label": "บัญชี",
+     "sub": "ตรวจ · ปิดยอด",
+     "icon": "check",
+     "kind": "plain",
+     "path": "review/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "partner-acct",
+   "buttons": [
+    {
+     "label": "บัญชี",
+     "sub": "ตรวจ · ปิดยอด",
+     "icon": "check",
+     "kind": "plain",
+     "path": "review/"
+    },
+    {
+     "label": "ร้านเดือนนี้",
+     "sub": "เงินของฉัน",
+     "icon": "coin",
+     "kind": "plain",
+     "path": "shop/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "in-out-partner",
+   "buttons": [
+    {
+     "label": "+ รายรับ",
+     "sub": "จดออเดอร์",
+     "icon": "in",
+     "kind": "in",
+     "path": "income/"
+    },
+    {
+     "label": "+ รายจ่าย",
+     "sub": "ถ่ายใบเสร็จ",
+     "icon": "out",
+     "kind": "out",
+     "path": "expense/"
+    },
+    {
+     "label": "ร้านเดือนนี้",
+     "sub": "เงินของฉัน",
+     "icon": "coin",
+     "kind": "plain",
+     "path": "shop/"
+    },
+    {
+     "label": "ต้องเตรียม",
+     "sub": "ออเดอร์วันนี้",
+     "icon": "list",
+     "kind": "plain",
+     "path": "prep/"
+    }
+   ]
+  },
+  {
+   "key": "in-out-acct",
+   "buttons": [
+    {
+     "label": "+ รายรับ",
+     "sub": "จดออเดอร์",
+     "icon": "in",
+     "kind": "in",
+     "path": "income/"
+    },
+    {
+     "label": "+ รายจ่าย",
+     "sub": "ถ่ายใบเสร็จ",
+     "icon": "out",
+     "kind": "out",
+     "path": "expense/"
+    },
+    {
+     "label": "บัญชี",
+     "sub": "ตรวจ · ปิดยอด",
+     "icon": "check",
+     "kind": "plain",
+     "path": "review/"
+    },
+    {
+     "label": "ต้องเตรียม",
+     "sub": "ออเดอร์วันนี้",
+     "icon": "list",
+     "kind": "plain",
+     "path": "prep/"
+    }
+   ]
+  },
+  {
+   "key": "in-partner-acct",
+   "buttons": [
+    {
+     "label": "+ รายรับ",
+     "sub": "จดออเดอร์",
+     "icon": "in",
+     "kind": "in",
+     "path": "income/"
+    },
+    {
+     "label": "บัญชี",
+     "sub": "ตรวจ · ปิดยอด",
+     "icon": "check",
+     "kind": "plain",
+     "path": "review/"
+    },
+    {
+     "label": "ร้านเดือนนี้",
+     "sub": "เงินของฉัน",
+     "icon": "coin",
+     "kind": "plain",
+     "path": "shop/"
+    },
+    {
+     "label": "ต้องเตรียม",
+     "sub": "ออเดอร์วันนี้",
+     "icon": "list",
+     "kind": "plain",
+     "path": "prep/"
+    }
+   ]
+  },
+  {
+   "key": "out-partner-acct",
+   "buttons": [
+    {
+     "label": "+ รายจ่าย",
+     "sub": "ถ่ายใบเสร็จ",
+     "icon": "out",
+     "kind": "out",
+     "path": "expense/"
+    },
+    {
+     "label": "บัญชี",
+     "sub": "ตรวจ · ปิดยอด",
+     "icon": "check",
+     "kind": "plain",
+     "path": "review/"
+    },
+    {
+     "label": "ร้านเดือนนี้",
+     "sub": "เงินของฉัน",
+     "icon": "coin",
+     "kind": "plain",
+     "path": "shop/"
+    },
+    {
+     "label": "หน้าหลัก",
+     "sub": "หลังร้าน",
+     "icon": "home",
+     "kind": "plain",
+     "path": ""
+    }
+   ]
+  },
+  {
+   "key": "in-out-partner-acct",
+   "buttons": [
+    {
+     "label": "+ รายรับ",
+     "sub": "จดออเดอร์",
+     "icon": "in",
+     "kind": "in",
+     "path": "income/"
+    },
+    {
+     "label": "+ รายจ่าย",
+     "sub": "ถ่ายใบเสร็จ",
+     "icon": "out",
+     "kind": "out",
+     "path": "expense/"
+    },
+    {
+     "label": "บัญชี",
+     "sub": "ตรวจ · ปิดยอด",
+     "icon": "check",
+     "kind": "plain",
+     "path": "review/"
+    },
+    {
+     "label": "ร้านเดือนนี้",
+     "sub": "เงินของฉัน",
+     "icon": "coin",
+     "kind": "plain",
+     "path": "shop/"
+    }
+   ]
+  }
+ ]
+}

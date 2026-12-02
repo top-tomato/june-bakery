@@ -163,6 +163,8 @@ LINE_OA_ID = os.environ.get('LINE_OA_ID', '@561hgrea')
 # ล็อกอินหน้าทีมงาน /team/ ด้วย LINE (LIFF) ว่าง = ใช้รหัสผ่านหลังร้านแทน ทั้งสองค่าไม่ใช่ความลับ (ตั้งใน fly.toml [env])
 LIFF_ID = os.environ.get('LIFF_ID', '')
 LINE_LOGIN_CHANNEL_ID = os.environ.get('LINE_LOGIN_CHANNEL_ID', '')
+# Messaging API ของ OA ร้าน ใช้ตั้ง rich menu แยกตามคนในทีม (ความลับ ตั้งด้วย fly secrets) ว่าง = ไม่ตั้ง
+LINE_CHANNEL_ACCESS_TOKEN = os.environ.get('LINE_CHANNEL_ACCESS_TOKEN', '')
 # ลิงก์ Instagram / Facebook ของร้าน ว่างไว้ = ไม่แสดงปุ่มนั้น (ตั้งใน fly.toml [env] หรือ fly secrets)
 
 # Default primary key field type
