@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · เงินลงทุนตาม % หุ้น · ใครต้องโอนให้ใคร</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Partners' own-money payments count as money they put into the shop (เงินลงทุน), not a debt.
+   Everyone should put in by their share %; the page says who sends how much to whom.
+   Numbers = the 5 slips (20,608) and the shares set on /team/members/ (ท๊อป 20 · จูน 40 · เจมส์ 40). */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--peach:#F3A18F;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.side{display:none}
+header{background:var(--green);color:var(--cream);padding:14px 16px}
+header h1{font:600 1.15rem Mitr,sans-serif}
+main{padding:14px 14px 70px}
+.num{font-family:Anuphan,sans-serif;font-weight:600}
+.sec{font:600 .92rem Mitr,sans-serif;margin:18px 2px 6px}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.box small{color:var(--muted);font-size:.8rem}
+.big{font-size:2.1rem;line-height:1.1;margin-top:2px}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.pill{display:inline-block;flex:none;font-size:.8rem;line-height:1.5;border-radius:99px;padding:3px 12px;white-space:nowrap}
+.pill.plus{background:#e3f1e8;color:var(--good)}.pill.wait{background:#fdf0d5;color:var(--warn)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.say{font-size:.88rem;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:6px}
+th{text-align:right;font-weight:600;font-size:.76rem;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:10px 6px;border-bottom:1px dashed var(--line);text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tfoot td{border-top:2px solid var(--line);border-bottom:0;font-weight:600}
+.av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font:600 .78rem Mitr,sans-serif;margin-right:6px;vertical-align:middle}
+.pay{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.pay:last-child{border-bottom:0}
+.pay .who{display:flex;align-items:center;gap:6px;font-weight:600}
+.pay .arrow{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pay .amt{font-size:1.3rem;text-align:right}
+.pay .s{grid-column:1/-1;color:var(--muted);font-size:.78rem;margin-top:-6px}
+.btn{border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:500 .84rem Mitr,sans-serif;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.btn.done{background:#e3f1e8;color:var(--good)}
+.note{font-size:.8rem;color:var(--muted);margin-top:10px;line-height:1.6}
+.form{display:grid;gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg span{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:.86rem;background:#fff}
+.seg span.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.banner{position:fixed;right:14px;bottom:14px;background:#2a2a2a;color:#f2ece0;font-size:.8rem;border-radius:12px;padding:8px 12px;max-width:340px;line-height:1.5}
+@media (min-width:900px){
+  body{padding-left:248px}
+  .side{display:block;position:fixed;left:0;top:0;bottom:0;width:248px;background:var(--green)}
+  header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line);padding:16px 28px}
+  header h1{font-size:1.3rem}
+  main{padding:22px 28px 70px;max-width:1500px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .big{font-size:2.4rem}
+}
+</style>
+</head>
+<body>
+<div class="side"></div>
+<header><h1>เงินลงทุน</h1></header>
+<main>
+<div class="cols">
+<div>
+  <div class="sec">เงินร้านตอนนี้</div>
+  <div class="box">
+    <div class="head"><div><small>เงินร้าน</small><div class="big num pos">0 บาท</div></div><span class="pill plus">ไม่ติดลบ</span></div>
+    <p class="say">ที่จูนกับเจมส์จ่ายไป นับเป็นเงินลงทุน ร้านไม่ต้องคืน</p>
+  </div>
+
+  <div class="sec">ทุกคนลงทุนตาม % หุ้น</div>
+  <div class="box">
+    <small>เงินลงทุนรวม (มัดจำ + ของที่ซื้อ)</small><div class="num" style="font-size:1.4rem">20,608 บาท</div>
+    <table>
+      <thead><tr><th>คน</th><th>หุ้น</th><th>ควรลง</th><th>ลงไปแล้ว</th><th>ขาด / เกิน</th></tr></thead>
+      <tbody>
+        <tr><td><span class="av" style="background:#7a8f5c">ท</span>ท๊อป</td><td>20%</td><td class="num">4,122</td><td class="num">0</td><td class="num neg">ขาด 4,122</td></tr>
+        <tr><td><span class="av" style="background:#c0705a">จ</span>จูน</td><td>40%</td><td class="num">8,243</td><td class="num">19,608</td><td class="num pos">เกิน 11,365</td></tr>
+        <tr><td><span class="av" style="background:#5a7fa0">จ</span>เจมส์</td><td>40%</td><td class="num">8,243</td><td class="num">1,000</td><td class="num neg">ขาด 7,243</td></tr>
+      </tbody>
+      <tfoot><tr><td>รวม</td><td>100%</td><td class="num">20,608</td><td class="num">20,608</td><td></td></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<div>
+  <div class="sec">ต้องโอนให้กัน</div>
+  <div class="box" id="pays">
+    <div class="pay"><div class="who"><span class="av" style="background:#5a7fa0">จ</span>เจมส์<svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="av" style="background:#c0705a">จ</span>จูน</div><div class="amt num">7,243</div><button class="btn">โอนแล้ว</button><div class="s">เจมส์ลงไป 1,000 ควรลง 8,243</div></div>
+    <div class="pay"><div class="who"><span class="av" style="background:#7a8f5c">ท</span>ท๊อป<svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="av" style="background:#c0705a">จ</span>จูน</div><div class="amt num">4,122</div><button class="btn">โอนแล้ว</button><div class="s">ท๊อปยังไม่ได้ลง ควรลง 4,122</div></div>
+    <p class="note">กด "โอนแล้ว" เมื่อโอนเสร็จ แถวจะเป็นสีเขียว · โอนครบแล้ว ทุกคนลงเท่ากับ % หุ้นพอดี</p>
+  </div>
+
+  <div class="sec">หน้า + รายจ่าย (เปลี่ยนนิดเดียว)</div>
+  <div class="box form">
+    <small>จ่ายจาก</small>
+    <div class="seg"><span>โอนจากบัญชีร้าน</span><span>เงินสดร้าน</span><span class="on">เงินตัวเอง</span></div>
+    <small>เงินตัวเองนี้</small>
+    <div class="seg"><span class="on">ลงทุน (หุ้นส่วน · ไม่ต้องคืน)</span><span>ร้านคืนให้</span></div>
+    <p class="note" style="margin-top:0">หุ้นส่วนเลือก "ลงทุน" ได้ · พนักงาน (เช่น เมร์) เป็น "ร้านคืนให้" เสมอ</p>
+  </div>
+</div>
+</div>
+</main>
+<div class="banner">mock · ตัวเลขจากสลิป 5 ใบ + หุ้นที่ตั้งไว้ (ท๊อป 20 · จูน 40 · เจมส์ 40) · กด "โอนแล้ว" ลองได้</div>
+<script>
+document.querySelectorAll('#pays .btn').forEach(b => b.onclick = () => { b.classList.toggle('done'); b.textContent = b.classList.contains('done') ? 'โอนแล้ว ✓' : 'โอนแล้ว' })
+</script>
+</body>
+</html>
