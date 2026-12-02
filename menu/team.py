@@ -23,6 +23,7 @@ from django.http import FileResponse, Http404, HttpRequest, HttpResponse, JsonRe
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from menu import books, line_auth, richmenu
@@ -58,6 +59,9 @@ def team_view(perm: str | None = None) -> Callable:
     def deco(view: Callable) -> Callable:
         @wraps(view)
         def wrapped(request: HttpRequest, *a: Any, **kw: Any) -> HttpResponse:
+            go = liff_target(request)
+            if go:
+                return redirect(go)
             if not request.user.is_authenticated:
                 return render(request, "team/login.html", {"liff": line_auth.enabled(), "liff_id": settings.LIFF_ID, "next": request.get_full_path(), "title": "เข้าสู่ระบบ"}, status=401)
             tm = member_of(request)
@@ -68,6 +72,18 @@ def team_view(perm: str | None = None) -> Callable:
         return wrapped
 
     return deco
+
+
+def liff_target(request: HttpRequest) -> str | None:
+    """A rich menu button opens liff.line.me/<id>/income/ and LINE lands on /team/?liff.state=/income/ :
+    send the person on to /team/income/ (only paths under /team/)."""
+    state = request.GET.get("liff.state", "")
+    if not state.startswith("/") or state.startswith("//") or "\\" in state:
+        return None
+    target = "/team" + state
+    if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}) or not target.startswith("/team/"):
+        return None
+    return target
 
 
 def ctx(request: HttpRequest, tm: TeamMember | None, title: str, back: str | None = None, **more: Any) -> dict[str, Any]:

@@ -223,6 +223,16 @@ class TeamMembersAndLineTests(TestCase):
             self.client.logout()
             self.assertEqual(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).status_code, 403)
 
+    def test_rich_menu_buttons_land_on_their_page(self) -> None:
+        home = reverse("team:home")
+        self.client.force_login(self.top.user)
+        self.assertRedirects(self.client.get(home, {"liff.state": "/review/"}), reverse("team:review"))
+        self.assertRedirects(self.client.get(home, {"liff.state": "/link/abc/"}), "/team/link/abc/", fetch_redirect_response=False)
+        for bad in ("//evil.example/", "https://evil.example/", "/\\evil.example"):
+            self.assertEqual(self.client.get(home, {"liff.state": bad}).status_code, 200, bad)
+        self.client.logout()  # not logged in yet: still goes to the page, which shows the LINE login
+        self.assertRedirects(self.client.get(home, {"liff.state": "/income/"}), reverse("team:income"), target_status_code=401)
+
     def test_expired_link(self) -> None:
         mer = member("เมร์", can_income=True)
         token = __import__("menu.team", fromlist=["new_invite"]).new_invite(mer)
