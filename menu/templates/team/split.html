@@ -6,7 +6,7 @@
 <div>
 {% if total_pct != 100 %}<p class="msg error" style="margin:0 0 10px">% หุ้นรวมกันได้ {{ total_pct|floatformat:"-2" }}% ไม่ใช่ 100% · แก้ในหน้าทีมงาน</p>{% endif %}
 <div class="box">
-{% for s in partners %}<div class="pt"><span class="av" style="background:{{ s.member.color }}">{{ s.member.initial }}</span>
+{% for s in partners %}<div class="pt"><span class="av" style="background:{{ s.member.color|default:'#c0705a' }}">{{ s.member.initial }}</span>
   <div><div class="t">{{ s.member.name }} · {{ s.pct|floatformat:"-2" }}%</div><div class="s">ส่วนแบ่ง {{ s.share|floatformat:0|intcomma }}{% if s.reimburse %} + คืน {{ s.reimburse|floatformat:0|intcomma }}{% endif %}</div></div>
   <div class="m">{% if s.payout %}{{ s.payout.total|floatformat:0|intcomma }}{% else %}{{ s.total|floatformat:0|intcomma }}{% endif %}
     {% if mb.closed %}<form method="post">{% csrf_token %}<input type="hidden" name="m" value="{{ m_param }}"><input type="hidden" name="member" value="{{ s.member.pk }}"><button class="paid {% if s.payout %}on{% endif %}">{% if s.payout %}โอนแล้ว{% else %}ยังไม่โอน{% endif %}</button></form>{% endif %}</div></div>
@@ -21,7 +21,7 @@
   <div class="line2"><span>เงินเข้า</span><span class="in-c">{{ mb.income|floatformat:0|intcomma }}</span></div>
   <div class="line2"><span>เงินออก</span><span class="out-c">−{{ mb.spend|floatformat:0|intcomma }}</span></div>
   <div class="line2"><span>กำไร</span><span>{{ mb.profit|floatformat:0|intcomma }}</span></div>
-  <div class="line2"><span>กันไว้ในร้าน {{ mb.keep_pct }}%</span><span class="out-c">−{{ mb.keep|floatformat:0|intcomma }}</span></div>
+  <div class="line2"><span>กันไว้ในร้าน {{ mb.keep_pct }}%</span><span {% if mb.keep %}class="out-c"{% endif %}>{% if mb.keep %}−{% endif %}{{ mb.keep|floatformat:0|intcomma }}</span></div>
   <div class="line2 t"><span>เงินแบ่ง</span><span>{{ mb.pool|floatformat:0|intcomma }} บาท</span></div>
 </div>
 </div>

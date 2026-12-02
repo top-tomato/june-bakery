@@ -4,7 +4,7 @@
 <div class="cols">
 <div>
   <div class="box">
-    <div class="money-top"><div><small>{{ e.note|default:e.get_category_display }}</small>
+    <div class="money-top"><div class="grow"><small class="ttl">{{ e.note|default:e.get_category_display }}</small>
       <div class="money-big out-c">−{{ e.amount|floatformat:0|intcomma }} บาท</div></div>
       <div class="acts-r">{% if can_fix %}<a class="btn ghost sm" href="{% url 'team:expense-edit' e.pk %}">แก้</a>{% endif %}
         {% if tm.is_accountant and not e.reviewed_at %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="ok"><button class="btn in sm">ถูกต้อง</button></form>{% endif %}</div></div>
@@ -51,7 +51,8 @@
 <script>
 const lb = document.getElementById('lb')
 const renum = () => lb.querySelectorAll('input[name=i_not]').forEach((c, i) => { c.value = i })
-document.getElementById('addLine').onclick = () => { lb.appendChild(document.getElementById('lt').content.cloneNode(true)); renum(); lb.lastElementChild.querySelector('input').focus() }
+const add = focus => { lb.appendChild(document.getElementById('lt').content.cloneNode(true)); renum(); if (focus) lb.lastElementChild.querySelector('input').focus({ preventScroll: true }) }
+document.getElementById('addLine').onclick = () => add(true)
 lb.addEventListener('click', e => { if (e.target.classList.contains('del')) { e.target.closest('tr').remove(); renum() } })
-if (!lb.children.length) document.getElementById('addLine').click()
+if (!lb.children.length) add(false)  // an empty line to start, without opening the keyboard
 </script>{% endif %}{% endblock %}

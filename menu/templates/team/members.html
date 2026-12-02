@@ -7,7 +7,7 @@
 {% if not has_acct %}<p class="msg error" style="margin:0 0 10px">ยังไม่มีใครเป็นนักบัญชี · ต้องมีอย่างน้อย 1 คน</p>{% endif %}
 <div class="cols">
 <div>
-{% for p in people %}<div class="tm {% if not p.user.is_active %}off{% endif %}"><span class="av" style="background:{{ p.color }}">{{ p.initial }}</span><div>
+{% for p in people %}<div class="tm {% if not p.user.is_active %}off{% endif %}"><span class="av" style="background:{{ p.color|default:'#c0705a' }}">{{ p.initial }}</span><div>
   <b>{{ p.name }}</b>{% if p.is_partner %} <span class="chip">หุ้น {{ p.share_pct|floatformat:"-2" }}%</span>{% endif %}
   <div class="perms">{% for f, label, on in p.flags %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="perm"><input type="hidden" name="pk" value="{{ p.pk }}"><input type="hidden" name="f" value="{{ f }}"><button class="perm{% if on %} on{% endif %}" aria-pressed="{% if on %}true{% else %}false{% endif %}">{{ label }}</button></form>{% endfor %}</div>
   <div class="meta">

@@ -52,7 +52,7 @@
   </nav>
   <div class="me">
     {% if request.user.is_staff %}<a href="{% url 'backoffice:summary' %}"><svg class="i"><use href="#i-shop"/></svg>หลังร้านเดิม (เมนู โปร Gallery)</a>{% endif %}
-    <div class="who"><span class="av" style="background:{{ tm.color }}">{{ tm.initial }}</span><div>{{ tm.name }}<small>{{ tm.perm_labels|join:" · " }}</small></div></div>
+    <div class="who"><span class="av" style="background:{{ tm.color|default:'#c0705a' }}">{{ tm.initial }}</span><div>{{ tm.name }}<small>{{ tm.perm_labels|join:" · " }}</small></div></div>
   </div>
 </aside>
 {% endif %}
