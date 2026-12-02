@@ -311,6 +311,10 @@ def expense(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> Http
             x = form.save(commit=False)
             if not e:
                 x.created_by = request.user
+            if tm.is_accountant:  # the accountant writes down slips for everyone: say whose money it was
+                pick = request.POST.get("paid_by", "")
+                who = TeamMember.objects.filter(user_id=pick).select_related("user").first() if pick.isdigit() else None
+                x.paid_by = who.user if who and x.paid_from == "own" and who.user_id != x.created_by_id else None
             if request.POST.get("no_receipt"):
                 x.receipt = ""
             x.reviewed_at = x.reviewed_by = None
@@ -321,7 +325,9 @@ def expense(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> Http
         messages.error(request, next(iter(sum(form.errors.values(), [])), "ข้อมูลไม่ครบ"))
     else:
         form = ExpenseForm(instance=e, initial={"date": timezone.localdate(), "paid_from": "bank"})
-    return render(request, "team/expense.html", ctx(request, tm, "แก้รายจ่าย" if e else "+ รายจ่าย", "team:mine" if e else "team:home", form=form, e=e, cats=Expense.CATEGORIES, froms=Expense.PAID_FROM))
+    return render(request, "team/expense.html", ctx(request, tm, "แก้รายจ่าย" if e else "+ รายจ่าย", "team:mine" if e else "team:home", form=form, e=e, cats=Expense.CATEGORIES, froms=Expense.PAID_FROM,
+                                                 payers=TeamMember.objects.select_related("user").order_by("name") if tm.is_accountant else [],
+                                                 payer_id=(e.payer.pk if e and e.payer else request.user.pk)))
 
 
 @team_view()
@@ -372,6 +378,8 @@ def _row_in(o: Order, tm: TeamMember | None = None) -> dict[str, Any]:
 def _row_out(e: Expense, tm: TeamMember | None = None) -> dict[str, Any]:
     no_rc = not e.receipt
     sub = [e.get_category_display(), dict(Expense.PAID_FROM)[e.paid_from].split(" (")[0]]
+    if e.paid_from == "own" and e.paid_by_id:
+        sub[1] = f"เงิน{_name(e.paid_by)}"
     if no_rc:
         sub.append(f"ไม่มีใบเสร็จ{': ' + e.bought_at if e.bought_at else ''}")
     at = timezone.make_aware(datetime.combine(e.date, timezone.localtime(e.created_at).time())) if e.created_at else timezone.now()
@@ -413,7 +421,7 @@ def _review_items(tab: str) -> list[dict[str, Any]]:
     if tab in ("all", "in", "issue"):
         rows += [_row_in(o) for o in Order.objects.filter(reviewed_at__isnull=True).select_related("created_by")]
     if tab in ("all", "out", "issue"):
-        rows += [_row_out(e) for e in Expense.objects.filter(reviewed_at__isnull=True).select_related("created_by")]
+        rows += [_row_out(e) for e in Expense.objects.filter(reviewed_at__isnull=True).select_related("created_by", "paid_by")]
     if tab == "issue":
         rows = [r for r in rows if r["issue_kind"] == "r" and r["issue"]]
     return sorted(rows, key=lambda r: r["at"])
@@ -449,7 +457,7 @@ def _ledger_rows(mb: books.Month, typ: str, who: str) -> list[dict[str, Any]]:
         qs = books.orders_between(mb.month, end).select_related("created_by")
         rows += [_row_in(o) for o in (qs.filter(created_by_id=who) if who.isdigit() else qs)]
     if typ in ("all", "out"):
-        qs2 = books.expenses_between(mb.month, end).select_related("created_by")
+        qs2 = books.expenses_between(mb.month, end).select_related("created_by", "paid_by")
         rows += [_row_out(e) for e in (qs2.filter(created_by_id=who) if who.isdigit() else qs2)]
     return sorted(rows, key=lambda r: r["at"], reverse=True)
 

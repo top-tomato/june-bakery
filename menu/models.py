@@ -418,7 +418,9 @@ class Expense(models.Model):
         ("utilities", "ค่าน้ำไฟ"),
         ("delivery", "ค่าส่ง"),
         ("other", "อื่น ๆ"),
+        ("deposit", "มัดจำ (ได้คืน)"),
     ]
+    NOT_SPEND = ("deposit",)  # money that comes back: left the shop's pocket but isn't a cost, so not in profit or tax
 
     PAID_FROM = [("bank", "โอน / สแกนจากบัญชีร้าน"), ("cash", "เงินสดร้าน"), ("own", "เงินตัวเอง (ร้านคืนให้)")]
 
@@ -429,6 +431,8 @@ class Expense(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
     paid_from = models.CharField("จ่ายจาก", max_length=8, choices=PAID_FROM, default="bank")
+    # who put in their own money (paid back at the split); empty = the person who wrote it down
+    paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="ใครออกเงิน", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     # private/ is never served by menu.media.serve_media; receipts go through the team page that checks who asks
     receipt = models.ImageField("รูปใบเสร็จ", upload_to=UniqueName("private/receipts/"), blank=True)
     bought_at = models.CharField("ซื้อที่ไหน (ไม่มีใบเสร็จ)", max_length=120, blank=True)
@@ -443,6 +447,10 @@ class Expense(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_category_display()} {self.amount}"
+
+    @property
+    def payer(self):  # noqa: ANN201
+        return self.paid_by or self.created_by
 
 
 class ClosedDay(models.Model):

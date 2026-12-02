@@ -9,7 +9,12 @@
   <div class="seg">{% for v, l in cats %}<label><input type="radio" name="category" value="{{ v }}" {% if form.category.value == v or not form.category.value and forloop.first %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div>
   <label class="f">จ่ายจาก</label>
   <div class="seg">{% for v, l in froms %}<label><input type="radio" name="paid_from" value="{{ v }}" {% if form.paid_from.value == v %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div>
-  <p class="note" id="ownNote" {% if form.paid_from.value != 'own' %}hidden{% endif %}>ร้านจะคืนเงินให้{% if tm.is_partner %}ตอนแบ่งเงินสิ้นเดือน{% else %} นักบัญชีโอนคืนให้{% endif %}</p>
+  <div id="ownNote" {% if form.paid_from.value != 'own' %}hidden{% endif %}>
+    {% if payers %}<label class="f" for="pb">ใครออกเงิน</label>
+    <select id="pb" name="paid_by">{% for p in payers %}<option value="{{ p.user_id }}" {% if p.user_id == payer_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>{% endif %}
+    <p class="note">ร้านจะคืนเงินให้{% if payers %}คนนี้{% endif %}ตอนแบ่งเงินสิ้นเดือน</p>
+  </div>
+  <p class="note" id="depNote" {% if form.category.value != 'deposit' %}hidden{% endif %}>มัดจำได้เงินคืน จึงไม่นับเป็นเงินออก ไม่หักกำไร</p>
   <label class="f" for="dt">วันที่</label><input id="dt" type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" max="{{ today|date:'Y-m-d' }}">
   <label class="f">ใบเสร็จ</label>
   <div class="seg">
@@ -35,6 +40,7 @@ const rc = () => { const none = f.rc.value === 'none'; document.getElementById('
 f.addEventListener('change', e => {
   if (e.target.name === 'rc') rc()
   if (e.target.name === 'paid_from') document.getElementById('ownNote').hidden = e.target.value !== 'own'
+  if (e.target.name === 'category') document.getElementById('depNote').hidden = e.target.value !== 'deposit'
 })
 document.getElementById('rcIn').onchange = e => {
   const file = e.target.files[0]; if (!file) return

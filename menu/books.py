@@ -10,6 +10,7 @@ from datetime import date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db.models import F, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from menu.models import Expense, MonthClose, Order, Payout, ShopInfo, TeamMember
@@ -59,6 +60,11 @@ def income_of(qs) -> Decimal:  # noqa: ANN001
 
 
 def spend_of(qs) -> Decimal:  # noqa: ANN001
+    """Costs only: deposits (money that comes back) are left out."""
+    return paid_of(qs.exclude(category__in=Expense.NOT_SPEND))
+
+
+def paid_of(qs) -> Decimal:  # noqa: ANN001
     return Decimal(qs.aggregate(v=Sum("amount"))["v"] or 0)
 
 
@@ -86,6 +92,7 @@ class Month:
     by_category: list[tuple[str, Decimal]] = field(default_factory=list)
     cash_in: Decimal = ZERO
     cash_out: Decimal = ZERO
+    deposits: Decimal = ZERO
 
     @property
     def label(self) -> str:
@@ -121,7 +128,7 @@ def month_books(m: date) -> Month:
     close = MonthClose.objects.filter(month=m).first()
     keep = close.keep_pct if close and close.closed_at else ShopInfo.load().keep_pct
     cats = dict(Expense.CATEGORIES)
-    by_cat = [(k, Decimal(v)) for k, v in exps.values_list("category").annotate(v=Sum("amount")).order_by("-v")]
+    by_cat = [(k, Decimal(v)) for k, v in exps.exclude(category__in=Expense.NOT_SPEND).values_list("category").annotate(v=Sum("amount")).order_by("-v")]
     return Month(
         month=m,
         income=income_of(orders),
@@ -131,14 +138,15 @@ def month_books(m: date) -> Month:
         close=close,
         by_category=[(k, v) for k, v in by_cat if k in cats],
         cash_in=income_of(orders.filter(payment="cash")),
-        cash_out=spend_of(exps.filter(paid_from="cash")),
+        cash_out=paid_of(exps.filter(paid_from="cash")),  # the cash drawer: every baht that left it, deposits too
+        deposits=paid_of(exps.filter(category__in=Expense.NOT_SPEND)),
     )
 
 
 def reimbursements(m: date) -> dict[int, Decimal]:
-    """user id -> money they paid for the shop themselves this month (paid back at the split)."""
-    rows = expenses_between(month_of(m), month_end(m)).filter(paid_from="own", created_by__isnull=False)
-    return {uid: Decimal(v) for uid, v in rows.values_list("created_by").annotate(v=Sum("amount"))}
+    """user id -> money they paid for the shop themselves this month, deposits included (paid back at the split)."""
+    rows = expenses_between(month_of(m), month_end(m)).filter(paid_from="own").annotate(who=Coalesce("paid_by", "created_by")).filter(who__isnull=False)
+    return {uid: Decimal(v) for uid, v in rows.values_list("who").annotate(v=Sum("amount"))}
 
 
 def split(mb: Month) -> tuple[list[Share], list[Share]]:

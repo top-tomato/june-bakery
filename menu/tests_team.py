@@ -141,6 +141,31 @@ class TeamBooksTests(TestCase):
         self.assertEqual((by["จูน"].share, by["จูน"].reimburse, by["จูน"].total), (12_320, 700, 13_020))
         self.assertEqual([(s.member.name, s.reimburse) for s in others], [("เมร์", 300)])
 
+    def test_deposit_is_not_spend_but_is_paid_back(self) -> None:
+        Expense.objects.create(date=self.m.replace(day=11), amount=15_000, category="deposit", paid_from="own", created_by=self.june.user)
+        mb = books.month_books(self.m)
+        self.assertEqual((mb.spend, mb.deposits, mb.profit), (38_000, 15_000, 22_000))
+        self.assertNotIn("deposit", dict(mb.by_category))
+        by = {s.member.name: s for s in books.split(mb)[0]}
+        self.assertEqual(by["จูน"].reimburse, 15_700)
+
+    def test_accountant_writes_down_someone_elses_slip(self) -> None:
+        self.client.force_login(self.top.user)
+        today = timezone.localdate().isoformat()
+        page = self.client.get(reverse("team:expense"))
+        self.assertContains(page, "ใครออกเงิน")
+        self.client.post(reverse("team:expense"), {"amount": "2808", "note": "เตาอบ", "category": "other", "paid_from": "own",
+                                                   "paid_by": self.june.user_id, "date": today, "bought_at": "Shopee", "no_receipt": "1"})
+        e = Expense.objects.get(note="เตาอบ")
+        self.assertEqual((e.created_by, e.paid_by, e.payer), (self.top.user, self.june.user, self.june.user))
+        self.assertIn("เงินจูน", self.client.get(reverse("team:review")).content.decode())
+        # staff can't say someone else paid: it's always their own money
+        self.client.force_login(self.mer.user)
+        self.assertNotContains(self.client.get(reverse("team:expense")), "ใครออกเงิน")
+        self.client.post(reverse("team:expense"), {"amount": "40", "category": "other", "paid_from": "own", "paid_by": self.june.user_id,
+                                                   "date": today, "bought_at": "ตลาด", "no_receipt": "1"})
+        self.assertIsNone(Expense.objects.get(amount=40).paid_by)
+
     def test_close_locks_the_month_then_payouts_keep_the_numbers(self) -> None:
         self.client.force_login(self.top.user)
         url = reverse("team:close")
