@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · รายการทั้งหมด แบบตาราง</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* รายการทั้งหมด: choose เดือนนี้ / ทุกเดือน, one table with plain words per column (on a phone: one card per row).
+   Rows = the 5 slips really on the site. */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.side{display:none}
+header{background:var(--green);color:var(--cream);padding:14px 16px}
+header h1{font:600 1.15rem Mitr,sans-serif}
+main{padding:14px 14px 70px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;background:#efe7d8;border-radius:99px;padding:3px}
+.seg button{border:0;background:none;font:inherit;font-size:.86rem;padding:6px 14px;border-radius:99px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:#fff;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+select{font:inherit;font-size:.86rem;border:1px solid var(--line);border-radius:99px;padding:6px 12px;background:#fff;color:var(--ink)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sum div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.sum small{display:block;color:var(--muted);font-size:.76rem}
+.sum b{font-size:1.25rem}
+.in-c{color:var(--good)}.out-c{color:var(--bad)}
+.tbl{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:600;font-size:.76rem;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);background:#fcf8f0;white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid #f0e8da;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+td.num{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:.74rem;border-radius:99px;padding:1px 9px;background:#efe7d8;white-space:nowrap}
+.tag.inv{background:#e6eef4;color:#3d6683}.tag.dep{background:#f1ece2;color:#7a6a4d}.tag.ok{background:#e3f1e8;color:var(--good)}
+.month td{background:#faf5ea;font:600 .82rem Mitr,sans-serif;color:var(--muted);padding:7px 12px}
+.rc{color:var(--ink);text-decoration:underline;font-size:.82rem;cursor:pointer}
+.dl{margin-top:12px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 16px;font:500 .86rem Mitr,sans-serif;color:var(--ink)}
+.banner{position:fixed;right:14px;bottom:14px;background:#2a2a2a;color:#f2ece0;font-size:.8rem;border-radius:12px;padding:8px 12px;max-width:330px;line-height:1.5}
+/* phone: each row becomes a card */
+@media (max-width:899px){
+  thead{display:none}
+  table,tbody,tr,td{display:block}
+  tr:not(.month){display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px;padding:11px 12px;border-bottom:1px solid #f0e8da}
+  td{padding:0;border:0}
+  td.what{order:1;flex:1 1 60%;font-weight:600}
+  td.num{order:2;margin-left:auto}
+  td.when,td.cat,td.who,td.how,td.rcpt{order:3;font-size:.8rem;color:var(--muted)}
+  td.when{flex-basis:100%;height:0;overflow:hidden}
+  .sum{grid-template-columns:1fr 1fr}
+}
+@media (min-width:900px){
+  body{padding-left:248px}
+  .side{display:block;position:fixed;left:0;top:0;bottom:0;width:248px;background:var(--green)}
+  header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line);padding:16px 28px}
+  main{padding:22px 28px 70px;max-width:1320px;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<div class="side"></div>
+<header><h1>รายการทั้งหมด</h1></header>
+<main>
+<div class="bar">
+  <div class="seg"><button data-v="all" class="on">ทุกเดือน</button><button data-v="dec">ธันวาคม 2569</button><button data-v="nov">พฤศจิกายน 2569</button></div>
+  <select><option>เงินเข้า + เงินออก</option><option>เงินเข้า</option><option>เงินออก</option></select>
+  <select><option>ทุกคน</option><option>จูน</option><option>เจมส์</option><option>ท๊อป</option></select>
+</div>
+<div class="sum" id="sum"></div>
+<div class="tbl"><table>
+  <thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด</th><th>ใครออกเงิน</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th class="r">จำนวน</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table></div>
+<button class="dl">ดาวน์โหลดไฟล์ Excel</button>
+</main>
+<div class="banner">mock · กด ทุกเดือน / ธ.ค. / พ.ย. ด้านบน · ข้อมูลคือ 5 สลิปที่อยู่บนเว็บจริงตอนนี้</div>
+<script>
+const R = [
+  { m: 'dec', d: '2 ธ.ค.', t: 'เตาอบ OTTO 60 ลิตร (Shopee)', c: 'อื่น ๆ', who: 'จูน', how: 'inv', a: 2808 },
+  { m: 'dec', d: '2 ธ.ค.', t: 'มัดจำร้าน 2 เดือน', c: 'มัดจำ', who: 'จูน', how: 'inv', a: 15000, dep: 1 },
+  { m: 'nov', d: '29 พ.ย.', t: 'ค่า lalamove', c: 'ค่าส่ง', who: 'จูน', how: 'inv', a: 800 },
+  { m: 'nov', d: '14 พ.ย.', t: 'ค่าล้างของ', c: 'อื่น ๆ', who: 'เจมส์', how: 'inv', a: 1000 },
+  { m: 'nov', d: '12 พ.ย.', t: 'มัดจำจองร้าน', c: 'มัดจำ', who: 'จูน', how: 'inv', a: 1000, dep: 1 },
+]
+const LBL = { dec: 'ธันวาคม 2569', nov: 'พฤศจิกายน 2569' }
+const f = n => n.toLocaleString('en-US')
+function show(v) {
+  const rows = R.filter(r => v === 'all' || r.m === v)
+  const out = rows.filter(r => !r.dep).reduce((s, r) => s + r.a, 0), dep = rows.filter(r => r.dep).reduce((s, r) => s + r.a, 0)
+  document.getElementById('sum').innerHTML = `<div><small>เงินเข้า</small><b class="in-c">0</b></div><div><small>เงินออก (ไม่รวมมัดจำ)</small><b class="out-c">${f(out)}</b></div><div><small>มัดจำ (ได้คืน)</small><b>${f(dep)}</b></div>`
+  let html = '', last = ''
+  for (const r of rows) {
+    if (v === 'all' && r.m !== last) { html += `<tr class="month"><td colspan="7">${LBL[r.m]}</td></tr>`; last = r.m }
+    html += `<tr><td class="when">${r.d}</td><td class="what">${r.t}</td><td class="cat">${r.dep ? '<span class="tag dep">มัดจำ</span>' : r.c}</td><td class="who">${r.who}</td><td class="how"><span class="tag inv">ลงทุน (ไม่ต้องคืน)</span></td><td class="rcpt"><span class="rc">ดูสลิป</span></td><td class="num out-c">−${f(r.a)}</td></tr>`
+  }
+  document.getElementById('rows').innerHTML = html
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v))
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => show(b.dataset.v))
+show('all')
+</script>
+</body>
+</html>
