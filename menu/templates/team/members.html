@@ -1,0 +1,31 @@
+{% extends "team/base.html" %}
+{% block content %}
+{% if invite_url %}<div class="link-box"><b>ลิงก์ผูกบัญชี</b> ส่งให้คนนั้นทาง LINE · ใช้ได้ครั้งเดียว หมดอายุใน 24 ชม.
+  <input id="inv" readonly value="{{ invite_url }}" onclick="this.select()">
+  <button class="btn sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('inv').value).then(()=>this.textContent='คัดลอกแล้ว')">คัดลอกลิงก์</button>
+  {% if not liff %}<p class="note">ยังไม่ได้ตั้ง LIFF ลิงก์นี้จะใช้ได้หลังร้านตั้งค่า LINE Login เสร็จ</p>{% endif %}</div>{% endif %}
+{% if not has_acct %}<p class="msg error" style="margin:0 0 10px">ยังไม่มีใครเป็นนักบัญชี · ต้องมีอย่างน้อย 1 คน</p>{% endif %}
+{% for p in people %}<div class="tm {% if not p.user.is_active %}off{% endif %}"><span class="av" style="background:{{ p.color }}">{{ p.initial }}</span><div>
+  <b>{{ p.name }}</b>{% if p.is_partner %} <span class="chip">หุ้น {{ p.share_pct|floatformat:"-2" }}%</span>{% endif %}
+  <div class="perms">{% for f, label, on in p.flags %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="perm"><input type="hidden" name="pk" value="{{ p.pk }}"><input type="hidden" name="f" value="{{ f }}"><button class="perm{% if on %} on{% endif %}" aria-pressed="{% if on %}true{% else %}false{% endif %}">{{ label }}</button></form>{% endfor %}</div>
+  <div class="meta">
+    {% if p.line_user_id %}<span class="chip g" style="margin:0">ผูก LINE แล้ว</span>{% elif p.user.is_active %}<span class="chip w" style="margin:0">ยังไม่ผูก LINE</span>{% else %}<span class="chip" style="margin:0">ออกจากทีมแล้ว</span>{% endif %}
+    {% if p.is_partner %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="pct"><input type="hidden" name="pk" value="{{ p.pk }}">หุ้น <input name="v" inputmode="decimal" value="{{ p.share_pct|floatformat:'-2' }}">%<button class="btn ghost sm">บันทึก</button></form>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="act" value="invite"><input type="hidden" name="pk" value="{{ p.pk }}"><button class="btn ghost sm">{% if p.line_user_id %}ลิงก์ผูกใหม่{% else %}ส่งลิงก์ผูก{% endif %}</button></form>
+    {% if p.user.is_active %}<form method="post" onsubmit="return confirm('เอา {{ p.name|escapejs }} ออกจากทีม?')">{% csrf_token %}<input type="hidden" name="act" value="remove"><input type="hidden" name="pk" value="{{ p.pk }}"><button class="btn ghost sm" style="color:var(--bad)">เอาออก</button></form>{% endif %}
+  </div>
+</div></div>{% empty %}<p class="note">ยังไม่มีใครในทีม</p>{% endfor %}
+<p class="note">หุ้นส่วน {{ n_partners }} คน · รวม <b style="color:{% if total_pct == 100 %}var(--good){% else %}var(--bad){% endif %}">{{ total_pct|floatformat:"-2" }}%</b> (ต้องได้ 100%)</p>
+
+<div class="sec">เพิ่มคน</div>
+<form method="post" class="box">{% csrf_token %}<input type="hidden" name="act" value="add">
+  <label class="f" for="nm" style="margin-top:0">ชื่อเล่น</label><input id="nm" name="name" maxlength="40" required placeholder="เช่น เมร์">
+  <label class="f">สิทธิ์</label>
+  <div class="seg">{% for f, label in perms %}<label><input type="checkbox" name="{{ f }}" value="1"><span>{{ label }}</span></label>{% endfor %}</div>
+  <button class="btn full">เพิ่ม แล้วสร้างลิงก์ผูกบัญชี</button>
+</form>
+
+<div class="sec">กันกำไรไว้ในร้าน</div>
+<form method="post" class="box" style="display:flex;gap:8px;align-items:center">{% csrf_token %}<input type="hidden" name="act" value="keep">
+  <input name="v" inputmode="numeric" value="{{ keep_pct }}" style="width:80px"> % ของกำไรทุกเดือน ก่อนแบ่งหุ้นส่วน <button class="btn ghost sm">บันทึก</button></form>
+{% endblock %}

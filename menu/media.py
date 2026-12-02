@@ -36,6 +36,8 @@ def serve_media(request: HttpRequest, path: str) -> HttpResponse | StreamingHttp
     full = (root / path).resolve()
     if not full.is_relative_to(root) or not full.is_file():  # no ../ escapes, no directories
         raise Http404
+    if full.is_relative_to(root / "private"):  # receipts: only through the team page, which checks who asks
+        raise Http404
     stat = full.stat()
     size = stat.st_size
     since = parse_http_date_safe(request.headers.get("If-Modified-Since", ""))

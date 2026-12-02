@@ -21,6 +21,7 @@
     <a href="{{ u_orders }}"{% if active == 'orders' %} class="on"{% endif %}><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>ออเดอร์{% if today_orders %}<span class="badge">{{ today_orders }} วันนี้</span>{% endif %}</a>
     <a href="{{ u_exp }}"{% if active == 'expenses' %} class="on"{% endif %}><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>รายจ่าย</a>
     <a href="{{ u_cal }}"{% if active == 'calendar' %} class="on"{% endif %}><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>ปฏิทิน{% if upcoming %}<span class="badge">{{ upcoming }} นัด</span>{% endif %}</a>
+    <a href="{% url 'team:home' %}"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.6 3.2-5.4 6-5.4s5.2 1.8 6 5.4M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.8c1.6.6 2.6 2.4 3 5.2"/></svg>ทีมงาน · บัญชี</a>
     <div class="grp">หน้าเว็บ</div>
     <a href="{% url 'gallery-upload' %}"{% if active == 'gallery' %} class="on"{% endif %}><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>Gallery</a>
     <a href="{% url 'backoffice:menu' %}"{% if active == 'menu' %} class="on"{% endif %}><svg viewBox="0 0 24 24"><path d="M4 20h16M5 20v-7h14v7M5 13c2 0 2-2 3.5-2S10 13 12 13s2-2 3.5-2 1.5 2 3.5 2M12 7v4"/></svg>เมนูขนม</a>

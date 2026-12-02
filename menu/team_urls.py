@@ -1,0 +1,27 @@
+from django.urls import path
+
+from menu import team
+
+app_name = "team"
+
+urlpatterns = [
+    path("", team.home, name="home"),
+    path("auth/line/", team.auth_line, name="auth-line"),
+    path("link/<str:token>/", team.link, name="link"),
+    path("income/", team.income, name="income"),
+    path("income/<int:pk>/", team.income, name="income-edit"),
+    path("prep/", team.prep, name="prep"),
+    path("prep/<int:pk>/delivered/", team.delivered, name="delivered"),
+    path("expense/", team.expense, name="expense"),
+    path("expense/<int:pk>/", team.expense, name="expense-edit"),
+    path("receipt/<int:pk>/", team.receipt, name="receipt"),
+    path("delete/<str:kind>/<int:pk>/", team.delete, name="delete"),
+    path("mine/", team.mine, name="mine"),
+    path("shop/", team.shop, name="shop"),
+    path("review/", team.review, name="review"),
+    path("ledger/", team.ledger, name="ledger"),
+    path("close/", team.close, name="close"),
+    path("split/", team.split_view, name="split"),
+    path("tax/", team.tax, name="tax"),
+    path("members/", team.members, name="members"),
+]

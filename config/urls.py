@@ -14,6 +14,7 @@ urlpatterns = [
     path("admin/gallery-upload/order/", gallery_upload.reorder, name="gallery-upload-order"),
     path("admin/shop/", include("menu.backoffice_urls")),  # หลังร้าน (staff)
     path("admin/", admin.site.urls),
+    path("team/", include("menu.team_urls")),  # หลังร้านสำหรับทีมงาน เปิดใน LINE (LIFF) หรือเบราว์เซอร์
     # รูป โมเดล 3D และวิดีโอที่อัปโหลดผ่าน admin เว็บนี้เล็กพอให้ Django ส่งไฟล์เองได้ ไม่ต้องมี web server แยก
     # (serve_media รองรับ Range ซึ่ง Safari บน iPhone ต้องใช้ตอนเล่นวิดีโอ)
     re_path(r"^media/(?P<path>.*)$", serve_media),

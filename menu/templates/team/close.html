@@ -1,0 +1,23 @@
+{% extends "team/base.html" %}
+{% load humanize %}
+{% block content %}
+{% include "team/_mnav.html" %}
+{% if mb.closed %}
+<div class="center" style="padding:20px 10px"><div class="big"><svg class="i"><use href="#i-check"/></svg></div><h2>ปิดยอด{{ mb.label }}แล้ว</h2>
+<p>{{ mc.closed_at|date:"j M Y H:i" }} · เงินสด {{ mc.cash_counted|floatformat:0|intcomma }} · บัญชีร้าน {{ mc.bank_balance|floatformat:0|intcomma }}</p></div>
+<a class="btn full" href="{% url 'team:split' %}?m={{ m_param }}">ไปแบ่งเงิน</a>
+<form method="post" onsubmit="return confirm('เปิดยอดเดือนนี้อีกครั้ง? ทีมจะแก้รายการได้')">{% csrf_token %}<input type="hidden" name="m" value="{{ m_param }}"><input type="hidden" name="act" value="reopen"><button class="btn ghost full">เปิดยอดอีกครั้ง (แก้ผิด)</button></form>
+{% else %}
+<div class="box">
+  <div class="chk {% if not unreviewed %}done{% endif %}"><span class="n">{% if not unreviewed %}✓{% else %}1{% endif %}</span><div>ตรวจทุกรายการ<span class="s">{% if unreviewed %}เหลือ {{ unreviewed }} รายการ{% else %}ครบแล้ว{% endif %}</span></div><div>{% if unreviewed %}<a class="btn ghost sm" href="{% url 'team:review' %}">ไปตรวจ</a>{% endif %}</div></div>
+  <div class="chk {% if mc.cash_counted is not None %}done{% endif %}"><span class="n">{% if mc.cash_counted is not None %}✓{% else %}2{% endif %}</span><div>นับเงินสดในกล่อง<span class="s">เดือนนี้เงินสดเข้า {{ mb.cash_in|floatformat:0|intcomma }} · จ่ายด้วยเงินสด {{ mb.cash_out|floatformat:0|intcomma }}</span></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="m" value="{{ m_param }}"><input type="hidden" name="act" value="cash"><input name="v" inputmode="decimal" value="{{ mc.cash_counted|default_if_none:'' }}" placeholder="นับได้"><button class="btn ghost sm">บันทึก</button></form></div>
+  <div class="chk {% if mc.bank_balance is not None %}done{% endif %}"><span class="n">{% if mc.bank_balance is not None %}✓{% else %}3{% endif %}</span><div>ยอดในแอปธนาคารของร้าน<span class="s">ยอดคงเหลือวันสิ้นเดือน</span></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="m" value="{{ m_param }}"><input type="hidden" name="act" value="bank"><input name="v" inputmode="decimal" value="{{ mc.bank_balance|default_if_none:'' }}" placeholder="ยอด"><button class="btn ghost sm">บันทึก</button></form></div>
+  <div class="chk"><span class="n">4</span><div>ปิดยอด{{ mb.label }}<span class="s">ปิดแล้วแก้ / เพิ่มรายการของเดือนนี้ไม่ได้</span></div><div></div></div>
+</div>
+<form method="post">{% csrf_token %}<input type="hidden" name="m" value="{{ m_param }}"><input type="hidden" name="act" value="close">
+<button class="btn full" {% if unreviewed or mc.cash_counted is None or mc.bank_balance is None or not month_over %}disabled{% endif %}>{% if not month_over %}ปิดยอดได้หลังสิ้นเดือน{% elif unreviewed or mc.cash_counted is None or mc.bank_balance is None %}ทำขั้น 1–3 ให้ครบก่อน{% else %}ปิดยอด แล้วไปแบ่งเงิน{% endif %}</button></form>
+<p class="note">กำไร{{ mb.label }} {{ mb.profit|floatformat:0|intcomma }} บาท · เงินสดหรือยอดธนาคารไม่ตรงกับที่คิด ให้หารายการที่ลืมจดก่อนปิด</p>
+{% endif %}
+{% endblock %}

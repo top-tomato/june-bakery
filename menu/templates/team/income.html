@@ -1,0 +1,47 @@
+{% extends "team/base.html" %}
+{% block content %}
+<form method="post" id="inc">{% csrf_token %}
+  <div class="seg">
+    <label><input type="radio" name="kind" value="now" {% if not o or o.kind == 'now' %}checked{% endif %}><span>ขายเลย</span></label>
+    <label><input type="radio" name="kind" value="pre" {% if o.kind == 'pre' %}checked{% endif %}><span>สั่งล่วงหน้า</span></label>
+  </div>
+  <div id="pre" {% if not o or o.kind != 'pre' %}hidden{% endif %}>
+    <label class="f" for="who">ชื่อลูกค้า / งาน</label><input id="who" name="who" maxlength="120" value="{{ o.who|default:'' }}" placeholder="เช่น บริษัท ก. สัมมนา">
+    <div class="two">
+      <div><label class="f" for="pd">วันรับ</label><input id="pd" type="date" name="pickup_date" value="{% if o.pickup_at %}{{ o.pickup_at|date:'Y-m-d' }}{% else %}{{ pickup.pickup_date|default:'' }}{% endif %}"></div>
+      <div><label class="f" for="pt">เวลา</label><input id="pt" type="time" name="pickup_time" value="{% if o.pickup_at %}{{ o.pickup_at|time:'H:i' }}{% else %}{{ pickup.pickup_time|default:'10:00' }}{% endif %}"></div>
+    </div>
+  </div>
+  {% if products|length > 1 %}<label class="f">ขนม</label><div class="seg">{% for p in products %}<label><input type="radio" name="product" value="{{ p.pk }}" data-price="{{ p.price|default_if_none:'' }}" {% if o.product_id == p.pk or not o and forloop.first %}checked{% endif %}><span>{{ p.full_name }}</span></label>{% endfor %}</div>
+  {% elif products %}<input type="hidden" name="product" value="{{ products.0.pk }}"><p class="note" style="margin-top:12px">{{ products.0.full_name }}</p>{% endif %}
+  <div class="two">
+    <div><label class="f">จำนวนกล่อง</label><div class="step"><button type="button" data-q="-1" aria-label="ลด">−</button><input name="qty" id="qty" inputmode="numeric" value="{{ o.qty|default:1 }}"><button type="button" data-q="1" aria-label="เพิ่ม">+</button></div></div>
+    <div><label class="f" for="up">ราคาต่อกล่อง</label><input id="up" name="unit_price" inputmode="numeric" value="{% if o %}{{ o.unit_price }}{% else %}{{ products.0.price|default_if_none:'' }}{% endif %}"></div>
+  </div>
+  <div class="total"><span>รวม</span><b id="tot"></b></div>
+  <label class="f">สั่งทาง</label>
+  <div class="seg">
+    <label><input type="radio" name="channel" value="line" {% if not o or o.channel == 'line' %}checked{% endif %}><span>LINE</span></label>
+    <label><input type="radio" name="channel" value="store" {% if o.channel == 'store' %}checked{% endif %}><span>หน้าร้าน</span></label>
+    <label><input type="radio" name="channel" value="other" {% if o.channel == 'other' %}checked{% endif %}><span>อื่น ๆ</span></label>
+  </div>
+  <label class="f">จ่ายด้วย</label>
+  <div class="seg">
+    <label><input type="radio" name="payment" value="transfer" {% if not o or o.payment == 'transfer' %}checked{% endif %}><span>โอนเข้าบัญชีร้าน</span></label>
+    <label><input type="radio" name="payment" value="cash" {% if o.payment == 'cash' %}checked{% endif %}><span>เงินสด</span></label>
+  </div>
+  <label class="f" for="note">จด (ถ้ามี)</label><input id="note" name="note" maxlength="160" value="{{ o.note|default:'' }}" placeholder="เช่น ขอแยกถุง มัดจำแล้ว 500">
+  <button class="btn in full">บันทึก</button>
+</form>
+{% endblock %}
+{% block js %}<script>
+const f = document.getElementById('inc'), q = document.getElementById('qty'), up = document.getElementById('up'), tot = document.getElementById('tot')
+const sum = () => { tot.textContent = ((+q.value || 0) * (+up.value || 0)).toLocaleString('th-TH') + ' บาท' }
+f.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { q.value = Math.max(1, (+q.value || 1) + +b.dataset.q); sum() })
+q.oninput = up.oninput = sum
+f.addEventListener('change', e => {
+  if (e.target.name === 'kind') document.getElementById('pre').hidden = e.target.value !== 'pre'
+  if (e.target.name === 'product' && e.target.dataset.price) { up.value = e.target.dataset.price; sum() }
+})
+sum()
+</script>{% endblock %}

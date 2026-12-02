@@ -1,0 +1,22 @@
+{% extends "team/base.html" %}
+{% load humanize %}
+{% block content %}
+<nav class="tabs">
+  <a href="?t=all" {% if tab == 'all' %}class="on"{% endif %}>ทั้งหมด {{ counts.all }}</a>
+  <a href="?t=in" {% if tab == 'in' %}class="on"{% endif %}>รายรับ {{ counts.in }}</a>
+  <a href="?t=out" {% if tab == 'out' %}class="on"{% endif %}>รายจ่าย {{ counts.out }}</a>
+  <a href="?t=issue" {% if tab == 'issue' %}class="on"{% endif %}>มีปัญหา {{ counts.issue }}</a>
+</nav>
+{% for r in rows %}<div class="rv">
+  <div>{{ r.title }}{% if r.issue %} <span class="chip {{ r.issue_kind }}">{{ r.issue }}</span>{% endif %}</div>
+  <div class="m {% if r.kind == 'in' %}in-c{% else %}out-c{% endif %}">{% if r.kind == 'in' %}+{% else %}−{% endif %}{{ r.amount|floatformat:0|intcomma }}</div>
+  <div class="s">{{ r.who }} · {{ r.at|date:"j M H:i" }} · {{ r.sub }}{% if r.receipt %} · <a href="{% url 'team:receipt' r.pk %}" target="_blank">ดูใบเสร็จ</a>{% endif %}</div>
+  <div class="b">
+    <form method="post">{% csrf_token %}<input type="hidden" name="kind" value="{{ r.kind }}"><input type="hidden" name="pk" value="{{ r.pk }}"><input type="hidden" name="t" value="{{ tab }}"><input type="hidden" name="act" value="ask">
+      <input name="q" maxlength="160" placeholder="{% if r.kind == 'out' and not r.receipt %}ขอรูปใบเสร็จด้วยนะ{% else %}ถามคนจด…{% endif %}"><button class="btn ghost sm">ถาม</button></form>
+    <form method="post" style="flex:none">{% csrf_token %}<input type="hidden" name="kind" value="{{ r.kind }}"><input type="hidden" name="pk" value="{{ r.pk }}"><input type="hidden" name="t" value="{{ tab }}"><input type="hidden" name="act" value="ok">
+      <button class="ok" aria-label="ตรวจแล้ว ถูกต้อง"><svg class="i"><use href="#i-check"/></svg></button></form>
+  </div>
+</div>{% empty %}<p class="empty">ตรวจครบแล้ว</p>{% endfor %}
+<p class="note">✓ = ถูกต้อง · "ถาม" = ฝากข้อความไว้ คนจดเห็นในหน้า "ที่ฉันจด" · เงินสดที่ขายได้มีป้าย "เงินสด" ไว้นับตอนปิดยอด</p>
+{% endblock %}

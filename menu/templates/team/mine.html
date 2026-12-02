@@ -1,0 +1,7 @@
+{% extends "team/base.html" %}
+{% block content %}
+<div class="sec">วันนี้ <small>แก้ / ลบได้ถึงเที่ยงคืน</small></div>
+{% for r in today_rows %}{% include "team/_row.html" with tools=1 %}{% empty %}<p class="note">วันนี้ยังไม่ได้จดอะไร</p>{% endfor %}
+<div class="sec">30 วันก่อน <small>{% if tm.is_accountant %}แก้ได้ถ้ายังไม่ปิดยอด{% else %}แก้ไม่ได้ · บอกนักบัญชี{% endif %}</small></div>
+{% for r in earlier %}{% include "team/_row.html" with tools=1 show_date=1 %}{% empty %}<p class="note">ไม่มีรายการ</p>{% endfor %}
+{% endblock %}

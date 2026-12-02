@@ -116,6 +116,7 @@ class ShopInfo(models.Model):
     promo_note = models.CharField("หมายเหตุท้ายใบโปร", max_length=120, blank=True, help_text="เช่น ใช้ร่วมกับโปรอื่นไม่ได้")
     instagram_url = models.URLField("ลิงก์ Instagram", blank=True, help_text="เช่น https://www.instagram.com/ชื่อร้าน/ (ว่าง = ไม่แสดงปุ่ม)")
     facebook_url = models.URLField("ลิงก์เพจ Facebook", blank=True, help_text="ว่าง = ไม่แสดงปุ่ม")
+    keep_pct = models.PositiveSmallIntegerField("กันกำไรไว้ในร้าน (%)", default=20, help_text="ก่อนแบ่งเงินหุ้นส่วนทุกเดือน")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -383,6 +384,10 @@ class Order(models.Model):
     payment = models.CharField("จ่ายด้วย", max_length=10, choices=PAYMENTS, default="transfer")
     note = models.CharField("จด", max_length=160, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
+    delivered_at = models.DateTimeField("ส่งแล้วเมื่อ", null=True, blank=True)
+    reviewed_at = models.DateTimeField("ตรวจแล้วเมื่อ", null=True, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+")
+    query = models.CharField("นักบัญชีถาม", max_length=160, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -415,12 +420,21 @@ class Expense(models.Model):
         ("other", "อื่น ๆ"),
     ]
 
+    PAID_FROM = [("bank", "โอน / สแกนจากบัญชีร้าน"), ("cash", "เงินสดร้าน"), ("own", "เงินตัวเอง (ร้านคืนให้)")]
+
     date = models.DateField("วันที่", default=timezone.localdate, db_index=True)
     category = models.CharField("หมวด", max_length=20, choices=CATEGORIES, default="ingredients")
     amount = models.DecimalField("จำนวนเงิน (บาท)", max_digits=10, decimal_places=2)
     note = models.CharField("จด", max_length=160, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
+    paid_from = models.CharField("จ่ายจาก", max_length=8, choices=PAID_FROM, default="bank")
+    # private/ is never served by menu.media.serve_media; receipts go through the team page that checks who asks
+    receipt = models.ImageField("รูปใบเสร็จ", upload_to=UniqueName("private/receipts/"), blank=True)
+    bought_at = models.CharField("ซื้อที่ไหน (ไม่มีใบเสร็จ)", max_length=120, blank=True)
+    reviewed_at = models.DateTimeField("ตรวจแล้วเมื่อ", null=True, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+")
+    query = models.CharField("นักบัญชีถาม", max_length=160, blank=True)
 
     class Meta:
         ordering = ["-date", "-created_at"]
@@ -502,3 +516,85 @@ class QrScan(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["qr", "date"], name="one_scan_row_per_day")]
+
+
+class TeamMember(models.Model):
+    """คนในทีมร้าน: สิทธิ์เปิดปิดเป็นข้อ (รายรับ รายจ่าย หุ้นส่วน นักบัญชี) ผูกกับบัญชี LINE ผ่านลิงก์ใช้ครั้งเดียว"""
+
+    PERMS = [("can_income", "รายรับ"), ("can_expense", "รายจ่าย"), ("is_partner", "หุ้นส่วน"), ("is_accountant", "นักบัญชี")]
+    COLORS = ["#3E5D58", "#E59A86", "#C9A34E", "#8aa39d", "#7d6aa8", "#5a8fb0"]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="team")
+    name = models.CharField("ชื่อเล่น", max_length=40)
+    can_income = models.BooleanField("รายรับ", default=False)
+    can_expense = models.BooleanField("รายจ่าย", default=False)
+    is_partner = models.BooleanField("หุ้นส่วน", default=False)
+    is_accountant = models.BooleanField("นักบัญชี", default=False)
+    share_pct = models.DecimalField("หุ้น (%)", max_digits=5, decimal_places=2, default=0)
+    color = models.CharField(max_length=7, default="#3E5D58")
+    line_user_id = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
+    invite_hash = models.CharField(max_length=64, blank=True, editable=False)  # sha256 of the one-time link token
+    invite_expires = models.DateTimeField(null=True, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        verbose_name = "ทีมงาน"
+        verbose_name_plural = "ทีมงาน"
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def perm_labels(self) -> list[str]:
+        return [label for field, label in self.PERMS if getattr(self, field)]
+
+    @property
+    def any_perm(self) -> bool:
+        return bool(self.perm_labels)
+
+    @property
+    def initial(self) -> str:
+        return (self.name.lstrip("เแโใไ") or self.name or "?")[0]
+
+
+class MonthClose(models.Model):
+    """ปิดยอดเดือน: ปิดแล้วแก้หรือเพิ่มรายการของเดือนนั้นไม่ได้ เก็บเงินสดที่นับได้และยอดบัญชีธนาคารตอนปิด"""
+
+    month = models.DateField("เดือน", unique=True)  # always the 1st
+    cash_counted = models.DecimalField("เงินสดที่นับได้", max_digits=10, decimal_places=2, null=True, blank=True)
+    bank_balance = models.DecimalField("ยอดบัญชีร้าน", max_digits=12, decimal_places=2, null=True, blank=True)
+    keep_pct = models.PositiveSmallIntegerField("กันไว้ในร้าน (%)", default=20)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-month"]
+        verbose_name = "ปิดยอดเดือน"
+        verbose_name_plural = "ปิดยอดเดือน"
+
+    def __str__(self) -> str:
+        return self.month.strftime("%Y-%m")
+
+    @classmethod
+    def is_closed(cls, d: date) -> bool:
+        return cls.objects.filter(month=d.replace(day=1), closed_at__isnull=False).exists()
+
+
+class Payout(models.Model):
+    """เงินที่โอนให้คนในทีมตอนแบ่งเงิน (ส่วนแบ่งกำไร + คืนเงินที่ออกให้ร้านก่อน) บันทึกตอนกด โอนแล้ว"""
+
+    month = models.DateField("เดือน", db_index=True)
+    member = models.ForeignKey(TeamMember, on_delete=models.PROTECT, related_name="payouts")
+    share = models.DecimalField("ส่วนแบ่งกำไร", max_digits=10, decimal_places=2, default=0)
+    reimburse = models.DecimalField("คืนเงินที่ออกให้ก่อน", max_digits=10, decimal_places=2, default=0)
+    paid_at = models.DateTimeField(default=timezone.now)
+    paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-month"]
+        constraints = [models.UniqueConstraint(fields=["month", "member"], name="one_payout_per_month")]
+
+    @property
+    def total(self):  # noqa: ANN201
+        return self.share + self.reimburse

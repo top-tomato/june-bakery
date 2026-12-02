@@ -1,0 +1,18 @@
+{% extends "team/base.html" %}
+{% load humanize %}
+{% block sub %}<small>ห้างหุ้นส่วนสามัญ (ไม่จดทะเบียน) · ตัวเลขประมาณ</small>{% endblock %}
+{% block content %}
+{% for t in items %}
+<div class="sec">{{ t.title }} <small>ยื่นภายใน {{ t.due|date:"j M" }} {{ t.due.year|add:543 }}</small></div>
+<div class="box">
+  <div class="line2"><span>รายได้</span><span>{{ t.income|floatformat:0|intcomma }}</span></div>
+  <div class="line2"><span>หักเหมา 60%</span><span>−{{ t.flat|floatformat:0|intcomma }}</span></div>
+  <div class="line2"><span>ลดหย่อน {{ allowance|intcomma }} × หุ้นส่วน {{ t.partners }} คน</span><span>−{{ t.allowance|floatformat:0|intcomma }}</span></div>
+  <div class="line2 t"><span>เงินได้สุทธิ</span><span>{{ t.net_flat|floatformat:0|intcomma }}</span></div>
+  <div class="line2"><span>ภาษีโดยประมาณ (หักเหมา)</span><span><b>{{ t.tax_flat|floatformat:0|intcomma }} บาท</b></span></div>
+  <div class="line2"><span>ถ้าหักตามจริง (เงินออก {{ t.spend|floatformat:0|intcomma }})</span><span>{{ t.tax_actual|floatformat:0|intcomma }} บาท</span></div>
+  <p class="note" style="margin:6px 0 0">{% if t.better == 'flat' %}หักเหมาเสียไม่มากกว่า · ไม่ต้องแนบใบเสร็จ{% else %}หักตามจริงเสียน้อยกว่า · ต้องมีใบเสร็จครบ{% endif %}</p>
+</div>
+{% empty %}<p class="empty">ยังไม่มีแบบที่ต้องยื่น</p>{% endfor %}
+<p class="note">เงินได้สุทธิ 150,000 แรกไม่เสียภาษี · หุ้นส่วนแต่ละคนต้องเอาส่วนแบ่งกำไรไปยื่นภาษีส่วนตัวด้วย · ตัวเลขนี้เป็นการประมาณจากยอดในระบบ ให้สรรพากร (1161) หรือนักบัญชียืนยันก่อนยื่นจริง</p>
+{% endblock %}

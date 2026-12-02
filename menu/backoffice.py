@@ -25,7 +25,7 @@ from django.utils.safestring import SafeString, mark_safe
 from django.views.decorators.http import require_POST
 
 from menu.og import home_image_url
-from menu.models import ClosedDay, DailyStat, Expense, Order, Product, Promo, Review, ShopInfo
+from menu.models import ClosedDay, DailyStat, Expense, MonthClose, Order, Product, Promo, Review, ShopInfo
 
 TH_DAYS = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]
 TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
@@ -277,7 +277,11 @@ def order_add(request: HttpRequest) -> HttpResponse:
 @staff_member_required
 @require_POST
 def order_delete(request: HttpRequest, pk: int) -> HttpResponse:
-    get_object_or_404(Order, pk=pk).delete()
+    o = get_object_or_404(Order, pk=pk)
+    if MonthClose.is_closed(timezone.localtime(o.created_at).date()):
+        messages.error(request, "เดือนนั้นปิดยอดแล้ว ลบไม่ได้")
+        return back(request, "backoffice:orders")
+    o.delete()
     messages.success(request, "ลบออเดอร์แล้ว")
     return back(request, "backoffice:orders")
 
@@ -317,6 +321,9 @@ def expense_add(request: HttpRequest) -> HttpResponse:
         d = date.fromisoformat(request.POST.get("date", "")) if request.POST.get("date") else timezone.localdate()
     except ValueError:
         d = timezone.localdate()
+    if MonthClose.is_closed(d):
+        messages.error(request, "เดือนนั้นปิดยอดแล้ว ลงรายจ่ายไม่ได้")
+        return back(request, "backoffice:expenses")
     cat = request.POST.get("category")
     Expense.objects.create(
         date=d,
@@ -332,7 +339,11 @@ def expense_add(request: HttpRequest) -> HttpResponse:
 @staff_member_required
 @require_POST
 def expense_delete(request: HttpRequest, pk: int) -> HttpResponse:
-    get_object_or_404(Expense, pk=pk).delete()
+    e = get_object_or_404(Expense, pk=pk)
+    if MonthClose.is_closed(e.date):
+        messages.error(request, "เดือนนั้นปิดยอดแล้ว ลบไม่ได้")
+        return back(request, "backoffice:expenses")
+    e.delete()
     messages.success(request, "ลบรายจ่ายแล้ว")
     return back(request, "backoffice:expenses")
 

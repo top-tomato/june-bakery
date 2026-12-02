@@ -1,0 +1,230 @@
+"""หน้าทีมงาน /team/: สิทธิ์ รายรับ รายจ่าย ตรวจ ปิดยอด แบ่งเงิน ภาษี ทีมงาน และล็อกอินด้วย LINE"""
+
+import tempfile
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from menu import books
+from menu.models import Expense, MonthClose, Order, Payout, ShopInfo, TeamMember
+from menu.tests import TINY_GIF, make_product
+
+MEDIA = tempfile.mkdtemp()
+
+
+def member(name: str, **perms: object) -> TeamMember:
+    u = get_user_model().objects.create_user(username=f"team-{name}")
+    return TeamMember.objects.create(user=u, name=name, **perms)
+
+
+def at(d: date, h: int = 12) -> datetime:
+    return timezone.make_aware(datetime.combine(d, time(h)))
+
+
+def last_month() -> date:
+    today = timezone.localdate()
+    return books.month_of(today.replace(day=1) - timedelta(days=1))
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class TeamAccessTests(TestCase):
+    def setUp(self) -> None:
+        self.product = make_product(price=120)
+        self.mer = member("เมร์", can_income=True)
+        self.top = member("ท๊อป", is_partner=True, can_expense=True, is_accountant=True, share_pct=Decimal(30))
+        self.june = member("จูน", is_partner=True, can_expense=True, can_income=True, share_pct=Decimal(70))
+
+    def test_login_required_and_pages_follow_permissions(self) -> None:
+        self.assertEqual(self.client.get(reverse("team:home")).status_code, 401)
+        self.client.force_login(self.mer.user)
+        home = self.client.get(reverse("team:home"))
+        self.assertContains(home, "+ รายรับ")
+        self.assertNotContains(home, "+ รายจ่าย")
+        for name in ("team:expense", "team:review", "team:split", "team:shop", "team:members", "team:tax", "team:ledger", "team:close"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+        self.assertEqual(self.client.get(reverse("team:prep")).status_code, 200)
+
+    def test_someone_without_any_permission_or_team_row_is_refused(self) -> None:
+        stranger = get_user_model().objects.create_user(username="x")
+        self.client.force_login(stranger)
+        self.assertEqual(self.client.get(reverse("team:home")).status_code, 403)
+        owner = get_user_model().objects.create_superuser(username="owner", password="pw-123-xyz")
+        self.client.force_login(owner)
+        self.assertEqual(self.client.get(reverse("team:review")).status_code, 200)  # the owner sees everything
+
+    def test_income_is_saved_for_review_and_shows_in_mine(self) -> None:
+        self.client.force_login(self.mer.user)
+        r = self.client.post(reverse("team:income"), {"kind": "now", "product": self.product.pk, "qty": "2", "unit_price": "120", "channel": "store", "payment": "cash"})
+        self.assertRedirects(r, reverse("team:mine"))
+        o = Order.objects.get()
+        self.assertEqual((o.total, o.created_by, o.reviewed_at), (240, self.mer.user, None))
+        self.assertContains(self.client.get(reverse("team:mine")), "+240")
+        # pre-order needs a name and a pickup time
+        r = self.client.post(reverse("team:income"), {"kind": "pre", "qty": "1", "unit_price": "120"})
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_staff_edit_only_their_own_entries_of_today(self) -> None:
+        o = Order.objects.create(product_name="ชิฟฟ่อน", qty=1, unit_price=120, created_by=self.mer.user, created_at=timezone.now() - timedelta(days=1))
+        self.client.force_login(self.mer.user)
+        self.assertRedirects(self.client.get(reverse("team:income-edit", args=[o.pk])), reverse("team:mine"))
+        self.client.post(reverse("team:delete", args=["in", o.pk]))
+        self.assertTrue(Order.objects.filter(pk=o.pk).exists())
+        self.client.force_login(self.top.user)  # the accountant may fix it
+        self.client.post(reverse("team:delete", args=["in", o.pk]))
+        self.assertFalse(Order.objects.filter(pk=o.pk).exists())
+
+    def test_expense_with_receipt_is_private(self) -> None:
+        self.client.force_login(self.june.user)
+        gif = SimpleUploadedFile("r.gif", TINY_GIF, content_type="image/gif")
+        r = self.client.post(reverse("team:expense"), {"amount": "300", "note": "มะพร้าว", "category": "ingredients", "paid_from": "own",
+                                                       "date": timezone.localdate().isoformat(), "receipt": gif})
+        self.assertRedirects(r, reverse("team:mine"))
+        e = Expense.objects.get()
+        self.assertTrue(e.receipt.name.startswith("private/receipts/"))
+        self.assertEqual(self.client.get(reverse("team:receipt", args=[e.pk])).status_code, 200)
+        self.assertEqual(self.client.get("/media/" + e.receipt.name).status_code, 404)  # never served publicly
+        self.client.force_login(self.mer.user)
+        self.assertEqual(self.client.get(reverse("team:receipt", args=[e.pk])).status_code, 404)
+        self.client.force_login(self.top.user)
+        self.assertEqual(self.client.get(reverse("team:receipt", args=[e.pk])).status_code, 200)
+
+    def test_expense_without_receipt_and_future_date(self) -> None:
+        self.client.force_login(self.top.user)
+        self.client.post(reverse("team:expense"), {"amount": "50", "category": "other", "paid_from": "cash", "date": timezone.localdate().isoformat(),
+                                                   "bought_at": "ตลาด", "no_receipt": "1"})
+        e = Expense.objects.get()
+        self.assertEqual((e.bought_at, bool(e.receipt)), ("ตลาด", False))
+        self.client.post(reverse("team:expense"), {"amount": "50", "category": "other", "paid_from": "cash", "date": (timezone.localdate() + timedelta(days=3)).isoformat()})
+        self.assertEqual(Expense.objects.count(), 1)
+
+    def test_review_ok_and_ask(self) -> None:
+        e = Expense.objects.create(amount=500, note="กล่อง", created_by=self.june.user)
+        o = Order.objects.create(product_name="ชิฟฟ่อน", qty=1, unit_price=120, created_by=self.mer.user)
+        self.client.force_login(self.top.user)
+        page = self.client.get(reverse("team:review"))
+        self.assertContains(page, "ไม่มีใบเสร็จ")
+        self.client.post(reverse("team:review"), {"kind": "out", "pk": e.pk, "act": "ask", "q": "ขอรูปใบเสร็จ"})
+        self.client.post(reverse("team:review"), {"kind": "in", "pk": o.pk, "act": "ok"})
+        e.refresh_from_db()
+        o.refresh_from_db()
+        self.assertEqual(e.query, "ขอรูปใบเสร็จ")
+        self.assertIsNotNone(o.reviewed_at)
+        self.client.force_login(self.june.user)
+        self.assertContains(self.client.get(reverse("team:mine")), "ขอรูปใบเสร็จ")
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class TeamBooksTests(TestCase):
+    def setUp(self) -> None:
+        self.top = member("ท๊อป", is_partner=True, can_expense=True, is_accountant=True, share_pct=Decimal(30))
+        self.june = member("จูน", is_partner=True, can_expense=True, share_pct=Decimal(70))
+        self.mer = member("เมร์", can_expense=True)
+        self.m = last_month()
+        d = self.m.replace(day=10)
+        Order.objects.create(product_name="ชิฟฟ่อน", qty=500, unit_price=120, created_at=at(d), reviewed_at=at(d))
+        Expense.objects.create(date=d, amount=37_000, category="ingredients", reviewed_at=at(d))
+        Expense.objects.create(date=d, amount=700, category="packaging", paid_from="own", created_by=self.june.user, reviewed_at=at(d))
+        Expense.objects.create(date=d, amount=300, category="other", paid_from="own", created_by=self.mer.user, reviewed_at=at(d))
+
+    def test_month_and_split_math(self) -> None:
+        mb = books.month_books(self.m)
+        self.assertEqual((mb.income, mb.spend, mb.profit, mb.keep, mb.pool), (60_000, 38_000, 22_000, 4_400, 17_600))
+        partners, others = books.split(mb)
+        by = {s.member.name: s for s in partners}
+        self.assertEqual((by["ท๊อป"].share, by["ท๊อป"].reimburse), (5_280, 0))
+        self.assertEqual((by["จูน"].share, by["จูน"].reimburse, by["จูน"].total), (12_320, 700, 13_020))
+        self.assertEqual([(s.member.name, s.reimburse) for s in others], [("เมร์", 300)])
+
+    def test_close_locks_the_month_then_payouts_keep_the_numbers(self) -> None:
+        self.client.force_login(self.top.user)
+        url = reverse("team:close")
+        m = f"{self.m:%Y-%m}"
+        self.client.post(url, {"m": m, "act": "close"})
+        self.assertFalse(MonthClose.is_closed(self.m))  # cash + bank not entered yet
+        self.client.post(url, {"m": m, "act": "cash", "v": "1,850"})
+        self.client.post(url, {"m": m, "act": "bank", "v": "41250"})
+        r = self.client.post(url, {"m": m, "act": "close"})
+        self.assertRedirects(r, f"{reverse('team:split')}?m={m}")
+        self.assertTrue(MonthClose.is_closed(self.m))
+        # nothing in a closed month can be added, changed or removed
+        self.client.post(reverse("team:expense"), {"amount": "10", "category": "other", "paid_from": "bank", "date": self.m.replace(day=12).isoformat()})
+        self.assertEqual(Expense.objects.count(), 3)
+        e = Expense.objects.first()
+        self.client.post(reverse("team:delete", args=["out", e.pk]))
+        self.assertTrue(Expense.objects.filter(pk=e.pk).exists())
+        # pay the partner: the amount is kept as it was
+        self.client.post(reverse("team:split"), {"m": m, "member": self.june.pk})
+        p = Payout.objects.get()
+        self.assertEqual((p.share, p.reimburse), (12_320, 700))
+        self.client.force_login(self.june.user)
+        self.assertContains(self.client.get(reverse("team:shop") + f"?m={m}"), "โอนแล้ว")
+        self.client.force_login(self.top.user)
+        self.client.post(url, {"m": m, "act": "reopen"})
+        self.assertTrue(MonthClose.is_closed(self.m))  # paid already: can't reopen
+
+    def test_ledger_csv(self) -> None:
+        self.client.force_login(self.top.user)
+        r = self.client.get(reverse("team:ledger") + f"?m={self.m:%Y-%m}&csv=1")
+        body = r.content.decode("utf-8")
+        self.assertTrue(body.startswith("﻿"))
+        self.assertIn("ชิฟฟ่อน", body)
+        self.assertEqual(body.count("\n"), 5)  # header + 4 rows
+
+    def test_tax_estimate(self) -> None:
+        self.assertEqual(books.pit(Decimal(0)), 0)
+        self.assertEqual(books.pit(Decimal(200_000)), 2_500)
+        self.assertEqual(books.pit(Decimal(400_000)), 17_500)
+        self.client.force_login(self.top.user)
+        self.assertContains(self.client.get(reverse("team:tax")), "ภ.ง.ด.")
+
+
+class TeamMembersAndLineTests(TestCase):
+    def setUp(self) -> None:
+        self.top = member("ท๊อป", is_accountant=True)
+
+    def test_add_member_toggle_and_keep_one_accountant(self) -> None:
+        self.client.force_login(self.top.user)
+        r = self.client.post(reverse("team:members"), {"act": "add", "name": "เมร์", "can_income": "1"}, follow=True)
+        self.assertContains(r, "/team/link/")
+        mer = TeamMember.objects.get(name="เมร์")
+        self.assertTrue(mer.can_income and not mer.can_expense)
+        self.assertFalse(mer.user.has_usable_password())
+        self.client.post(reverse("team:members"), {"act": "perm", "pk": mer.pk, "f": "can_expense"})
+        mer.refresh_from_db()
+        self.assertTrue(mer.can_expense)
+        self.client.post(reverse("team:members"), {"act": "perm", "pk": self.top.pk, "f": "is_accountant"})
+        self.top.refresh_from_db()
+        self.assertTrue(self.top.is_accountant)  # the last accountant stays
+        self.client.post(reverse("team:members"), {"act": "keep", "v": "25"})
+        self.assertEqual(ShopInfo.load().keep_pct, 25)
+
+    @override_settings(LIFF_ID="123-abc", LINE_LOGIN_CHANNEL_ID="123")
+    def test_link_once_then_login_with_line(self) -> None:
+        mer = member("เมร์", can_income=True)
+        token = __import__("menu.team", fromlist=["new_invite"]).new_invite(mer)
+        url = reverse("team:link", args=[token])
+        self.assertContains(self.client.get(url), "คุณคือ เมร์ ใช่ไหม")
+        with mock.patch("menu.line_auth.verify_id_token", return_value="U" + "a" * 32):
+            r = self.client.post(url, {"id_token": "t"})
+            self.assertTrue(r.json()["ok"])
+            mer.refresh_from_db()
+            self.assertEqual(mer.line_user_id, "U" + "a" * 32)
+            self.assertEqual(self.client.get(url).status_code, 404)  # used up
+            self.client.logout()
+            self.assertTrue(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).json()["ok"])
+            self.assertEqual(self.client.get(reverse("team:home")).status_code, 200)
+        with mock.patch("menu.line_auth.verify_id_token", return_value="U" + "b" * 32):
+            self.client.logout()
+            self.assertEqual(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).status_code, 403)
+
+    def test_expired_link(self) -> None:
+        mer = member("เมร์", can_income=True)
+        token = __import__("menu.team", fromlist=["new_invite"]).new_invite(mer)
+        TeamMember.objects.filter(pk=mer.pk).update(invite_expires=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(self.client.get(reverse("team:link", args=[token])).status_code, 404)

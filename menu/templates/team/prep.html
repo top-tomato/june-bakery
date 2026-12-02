@@ -1,0 +1,17 @@
+{% extends "team/base.html" %}
+{% block content %}
+<nav class="tabs">
+  <a href="?d=today" {% if which == 'today' %}class="on"{% endif %}>วันนี้ · {{ counts.today }}</a>
+  <a href="?d=tomorrow" {% if which == 'tomorrow' %}class="on"{% endif %}>พรุ่งนี้ · {{ counts.tomorrow }}</a>
+  <a href="?d=all" {% if which == 'all' %}class="on"{% endif %}>ทั้งหมด · {{ counts.all }}</a>
+</nav>
+{% for label, orders, boxes in days %}
+<div class="sec">{{ label }} <small>{{ boxes }} กล่อง</small></div>
+{% for o in orders %}<div class="card">
+  <div>{{ o.pickup_at|time:"H:i" }} {{ o.who }} · {{ o.product_name }} {{ o.qty }} กล่อง</div>
+  <div class="s">{{ o.get_channel_display }} · {{ o.get_payment_display }}{% if o.note %} · {{ o.note }}{% endif %}</div>
+  <div class="m"><form method="post" action="{% url 'team:delivered' o.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="paid {% if o.delivered_at %}on{% endif %}">{% if o.delivered_at %}ส่งแล้ว{% else %}ยังไม่ส่ง{% endif %}</button></form></div>
+</div>{% endfor %}
+{% empty %}<p class="empty">ไม่มีออเดอร์ล่วงหน้าในช่วงนี้</p>{% endfor %}
+<p class="note">ลูกค้าได้ของแล้ว กด "ยังไม่ส่ง" ให้เป็น "ส่งแล้ว"</p>
+{% endblock %}

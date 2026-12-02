@@ -1,0 +1,43 @@
+{% extends "team/base.html" %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" id="exp">{% csrf_token %}
+  <label class="f" for="amt" style="margin-top:0">จำนวนเงิน (บาท)</label>
+  <input class="amount" id="amt" name="amount" inputmode="decimal" required value="{{ form.amount.value|default_if_none:'' }}" placeholder="0">
+  <label class="f" for="nt">รายการ</label><input id="nt" name="note" maxlength="160" value="{{ form.note.value|default:'' }}" placeholder="เช่น มะพร้าว 10 ลูก">
+  <label class="f">หมวด</label>
+  <div class="seg">{% for v, l in cats %}<label><input type="radio" name="category" value="{{ v }}" {% if form.category.value == v or not form.category.value and forloop.first %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div>
+  <label class="f">จ่ายจาก</label>
+  <div class="seg">{% for v, l in froms %}<label><input type="radio" name="paid_from" value="{{ v }}" {% if form.paid_from.value == v %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div>
+  <p class="note" id="ownNote" {% if form.paid_from.value != 'own' %}hidden{% endif %}>ร้านจะคืนเงินให้{% if tm.is_partner %}ตอนแบ่งเงินสิ้นเดือน{% else %} นักบัญชีโอนคืนให้{% endif %}</p>
+  <label class="f" for="dt">วันที่</label><input id="dt" type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" max="{{ today|date:'Y-m-d' }}">
+  <label class="f">ใบเสร็จ</label>
+  <div class="seg">
+    <label><input type="radio" name="rc" value="photo" {% if not e or e.receipt or not e.bought_at %}checked{% endif %}><span>ถ่ายรูปใบเสร็จ</span></label>
+    <label><input type="radio" name="rc" value="none" {% if e and not e.receipt and e.bought_at %}checked{% endif %}><span>ไม่มีใบเสร็จ</span></label>
+  </div>
+  <div id="rcPhoto" style="margin-top:8px">
+    <label class="photo"><input type="file" name="receipt" accept="image/*" capture="environment" id="rcIn">
+      <span id="rcTxt">{% if e.receipt %}มีรูปใบเสร็จแล้ว · แตะเพื่อถ่ายใหม่{% else %}<svg class="i" style="width:26px;height:26px;display:block;margin:0 auto 4px"><use href="#i-cam"/></svg>แตะเพื่อถ่ายรูป{% endif %}</span></label>
+  </div>
+  <div id="rcNone" style="margin-top:8px" hidden>
+    <input name="bought_at" maxlength="120" value="{{ form.bought_at.value|default:'' }}" placeholder="ซื้อที่ไหน เช่น แม่ค้ามะพร้าว ตลาด อ.ต.ก.">
+    <input type="hidden" name="no_receipt" id="noRc" value="">
+    <p class="note">นักบัญชีจะเห็นป้าย "ไม่มีใบเสร็จ"</p>
+  </div>
+  <button class="btn out full">บันทึก</button>
+</form>
+{% endblock %}
+{% block js %}<script>
+const f = document.getElementById('exp')
+const rc = () => { const none = f.rc.value === 'none'; document.getElementById('rcPhoto').hidden = none; document.getElementById('rcNone').hidden = !none; document.getElementById('noRc').value = none ? '1' : '' }
+f.addEventListener('change', e => {
+  if (e.target.name === 'rc') rc()
+  if (e.target.name === 'paid_from') document.getElementById('ownNote').hidden = e.target.value !== 'own'
+})
+document.getElementById('rcIn').onchange = e => {
+  const file = e.target.files[0]; if (!file) return
+  const img = new Image(); img.src = URL.createObjectURL(file); img.alt = 'ใบเสร็จ'
+  const t = document.getElementById('rcTxt'); t.textContent = ''; t.appendChild(img)
+}
+rc()
+</script>{% endblock %}

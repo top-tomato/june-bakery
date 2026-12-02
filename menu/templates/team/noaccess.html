@@ -1,0 +1,9 @@
+{% extends "team/base.html" %}
+{% block content %}
+<div class="center">
+  <div class="big no"><svg class="i"><use href="#i-lock"/></svg></div>
+  <h2>หน้านี้ยังเปิดไม่ได้</h2>
+  <p>บัญชีนี้ไม่มีสิทธิ์เข้าหน้านี้<br>ถ้าคิดว่าควรเข้าได้ ทักนักบัญชีของร้าน</p>
+  {% if tm and tm.any_perm %}<a class="btn full" href="{% url 'team:home' %}">กลับหน้าหลัก</a>{% endif %}
+</div>
+{% endblock %}

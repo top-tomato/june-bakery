@@ -1,0 +1,16 @@
+{% extends "team/base.html" %}
+{% block h1 %}June ทีมงาน{% endblock %}
+{% block content %}
+<div class="center">
+  <div class="big"><svg class="i"><use href="#i-lock"/></svg></div>
+  {% if liff %}
+  <h2>กำลังเข้าสู่ระบบด้วย LINE</h2>
+  <p id="liffMsg">รอสักครู่…</p>
+  {% else %}
+  <h2>เข้าสู่ระบบ</h2>
+  <p>ยังไม่ได้เปิดล็อกอินด้วย LINE ใช้บัญชีหลังร้านไปก่อน</p>
+  <a class="btn full" href="/admin/login/?next={{ next|urlencode }}">เข้าสู่ระบบหลังร้าน</a>
+  {% endif %}
+</div>
+{% endblock %}
+{% block js %}{% if liff %}{% url 'team:auth-line' as post_url %}{% include "team/_liff.html" with post_url=post_url autostart=1 %}{% endif %}{% endblock %}

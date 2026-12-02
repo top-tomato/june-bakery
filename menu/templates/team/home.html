@@ -1,0 +1,42 @@
+{% extends "team/base.html" %}
+{% load humanize %}
+{% block h1 %}วันนี้ {{ today_label }}{% endblock %}
+{% block content %}
+{% if tm.can_income or tm.can_expense %}<div class="acts">
+  {% if tm.can_income %}<a class="act in" href="{% url 'team:income' %}">+ รายรับ</a>{% endif %}
+  {% if tm.can_expense %}<a class="act out" href="{% url 'team:expense' %}">+ รายจ่าย</a>{% endif %}
+</div>{% endif %}
+
+{% if tm.is_accountant %}
+<div class="sec">นักบัญชี</div>
+<a class="card" href="{% url 'team:review' %}"><div>รอตรวจ</div><div class="s">รายการที่ทีมจดมา</div><div class="m">{{ to_review|length }} รายการ</div></a>
+<a class="card" href="{% url 'team:close' %}?m={{ last_month|date:'Y-m' }}"><div>ปิดยอด {{ last_label }}</div><div class="s">{% if last_closed %}ปิดแล้ว · ไปแบ่งเงิน{% else %}ทำต้นเดือน หลังตรวจรายการครบ{% endif %}</div><div class="m">{% if last_closed %}<span class="chip g">ปิดแล้ว</span>{% else %}<span class="chip w">ยังไม่ปิด</span>{% endif %}</div></a>
+<div class="tiles" style="margin-top:6px">
+  <a class="tile" href="{% url 'team:ledger' %}"><small>รายการทั้งหมด</small><strong style="font-size:1rem">ดู ›</strong></a>
+  <a class="tile" href="{% url 'team:split' %}"><small>แบ่งเงิน</small><strong style="font-size:1rem">ดู ›</strong></a>
+  <a class="tile" href="{% url 'team:tax' %}"><small>ภาษี</small><strong style="font-size:1rem">ดู ›</strong></a>
+  <a class="tile" href="{% url 'team:members' %}"><small>ทีมงาน + สิทธิ์</small><strong style="font-size:1rem">ดู ›</strong></a>
+</div>
+{% endif %}
+
+{% if tm.can_income %}
+<div class="sec">ต้องเตรียมวันนี้ <small><a href="{% url 'team:prep' %}">ดูทั้งหมด</a></small></div>
+{% for o in prep %}<a class="card" href="{% url 'team:prep' %}"><div>{{ o.pickup_at|time:"H:i" }} {{ o.who }} · {{ o.product_name }} {{ o.qty }}</div><div class="s">{{ o.note|default:o.get_channel_display }}</div><div class="m">{% if o.delivered_at %}<span class="chip g">ส่งแล้ว</span>{% else %}<span class="chip w">ยังไม่ส่ง</span>{% endif %}</div></a>
+{% empty %}<p class="note">วันนี้ไม่มีออเดอร์ล่วงหน้า</p>{% endfor %}
+{% endif %}
+
+{% if mb %}
+<div class="sec">ร้าน{{ mb.label }}</div>
+<div class="tiles">
+  <div class="tile"><small>เงินเข้า</small><strong class="in-c">{{ mb.income|floatformat:0|intcomma }}</strong></div>
+  <div class="tile"><small>เงินออก</small><strong class="out-c">{{ mb.spend|floatformat:0|intcomma }}</strong></div>
+  {% if tm.is_partner and my_share %}<a class="tile dark" href="{% url 'team:shop' %}"><small>เงินของฉัน (หุ้น {{ my_share.pct|floatformat:"-2" }}%){% if not mb.closed %} · ยังไม่ปิดยอด{% endif %}</small><strong>{{ my_share.total|floatformat:0|intcomma }} บาท</strong></a>
+  {% else %}<div class="tile dark"><small>กำไร</small><strong>{{ mb.profit|floatformat:0|intcomma }} บาท</strong></div>{% endif %}
+</div>
+{% endif %}
+
+{% if mine is not None %}
+<div class="sec">ที่ฉันจดวันนี้ <small><a href="{% url 'team:mine' %}">ดูทั้งหมด</a></small></div>
+{% for r in mine %}{% include "team/_row.html" %}{% empty %}<p class="note">วันนี้ยังไม่ได้จดอะไร</p>{% endfor %}
+{% endif %}
+{% endblock %}

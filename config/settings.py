@@ -160,6 +160,9 @@ STORAGES = {
 
 # LINE Official Account ของร้าน (รวม @ นำหน้า) ปุ่มสั่งทุกปุ่มบนเว็บพาไปที่นี่
 LINE_OA_ID = os.environ.get('LINE_OA_ID', '@561hgrea')
+# ล็อกอินหน้าทีมงาน /team/ ด้วย LINE (LIFF) ว่าง = ใช้รหัสผ่านหลังร้านแทน ทั้งสองค่าไม่ใช่ความลับ (ตั้งใน fly.toml [env])
+LIFF_ID = os.environ.get('LIFF_ID', '')
+LINE_LOGIN_CHANNEL_ID = os.environ.get('LINE_LOGIN_CHANNEL_ID', '')
 # ลิงก์ Instagram / Facebook ของร้าน ว่างไว้ = ไม่แสดงปุ่มนั้น (ตั้งใน fly.toml [env] หรือ fly secrets)
 
 # Default primary key field type

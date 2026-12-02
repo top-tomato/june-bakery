@@ -1,0 +1,18 @@
+{# LIFF: get a LINE ID token and POST it to `post_url`; on ok go to `next`. Shown only when LIFF_ID is set. #}
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+window.liffGo = async () => {
+  const out = document.getElementById('liffMsg')
+  const say = t => { if (out) out.textContent = t }
+  try {
+    await liff.init({ liffId: '{{ liff_id|escapejs }}' })
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return }
+    const body = new URLSearchParams({ id_token: liff.getIDToken() || '' })
+    const r = await fetch('{{ post_url|escapejs }}', { method: 'POST', body, headers: { 'X-CSRFToken': '{{ csrf_token }}' }, credentials: 'same-origin' })
+    const j = await r.json().catch(() => ({}))
+    if (j.ok) location.replace(j.next || '{{ next|default:"/team/"|escapejs }}')
+    else say(j.error || 'เข้าสู่ระบบไม่สำเร็จ')
+  } catch (e) { say('เปิดผ่าน LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่จากเมนูในแชตร้าน') }
+}
+{% if autostart %}window.liffGo(){% endif %}
+</script>

@@ -1,0 +1,24 @@
+{% extends "team/base.html" %}
+{% block sub %}<small>ลิงก์จากนักบัญชีร้าน June</small>{% endblock %}
+{% block content %}
+<div class="center">
+  {% if bad %}
+  <div class="big no"><svg class="i"><use href="#i-link"/></svg></div>
+  <h2>ลิงก์นี้ใช้ไม่ได้แล้ว</h2>
+  <p>ลิงก์ผูกบัญชีใช้ได้ครั้งเดียวและหมดอายุใน 24 ชม.<br>ขอลิงก์ใหม่จากนักบัญชี</p>
+  {% else %}
+  <div class="big"><svg class="i"><use href="#i-link"/></svg></div>
+  <h2>คุณคือ {{ member.name }} ใช่ไหม</h2>
+  <p>นักบัญชีเพิ่มคุณเข้าทีมร้าน June<br>สิทธิ์ของคุณ: <b>{{ member.perm_labels|join:" · "|default:"-" }}</b></p>
+  {% if liff %}
+  <p style="margin-top:10px">กดยืนยันแล้ว LINE นี้จะใช้เข้าหลังร้านได้ทันที</p>
+  <button class="btn full" id="go">ใช่ ยืนยัน</button>
+  <p class="note" id="liffMsg"></p>
+  {% else %}
+  <p style="margin-top:10px">ร้านยังไม่ได้เปิดล็อกอินด้วย LINE ผูกบัญชีตอนนี้ยังไม่ได้</p>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+{% block js %}{% if liff and not bad %}{% include "team/_liff.html" %}
+<script>document.getElementById('go').onclick = e => { e.target.disabled = true; window.liffGo().finally(() => { e.target.disabled = false }) }</script>{% endif %}{% endblock %}

@@ -1,0 +1,10 @@
+{% load humanize %}<div class="card">
+  <div>{{ r.title }}{% if r.issue %} <span class="chip {{ r.issue_kind }}">{{ r.issue }}</span>{% endif %}</div>
+  <div class="s">{{ r.sub }}{% if show_who %} · {{ r.who }}{% endif %}{% if show_date %} · {{ r.at|date:"j M" }}{% endif %}</div>
+  <div class="m {% if r.kind == 'in' %}in-c{% else %}out-c{% endif %}">{% if r.kind == 'in' %}+{% else %}−{% endif %}{{ r.amount|floatformat:0|intcomma }}<small>{% if r.o.reviewed_at %}ตรวจแล้ว{% else %}รอตรวจ{% endif %}</small></div>
+  {% if tools %}<div class="tools">
+    {% if r.receipt %}<a href="{% url 'team:receipt' r.pk %}" target="_blank">ใบเสร็จ</a>{% endif %}
+    {% if r.edit %}<a href="{% if r.kind == 'in' %}{% url 'team:income-edit' r.pk %}{% else %}{% url 'team:expense-edit' r.pk %}{% endif %}">แก้</a>
+    <form method="post" action="{% url 'team:delete' r.kind r.pk %}" onsubmit="return confirm('ลบรายการนี้?')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="del">ลบ</button></form>{% endif %}
+  </div>{% endif %}
+</div>

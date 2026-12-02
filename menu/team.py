@@ -1,0 +1,587 @@
+"""หน้าทีมงาน /team/ (mock/liff-team.html): หลังร้านสำหรับคนในทีม เปิดใน LINE (LIFF) หรือเบราว์เซอร์
+
+สิทธิ์เปิดปิดเป็นข้อต่อคน (TeamMember): รายรับ รายจ่าย หุ้นส่วน นักบัญชี หน้าไหนไม่มีสิทธิ์ = หน้า "ไม่มีสิทธิ์" (403)
+เจ้าของ (superuser ของหลังร้านเดิม) เข้าได้ทุกหน้าแม้ยังไม่ได้เพิ่มตัวเองเป็นทีมงาน
+แก้/ลบได้: นักบัญชีแก้ได้ทุกรายการ · คนอื่นแก้ได้แค่รายการที่ตัวเองจดวันนี้ · เดือนที่ปิดยอดแล้วแก้ไม่ได้ทั้งหมด
+"""
+
+import csv
+import hashlib
+import secrets
+from collections.abc import Callable
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal, InvalidOperation
+from functools import wraps
+from typing import Any
+
+from django import forms
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import get_user_model, login
+from django.db import transaction
+from django.http import FileResponse, Http404, HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from menu import books, line_auth
+from menu.models import ClosedDay, Expense, MonthClose, Order, Payout, Product, ShopInfo, TeamMember
+
+INVITE_HOURS = 24
+TH_DAYS_LONG = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
+TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+
+
+def th_day(d: date) -> str:
+    return f"{TH_DAYS_LONG[d.weekday()]} {d.day} {TH_MONTHS[d.month - 1]}"
+
+
+# ---------------------------------------------------------------- who is asking
+
+
+def member_of(request: HttpRequest) -> TeamMember | None:
+    u = request.user
+    if not u.is_authenticated or not u.is_active:
+        return None
+    tm = TeamMember.objects.filter(user=u).first()
+    if tm:
+        return tm
+    if u.is_superuser:  # the owner: everything but a partner share, until added to the team
+        return TeamMember(user=u, name=u.get_username(), can_income=True, can_expense=True, is_accountant=True)
+    return None
+
+
+def team_view(perm: str | None = None) -> Callable:
+    """Login (LINE or password) + a TeamMember with at least one permission (+ `perm` if given). Passes `tm`."""
+
+    def deco(view: Callable) -> Callable:
+        @wraps(view)
+        def wrapped(request: HttpRequest, *a: Any, **kw: Any) -> HttpResponse:
+            if not request.user.is_authenticated:
+                return render(request, "team/login.html", {"liff": line_auth.enabled(), "liff_id": settings.LIFF_ID, "next": request.get_full_path(), "title": "เข้าสู่ระบบ"}, status=401)
+            tm = member_of(request)
+            if not tm or not tm.any_perm or (perm and not getattr(tm, perm)):
+                return render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
+            return view(request, tm, *a, **kw)
+
+        return wrapped
+
+    return deco
+
+
+def ctx(request: HttpRequest, tm: TeamMember | None, title: str, back: str | None = None, **more: Any) -> dict[str, Any]:
+    today = timezone.localdate()
+    return {"tm": tm, "title": title, "back": back, "today": today, "today_label": th_day(today), "liff": line_auth.enabled()} | more
+
+
+def can_edit(tm: TeamMember, obj: Order | Expense) -> bool:
+    when = obj.created_at.date() if isinstance(obj, Order) else obj.date
+    if MonthClose.is_closed(when):
+        return False
+    if tm.is_accountant:
+        return True
+    return obj.created_by_id == tm.user_id and timezone.localtime(obj.created_at).date() == timezone.localdate()
+
+
+def _dec(v: str | None) -> Decimal | None:
+    try:
+        d = Decimal(str(v or "").replace(",", "").strip())
+    except InvalidOperation:
+        return None
+    return d if d.is_finite() else None
+
+
+# ---------------------------------------------------------------- login with LINE + linking
+
+
+@require_POST
+def auth_line(request: HttpRequest) -> JsonResponse:
+    sub = line_auth.verify_id_token(request.POST.get("id_token", ""))
+    tm = TeamMember.objects.filter(line_user_id=sub, user__is_active=True).select_related("user").first() if sub else None
+    if not tm:
+        return JsonResponse({"ok": False, "error": "LINE นี้ยังไม่ได้ผูกกับทีมร้าน ขอลิงก์ผูกบัญชีจากนักบัญชี"}, status=403)
+    login(request, tm.user, backend="django.contrib.auth.backends.ModelBackend")
+    return JsonResponse({"ok": True})
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_invite(tm: TeamMember) -> str:
+    token = secrets.token_urlsafe(24)
+    tm.invite_hash = _hash(token)
+    tm.invite_expires = timezone.now() + timedelta(hours=INVITE_HOURS)
+    tm.save(update_fields=["invite_hash", "invite_expires"])
+    return token
+
+
+def link(request: HttpRequest, token: str) -> HttpResponse:
+    tm = TeamMember.objects.filter(invite_hash=_hash(token), invite_expires__gt=timezone.now()).select_related("user").first()
+    if not tm:
+        return render(request, "team/link.html", {"bad": True, "title": "ลิงก์ใช้ไม่ได้"}, status=404)
+    if request.method == "POST":
+        sub = line_auth.verify_id_token(request.POST.get("id_token", ""))
+        if not sub:
+            return JsonResponse({"ok": False, "error": "ยืนยันกับ LINE ไม่ผ่าน ลองเปิดลิงก์ในแอป LINE อีกครั้ง"}, status=400)
+        if TeamMember.objects.filter(line_user_id=sub).exclude(pk=tm.pk).exists():
+            return JsonResponse({"ok": False, "error": "LINE นี้ผูกกับคนอื่นในทีมอยู่แล้ว"}, status=409)
+        tm.line_user_id = sub
+        tm.invite_hash, tm.invite_expires = "", None
+        tm.save(update_fields=["line_user_id", "invite_hash", "invite_expires"])
+        tm.user.is_active = True
+        tm.user.save(update_fields=["is_active"])
+        login(request, tm.user, backend="django.contrib.auth.backends.ModelBackend")
+        return JsonResponse({"ok": True, "next": reverse("team:home")})
+    return render(request, "team/link.html", {"member": tm, "title": "ผูกบัญชี LINE", "liff": line_auth.enabled(), "liff_id": settings.LIFF_ID, "post_url": request.path})
+
+
+# ---------------------------------------------------------------- home
+
+
+@team_view()
+def home(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    today = timezone.localdate()
+    c = ctx(request, tm, "หลังร้าน")
+    if tm.can_income:
+        c["prep"] = _prep_qs(today, today)
+    if tm.can_income or tm.can_expense:
+        c["mine"] = _mine(tm, today, today)
+    if tm.is_partner or tm.is_accountant:
+        c["mb"] = books.month_books(today)
+    if tm.is_partner:
+        partners, _ = books.split(c["mb"])
+        c["my_share"] = next((s for s in partners if s.member.pk == tm.pk), None)
+    if tm.is_accountant:
+        c["to_review"] = _review_items("all")
+        last = books.month_of(today - timedelta(days=today.day))
+        c["last_month"] = last
+        c["last_closed"] = MonthClose.is_closed(last)
+        c["last_label"] = books.month_label(last)
+    return render(request, "team/home.html", c)
+
+
+# ---------------------------------------------------------------- income (orders)
+
+
+@team_view("can_income")
+def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpResponse:
+    o = get_object_or_404(Order, pk=pk) if pk else None
+    if o and not can_edit(tm, o):
+        messages.error(request, "แก้รายการนี้ไม่ได้แล้ว (เลยวันที่จด หรือปิดยอดเดือนแล้ว) บอกนักบัญชี")
+        return redirect("team:mine")
+    products = list(Product.objects.filter(is_active=True))
+    if request.method == "POST":
+        p = request.POST
+        if MonthClose.is_closed(timezone.localdate()) and not o:
+            messages.error(request, "เดือนนี้ปิดยอดแล้ว จดเพิ่มไม่ได้")
+            return redirect("team:home")
+        o = o or Order(created_by=request.user)
+        prod = Product.objects.filter(pk=p.get("product")).first() or (products[0] if products else None)
+        o.kind = "pre" if p.get("kind") == "pre" else "now"
+        o.product = prod
+        o.product_name = prod.full_name if prod else (o.product_name or "ขนม")
+        try:
+            o.qty = max(1, int(p.get("qty", "1")))
+        except ValueError:
+            o.qty = 1
+        price = _dec(p.get("unit_price"))
+        o.unit_price = int(price) if price is not None and price >= 0 else (prod.price if prod and prod.price is not None else 0)
+        o.channel = p.get("channel") if p.get("channel") in dict(Order.CHANNELS) else "line"
+        o.payment = p.get("payment") if p.get("payment") in dict(Order.PAYMENTS) else "transfer"
+        o.who = (p.get("who") or "").strip()[:120]
+        o.note = (p.get("note") or "").strip()[:160]
+        o.pickup_at = None
+        if o.kind == "pre":
+            try:
+                d = date.fromisoformat(p.get("pickup_date", ""))
+                t = time.fromisoformat(p.get("pickup_time") or "10:00")
+                o.pickup_at = timezone.make_aware(datetime.combine(d, t))
+            except ValueError:
+                pass
+            if o.pickup_at and ClosedDay.objects.filter(date=timezone.localtime(o.pickup_at).date()).exists():
+                messages.error(request, "วันนั้นร้านหยุด เลือกวันอื่นนะ")
+                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+        try:
+            o.full_clean(exclude=["product", "created_by", "reviewed_by"])
+        except forms.ValidationError as e:
+            messages.error(request, next(iter(e.messages), "ข้อมูลไม่ครบ"))
+            return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+        o.reviewed_at = o.reviewed_by = None  # changed = check again
+        o.query = ""
+        o.save()
+        messages.success(request, "บันทึกรายรับแล้ว · รอนักบัญชีตรวจ")
+        return redirect("team:mine")
+    return render(request, "team/income.html", ctx(request, tm, "แก้รายรับ" if o else "+ รายรับ", "team:mine" if o else "team:home", o=o, products=products, pickup={}))
+
+
+def _prep_qs(a: date, b: date | None):  # noqa: ANN202
+    qs = Order.objects.filter(kind="pre", pickup_at__gte=books._aware(a))
+    if b:
+        qs = qs.filter(pickup_at__lte=books._aware(b, end=True))
+    return qs.order_by("pickup_at")
+
+
+@team_view("can_income")
+def prep(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    today = timezone.localdate()
+    which = request.GET.get("d", "today")
+    a, b = {"today": (today, today), "tomorrow": (today + timedelta(days=1), today + timedelta(days=1))}.get(which, (today, None))
+    rows = list(_prep_qs(a, b))
+    days: dict[date, list[Order]] = {}
+    for o in rows:
+        days.setdefault(timezone.localtime(o.pickup_at).date(), []).append(o)
+    counts = {k: _prep_qs(*v).count() for k, v in {"today": (today, today), "tomorrow": (today + timedelta(days=1),) * 2, "all": (today, None)}.items()}
+    return render(request, "team/prep.html", ctx(request, tm, "ต้องเตรียม", "team:home", which=which, days=[(th_day(d), os, sum(o.qty for o in os)) for d, os in days.items()], counts=counts))
+
+
+@team_view("can_income")
+@require_POST
+def delivered(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse:
+    o = get_object_or_404(Order, pk=pk)
+    o.delivered_at = None if o.delivered_at else timezone.now()
+    o.save(update_fields=["delivered_at"])
+    return redirect(request.POST.get("next") or "team:prep")
+
+
+# ---------------------------------------------------------------- expenses
+
+
+class ExpenseForm(forms.ModelForm):
+    class Meta:
+        model = Expense
+        fields = ["amount", "note", "category", "paid_from", "date", "receipt", "bought_at"]
+
+    def clean_amount(self) -> Decimal:
+        v = self.cleaned_data["amount"]
+        if v is None or v <= 0:
+            raise forms.ValidationError("ใส่จำนวนเงินก่อน")
+        return v
+
+    def clean_receipt(self):  # noqa: ANN201
+        f = self.cleaned_data.get("receipt")
+        if f and getattr(f, "size", 0) > 10 * 1024 * 1024:
+            raise forms.ValidationError("รูปใหญ่เกิน 10MB")
+        return f
+
+    def clean_date(self) -> date:
+        d = self.cleaned_data["date"]
+        if MonthClose.is_closed(d):
+            raise forms.ValidationError("เดือนนั้นปิดยอดแล้ว ลงรายการไม่ได้")
+        if d > timezone.localdate():
+            raise forms.ValidationError("วันที่ยังมาไม่ถึง")
+        return d
+
+
+@team_view("can_expense")
+def expense(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpResponse:
+    e = get_object_or_404(Expense, pk=pk) if pk else None
+    if e and not can_edit(tm, e):
+        messages.error(request, "แก้รายการนี้ไม่ได้แล้ว (เลยวันที่จด หรือปิดยอดเดือนแล้ว) บอกนักบัญชี")
+        return redirect("team:mine")
+    if request.method == "POST":
+        form = ExpenseForm(request.POST, request.FILES, instance=e)
+        if form.is_valid():
+            x = form.save(commit=False)
+            if not e:
+                x.created_by = request.user
+            if request.POST.get("no_receipt"):
+                x.receipt = ""
+            x.reviewed_at = x.reviewed_by = None
+            x.query = ""
+            x.save()
+            messages.success(request, "บันทึกรายจ่ายแล้ว · รอนักบัญชีตรวจ")
+            return redirect("team:mine")
+        messages.error(request, next(iter(sum(form.errors.values(), [])), "ข้อมูลไม่ครบ"))
+    else:
+        form = ExpenseForm(instance=e, initial={"date": timezone.localdate(), "paid_from": "bank"})
+    return render(request, "team/expense.html", ctx(request, tm, "แก้รายจ่าย" if e else "+ รายจ่าย", "team:mine" if e else "team:home", form=form, e=e, cats=Expense.CATEGORIES, froms=Expense.PAID_FROM))
+
+
+@team_view()
+def receipt(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
+    e = get_object_or_404(Expense, pk=pk)
+    if not e.receipt or not (tm.is_accountant or e.created_by_id == tm.user_id):
+        raise Http404
+    r = FileResponse(e.receipt.open("rb"))
+    r["Cache-Control"] = "private, max-age=3600"
+    return r
+
+
+@team_view()
+@require_POST
+def delete(request: HttpRequest, tm: TeamMember, kind: str, pk: int) -> HttpResponse:
+    obj = get_object_or_404(Order if kind == "in" else Expense, pk=pk)
+    if not can_edit(tm, obj):
+        messages.error(request, "ลบรายการนี้ไม่ได้")
+    else:
+        obj.delete()
+        messages.success(request, "ลบแล้ว")
+    return redirect(request.POST.get("next") or "team:mine")
+
+
+# ---------------------------------------------------------------- mine
+
+
+def _mine(tm: TeamMember, a: date, b: date) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if tm.can_income or tm.is_accountant:
+        for o in books.orders_between(a, b).filter(created_by=tm.user):
+            rows.append(_row_in(o, tm))
+    if tm.can_expense or tm.is_accountant:
+        for e in books.expenses_between(a, b).filter(created_by=tm.user):
+            rows.append(_row_out(e, tm))
+    return sorted(rows, key=lambda r: r["at"], reverse=True)
+
+
+def _row_in(o: Order, tm: TeamMember | None = None) -> dict[str, Any]:
+    sub = [o.get_channel_display(), o.get_payment_display()]
+    if o.kind == "pre":
+        sub.insert(0, f"รับ {timezone.localtime(o.pickup_at):%d/%m %H:%M}" if o.pickup_at else "สั่งล่วงหน้า")
+    title = f"{o.product_name} {o.qty} กล่อง" + (f" · {o.who}" if o.who else "")
+    return {"kind": "in", "o": o, "pk": o.pk, "title": title, "sub": " · ".join(sub), "amount": o.total, "at": o.created_at,
+            "who": _name(o.created_by), "edit": tm and can_edit(tm, o), "issue": o.query or ("เงินสด" if o.payment == "cash" else ""), "issue_kind": "r" if o.query else "w"}
+
+
+def _row_out(e: Expense, tm: TeamMember | None = None) -> dict[str, Any]:
+    no_rc = not e.receipt
+    sub = [e.get_category_display(), dict(Expense.PAID_FROM)[e.paid_from].split(" (")[0]]
+    if no_rc:
+        sub.append(f"ไม่มีใบเสร็จ{': ' + e.bought_at if e.bought_at else ''}")
+    at = timezone.make_aware(datetime.combine(e.date, timezone.localtime(e.created_at).time())) if e.created_at else timezone.now()
+    return {"kind": "out", "o": e, "pk": e.pk, "title": e.note or e.get_category_display(), "sub": " · ".join(sub), "amount": e.amount, "at": at,
+            "who": _name(e.created_by), "edit": tm and can_edit(tm, e), "receipt": bool(e.receipt),
+            "issue": e.query or ("ไม่มีใบเสร็จ" if no_rc else ""), "issue_kind": "r"}
+
+
+def _name(u: Any) -> str:
+    if not u:
+        return "-"
+    tm = getattr(u, "team", None)  # reverse one-to-one; missing = AttributeError subclass
+    return tm.name if tm else u.get_username()
+
+
+@team_view()
+def mine(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    today = timezone.localdate()
+    return render(request, "team/mine.html", ctx(request, tm, "ที่ฉันจด", "team:home", today_rows=_mine(tm, today, today), earlier=_mine(tm, today - timedelta(days=30), today - timedelta(days=1))))
+
+
+# ---------------------------------------------------------------- partner
+
+
+@team_view("is_partner")
+def shop(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    mb = books.month_books(books.parse_month(request.GET.get("m"), timezone.localdate()))
+    partners, _ = books.split(mb)
+    mine_ = next((s for s in partners if s.member.pk == tm.pk), None)
+    history = Payout.objects.filter(member=tm).exclude(month=mb.month)[:12] if tm.pk else []
+    return render(request, "team/shop.html", ctx(request, tm, "ร้านเดือนนี้", "team:home", mb=mb, mine=mine_, history=[(books.month_label(p.month), p) for p in history]))
+
+
+# ---------------------------------------------------------------- accountant
+
+
+def _review_items(tab: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if tab in ("all", "in", "issue"):
+        rows += [_row_in(o) for o in Order.objects.filter(reviewed_at__isnull=True).select_related("created_by")]
+    if tab in ("all", "out", "issue"):
+        rows += [_row_out(e) for e in Expense.objects.filter(reviewed_at__isnull=True).select_related("created_by")]
+    if tab == "issue":
+        rows = [r for r in rows if r["issue_kind"] == "r" and r["issue"]]
+    return sorted(rows, key=lambda r: r["at"])
+
+
+@team_view("is_accountant")
+def review(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    if request.method == "POST":
+        obj = get_object_or_404(Order if request.POST.get("kind") == "in" else Expense, pk=request.POST.get("pk"))
+        if request.POST.get("act") == "ask":
+            obj.query = (request.POST.get("q") or "ขอรูปใบเสร็จด้วยนะ").strip()[:160]
+            obj.save(update_fields=["query"])
+            messages.success(request, "ฝากถามไว้แล้ว คนจดจะเห็นในหน้า \"ที่ฉันจด\"")
+        else:
+            obj.reviewed_at, obj.reviewed_by, obj.query = timezone.now(), request.user, ""
+            obj.save(update_fields=["reviewed_at", "reviewed_by", "query"])
+        return redirect(f"{reverse('team:review')}?t={request.POST.get('t', 'all')}")
+    tab = request.GET.get("t", "all")
+    counts = {t: len(_review_items(t)) for t in ("all", "in", "out", "issue")}
+    return render(request, "team/review.html", ctx(request, tm, "รอตรวจ", "team:home", rows=_review_items(tab), tab=tab, counts=counts))
+
+
+def _month_nav(m: date) -> dict[str, Any]:
+    prev = books.month_of(m - timedelta(days=1))
+    nxt = books.month_of(books.month_end(m) + timedelta(days=1))
+    return {"prev": f"{prev:%Y-%m}", "next": f"{nxt:%Y-%m}" if nxt <= timezone.localdate() else None, "m_param": f"{m:%Y-%m}"}
+
+
+def _ledger_rows(mb: books.Month, typ: str, who: str) -> list[dict[str, Any]]:
+    end = books.month_end(mb.month)
+    rows: list[dict[str, Any]] = []
+    if typ in ("all", "in"):
+        qs = books.orders_between(mb.month, end).select_related("created_by")
+        rows += [_row_in(o) for o in (qs.filter(created_by_id=who) if who.isdigit() else qs)]
+    if typ in ("all", "out"):
+        qs2 = books.expenses_between(mb.month, end).select_related("created_by")
+        rows += [_row_out(e) for e in (qs2.filter(created_by_id=who) if who.isdigit() else qs2)]
+    return sorted(rows, key=lambda r: r["at"], reverse=True)
+
+
+@team_view("is_accountant")
+def ledger(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    mb = books.month_books(books.parse_month(request.GET.get("m"), timezone.localdate()))
+    typ, who = request.GET.get("t", "all"), request.GET.get("u", "")
+    rows = _ledger_rows(mb, typ, who)
+    if request.GET.get("csv"):
+        resp = HttpResponse(content_type="text/csv; charset=utf-8")
+        resp["Content-Disposition"] = f'attachment; filename="june-{mb.month:%Y-%m}.csv"'
+        resp.write("﻿")  # Excel opens Thai text correctly with a BOM
+        w = csv.writer(resp)
+        w.writerow(["วันที่", "ประเภท", "รายการ", "รายละเอียด", "เงินเข้า", "เงินออก", "คนจด", "ตรวจแล้ว"])
+        for r in sorted(rows, key=lambda r: r["at"]):
+            w.writerow([f"{timezone.localtime(r['at']):%Y-%m-%d}", "รายรับ" if r["kind"] == "in" else "รายจ่าย", r["title"], r["sub"],
+                        r["amount"] if r["kind"] == "in" else "", r["amount"] if r["kind"] == "out" else "", r["who"], "ใช่" if r["o"].reviewed_at else ""])
+        return resp
+    cats = dict(Expense.CATEGORIES)
+    top = max((v for _, v in mb.by_category), default=Decimal(1)) or Decimal(1)
+    people = TeamMember.objects.all()
+    return render(request, "team/ledger.html", ctx(request, tm, "รายการทั้งหมด", "team:home", mb=mb, rows=rows, typ=typ, who=who, people=people,
+                                                   cats=[(cats[k], v, int(v * 100 / top)) for k, v in mb.by_category]) | _month_nav(mb.month))
+
+
+@team_view("is_accountant")
+def close(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    today = timezone.localdate()
+    m = books.parse_month(request.GET.get("m") or request.POST.get("m"), today)
+    mc, _ = MonthClose.objects.get_or_create(month=m, defaults={"keep_pct": ShopInfo.load().keep_pct})
+    end = books.month_end(m)
+    unreviewed = books.orders_between(m, end).filter(reviewed_at__isnull=True).count() + books.expenses_between(m, end).filter(reviewed_at__isnull=True).count()
+    if request.method == "POST":
+        act = request.POST.get("act")
+        if act == "cash":
+            mc.cash_counted = _dec(request.POST.get("v"))
+            mc.save(update_fields=["cash_counted"])
+        elif act == "bank":
+            mc.bank_balance = _dec(request.POST.get("v"))
+            mc.save(update_fields=["bank_balance"])
+        elif act == "close":
+            if unreviewed or mc.cash_counted is None or mc.bank_balance is None:
+                messages.error(request, "ทำขั้น 1–3 ให้ครบก่อน")
+            elif end >= today:
+                messages.error(request, "ปิดยอดได้หลังสิ้นเดือน")
+            else:
+                mc.closed_at, mc.closed_by, mc.keep_pct = timezone.now(), request.user, ShopInfo.load().keep_pct
+                mc.save()
+                messages.success(request, f"ปิดยอด {books.month_label(m)} แล้ว")
+                return redirect(f"{reverse('team:split')}?m={m:%Y-%m}")
+        elif act == "reopen":
+            if Payout.objects.filter(month=m).exists():
+                messages.error(request, "โอนเงินเดือนนี้ไปแล้ว เปิดยอดใหม่ไม่ได้")
+            else:
+                mc.closed_at = None
+                mc.save(update_fields=["closed_at"])
+                messages.success(request, "เปิดยอดอีกครั้งแล้ว แก้รายการได้")
+        return redirect(f"{reverse('team:close')}?m={m:%Y-%m}")
+    mb = books.month_books(m)
+    return render(request, "team/close.html", ctx(request, tm, "ปิดยอดเดือน", "team:home", mb=mb, mc=mc, unreviewed=unreviewed, month_over=end < today,
+                                                  cash_expected=mb.cash_in - mb.cash_out) | _month_nav(m))
+
+
+@team_view("is_accountant")
+def split_view(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    m = books.parse_month(request.GET.get("m") or request.POST.get("m"), timezone.localdate())
+    mb = books.month_books(m)
+    partners, others = books.split(mb)
+    if request.method == "POST":
+        if not mb.closed:
+            messages.error(request, "ปิดยอดเดือนนี้ก่อน แล้วค่อยโอน")
+        else:
+            s = next((x for x in partners + others if str(x.member.pk) == request.POST.get("member")), None)
+            if s and s.payout:
+                s.payout.delete()
+            elif s:
+                Payout.objects.create(month=m, member=s.member, share=s.share, reimburse=s.reimburse, paid_by=request.user)
+        return redirect(f"{reverse('team:split')}?m={m:%Y-%m}")
+    total_pct = sum((s.pct for s in partners), Decimal(0))
+    return render(request, "team/split.html", ctx(request, tm, "แบ่งเงินหุ้นส่วน", "team:home", mb=mb, partners=partners, others=others, total_pct=total_pct) | _month_nav(m))
+
+
+@team_view("is_accountant")
+def tax(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    return render(request, "team/tax.html", ctx(request, tm, "ภาษี", "team:home", items=books.tax_estimates(timezone.localdate()), allowance=books.ALLOWANCE_PER_PARTNER))
+
+
+# ---------------------------------------------------------------- team members
+
+
+@team_view("is_accountant")
+def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    shop_info = ShopInfo.load()
+    invite_url = None
+    if request.method == "POST":
+        act = request.POST.get("act")
+        if act == "add":
+            name = (request.POST.get("name") or "").strip()[:40]
+            if not name:
+                messages.error(request, "ใส่ชื่อก่อน")
+                return redirect("team:members")
+            with transaction.atomic():
+                User = get_user_model()
+                u = User(username=f"team-{secrets.token_hex(5)}", is_active=True)
+                u.set_unusable_password()  # logs in with LINE only
+                u.save()
+                n = TeamMember.objects.count()
+                m = TeamMember.objects.create(user=u, name=name, color=TeamMember.COLORS[n % len(TeamMember.COLORS)],
+                                              **{f: bool(request.POST.get(f)) for f, _ in TeamMember.PERMS})
+            token = new_invite(m)
+            request.session["invite"] = [m.pk, token]
+            messages.success(request, f"เพิ่ม {name} แล้ว ส่งลิงก์ให้ทาง LINE")
+            return redirect("team:members")
+        m = get_object_or_404(TeamMember, pk=request.POST.get("pk")) if request.POST.get("pk") else None
+        if act == "perm" and m and request.POST.get("f") in dict(TeamMember.PERMS):
+            f = request.POST["f"]
+            if f == "is_accountant" and m.is_accountant and not TeamMember.objects.filter(is_accountant=True).exclude(pk=m.pk).exists():
+                messages.error(request, "ต้องมีนักบัญชีอย่างน้อย 1 คน")
+            else:
+                setattr(m, f, not getattr(m, f))
+                m.save(update_fields=[f])
+        elif act == "pct" and m:
+            v = _dec(request.POST.get("v"))
+            if v is None or not 0 <= v <= 100:
+                messages.error(request, "% หุ้นต้องอยู่ระหว่าง 0–100")
+            else:
+                m.share_pct = v
+                m.save(update_fields=["share_pct"])
+        elif act == "invite" and m:
+            request.session["invite"] = [m.pk, new_invite(m)]
+        elif act == "remove" and m:
+            if m.is_accountant and not TeamMember.objects.filter(is_accountant=True).exclude(pk=m.pk).exists():
+                messages.error(request, "ต้องมีนักบัญชีอย่างน้อย 1 คน")
+            else:
+                for f, _ in TeamMember.PERMS:
+                    setattr(m, f, False)
+                m.line_user_id, m.invite_hash, m.invite_expires = None, "", None
+                m.save()
+                m.user.is_active = False
+                m.user.save(update_fields=["is_active"])
+                messages.success(request, f"เอา {m.name} ออกจากทีมแล้ว")
+        elif act == "keep":
+            v = _dec(request.POST.get("v"))
+            if v is not None and 0 <= v <= 100:
+                shop_info.keep_pct = int(v)
+                shop_info.save(update_fields=["keep_pct"])
+        return redirect("team:members")
+    inv = request.session.pop("invite", None)
+    if inv:
+        invite_url = request.build_absolute_uri(reverse("team:link", args=[inv[1]]))
+        if line_auth.enabled():  # open straight inside LINE
+            invite_url = f"https://liff.line.me/{settings.LIFF_ID}/link/{inv[1]}/"
+    people = list(TeamMember.objects.select_related("user"))
+    for p in people:
+        p.flags = [(f, label, getattr(p, f)) for f, label in TeamMember.PERMS]  # type: ignore[attr-defined]
+    partners = [p for p in people if p.is_partner]
+    return render(request, "team/members.html", ctx(request, tm, "ทีมงาน", "team:home", people=people, perms=TeamMember.PERMS, invite_url=invite_url,
+                                                    invite_for=inv[0] if inv else None, total_pct=sum((p.share_pct for p in partners), Decimal(0)),
+                                                    n_partners=len(partners), keep_pct=shop_info.keep_pct, has_acct=any(p.is_accountant for p in people)))
