@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>June — หลังร้านแยกตามคนใช้ (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* One back office, three roles. Each phone = what that role sees after login. Every number/name is SAMPLE. */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--peach:#F3A18F;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#b7791f}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:#2a2a2a;color:var(--ink);padding:24px 16px 60px}
+.top{max-width:1240px;margin:0 auto 18px;color:#f2ece0}
+.top h1{font:600 1.2rem Mitr,sans-serif}
+.top p{opacity:.75;font-size:.88rem}
+.grid{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:26px;align-items:start}
+.tag{color:#f2ece0;font:600 .95rem Mitr,sans-serif;margin-bottom:8px}
+.tag small{display:block;font:400 .8rem Anuphan,sans-serif;opacity:.7}
+.phone{width:375px;max-width:100%;background:var(--paper);border-radius:30px;overflow:hidden;position:relative;min-height:760px;padding-bottom:84px}
+header{background:var(--green);color:var(--cream);padding:16px 16px 14px}
+header .hi{font-size:.8rem;opacity:.75}
+header h2{font:600 1.15rem Mitr,sans-serif}
+.role{display:inline-block;font-size:.7rem;border-radius:99px;padding:0 8px;background:rgba(255,246,230,.18);margin-left:6px;vertical-align:2px}
+.body{padding:12px 14px}
+.sec{font:600 .92rem Mitr,sans-serif;margin:14px 2px 6px;display:flex;justify-content:space-between;align-items:baseline}
+.sec small{font:400 .76rem Anuphan,sans-serif;color:var(--muted)}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bigbtn{border:0;border-radius:18px;padding:18px 10px;font:600 1.05rem Mitr,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.bigbtn svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bigbtn.o{background:var(--green)}.bigbtn.x{background:var(--bad)}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.row .t{font-size:.93rem}
+.row .s{font-size:.75rem;color:var(--muted)}
+.row .m{font:500 1rem Mitr,sans-serif;text-align:right;grid-row:span 2}
+.row .m small{display:block;font:400 .68rem Anuphan,sans-serif;color:var(--muted)}
+.pick{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.pick .tm{font:600 1rem Mitr,sans-serif;text-align:center;background:#eef4e2;border-radius:10px;padding:4px 0}
+.pick .t{font-size:.92rem}.pick .s{font-size:.75rem;color:var(--muted)}
+.chk{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:500 .78rem Mitr,sans-serif;cursor:pointer;color:var(--ink)}
+.chk.on{background:#e3f1e8;border-color:#c5e1cf;color:var(--good)}
+.chip{display:inline-block;font-size:.66rem;border-radius:99px;padding:0 7px;background:#efe7d8;margin-left:4px;vertical-align:1px}
+.chip.w{background:#fdf0d5;color:var(--warn)}.chip.g{background:#e3f1e8;color:var(--good)}.chip.r{background:#fbe6e0;color:var(--bad)}
+.edit{font-size:.72rem;color:var(--muted);text-decoration:underline}
+.lock{font-size:.72rem;color:var(--muted)}
+.note{font-size:.78rem;color:var(--muted);line-height:1.5;margin:8px 2px}
+.hidden-box{border:1.5px dashed #d8ccb6;border-radius:14px;padding:10px 12px;font-size:.8rem;color:var(--muted);margin-top:12px;line-height:1.5}
+.hidden-box b{color:var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.tile small{display:block;color:var(--muted);font-size:.76rem}
+.tile strong{font:600 1.25rem Mitr,sans-serif}
+.tile.dark{grid-column:span 2;background:var(--green);color:var(--cream);border:0}
+.tile.dark small{color:var(--cream);opacity:.75}
+.tile.dark strong{font-size:1.7rem}
+.in{color:var(--good)}.out{color:var(--bad)}
+.alert{display:flex;gap:10px;align-items:center;background:#fdf0d5;border:1px solid #f0d9a8;border-radius:14px;padding:10px 12px;font-size:.86rem;margin-top:10px}
+.alert b{font-family:Mitr,sans-serif;font-weight:500}
+.btn{border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:500 .84rem Mitr,sans-serif;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.full{width:100%;padding:12px;font-size:.95rem;margin-top:10px}
+.rv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.rv .t{font-size:.9rem}.rv .s{font-size:.74rem;color:var(--muted)}
+.rv .acts{grid-row:span 2;display:flex;gap:6px;align-items:center}
+.rv .m{font:500 .95rem Mitr,sans-serif}
+.ok{width:34px;height:34px;border-radius:50%;border:1px solid #c5e1cf;background:#e3f1e8;color:var(--good);cursor:pointer;display:grid;place-items:center}
+.ok svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.rv.done{opacity:.45}
+.steps{display:flex;gap:4px;margin:6px 0 2px}
+.steps span{flex:1;height:6px;border-radius:3px;background:#efe7d8}
+.steps span.on{background:var(--good)}
+.tabbar{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:8px 6px 14px}
+.tabbar a{flex:1;text-align:center;font-size:.7rem;color:var(--muted);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar a.on{color:var(--ink);font-weight:600}
+.tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mine{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.mine .l{display:flex;justify-content:space-between;font-size:.9rem;padding:4px 0}
+.mine .l.t{border-top:1px dashed var(--line);margin-top:6px;padding-top:8px;font:600 1.05rem Mitr,sans-serif}
+.hist .row{grid-template-columns:1fr auto}
+/* role settings */
+.set{max-width:1240px;margin:34px auto 0}
+.set .phone{min-height:auto;padding-bottom:16px}
+.user{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 1rem Mitr,sans-serif;color:#fff;background:var(--green)}
+.user b{font-size:.95rem}
+.toggles{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.toggles button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font:inherit;font-size:.8rem;cursor:pointer;color:var(--ink)}
+.toggles button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.legend{color:#f2ece0;font-size:.86rem;line-height:1.7}
+.legend li{margin-left:18px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="rcpt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></symbol>
+  <symbol id="pie" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+</svg>
+
+<div class="top">
+  <h1>mock · หลังร้านแยกตามคนใช้</h1>
+  <p>ล็อกอินที่เดียวกัน แต่ละคนเห็นหน้าไม่เหมือนกันตามบทบาท · ชื่อและตัวเลขทั้งหมดเป็นตัวอย่าง · หน้าบัญชีเต็มดูที่ <a href="accounts.html" style="color:#c9de98">accounts.html</a></p>
+</div>
+
+<div class="grid">
+  <!-- STAFF -->
+  <div>
+    <p class="tag">1. พนักงาน<small>จดของวันนี้ + ดูว่าต้องเตรียมอะไร ไม่เห็นกำไรหรือเงินในบัญชี</small></p>
+    <div class="phone">
+      <header><p class="hi">สวัสดี น้องมิ้น</p><h2>วันนี้ อังคาร 2 ธ.ค. <span class="role">พนักงาน</span></h2></header>
+      <div class="body">
+        <div class="big2">
+          <button class="bigbtn o"><svg><use href="#bag"/></svg>+ ออเดอร์</button>
+          <button class="bigbtn x"><svg><use href="#rcpt"/></svg>+ รายจ่าย</button>
+        </div>
+
+        <p class="sec">ต้องเตรียมวันนี้ <small>รวม 14 กล่อง</small></p>
+        <div class="pick"><span class="tm">11:00</span><div><div class="t">คุณแนน · ชิฟฟ่อน 4 กล่อง</div><div class="s">มารับหน้าร้าน · โอนแล้ว</div></div><button class="chk on">ส่งแล้ว</button></div>
+        <div class="pick"><span class="tm">14:00</span><div><div class="t">บริษัท ก. · ชุดเบรก 10 กล่อง</div><div class="s">Grab · เก็บเงินปลายทาง</div></div><button class="chk">ยังไม่ส่ง</button></div>
+
+        <p class="sec">ที่ฉันจดวันนี้ <small>แก้ได้ถึงเที่ยงคืน</small></p>
+        <div class="row"><div class="t">ขายชิฟฟ่อน 2 กล่อง</div><div class="m in">+240</div><div class="s">หน้าร้าน · เงินสด <a class="edit" href="#">แก้</a></div></div>
+        <div class="row"><div class="t">มะพร้าว 10 ลูก <span class="chip">วัตถุดิบ</span></div><div class="m out">−300<small>มีรูปใบเสร็จ</small></div><div class="s">ตลาด · เงินสดร้าน <a class="edit" href="#">แก้</a></div></div>
+        <div class="row"><div class="t">กล่อง 100 ใบ <span class="chip">บรรจุภัณฑ์</span></div><div class="m out">−500<small class="out">ยังไม่มีรูปใบเสร็จ</small></div><div class="s">จ่ายเงินตัวเองก่อน · รอคืน <a class="edit" href="#">แก้</a></div></div>
+
+        <div class="hidden-box"><b>พนักงานไม่เห็น:</b> กำไร · เงินในบัญชีร้าน · ยอดทั้งเดือน · แบ่งเงินหุ้นส่วน · ภาษี · รายการของเมื่อวาน (แก้ไม่ได้ ต้องบอกนักบัญชี)</div>
+      </div>
+      <nav class="tabbar"><a class="on" href="#"><svg><use href="#home"/></svg>วันนี้</a><a href="#"><svg><use href="#list"/></svg>ออเดอร์ล่วงหน้า</a></nav>
+    </div>
+  </div>
+
+  <!-- ACCOUNTANT -->
+  <div>
+    <p class="tag">2. นักบัญชี<small>ตรวจรายการที่พนักงานจด · ปิดยอดเดือน · แบ่งเงิน · ภาษี</small></p>
+    <div class="phone">
+      <header><p class="hi">สวัสดี หุ้นส่วน A</p><h2>บัญชี ธ.ค. 2569 <span class="role">นักบัญชี</span></h2></header>
+      <div class="body">
+        <div class="tiles">
+          <div class="tile"><small>เงินเข้า</small><strong class="in">60,000</strong></div>
+          <div class="tile"><small>เงินออก</small><strong class="out">38,000</strong></div>
+          <div class="tile dark"><small>กำไรเดือนนี้ (ยังไม่ปิดยอด)</small><strong>22,000 บาท</strong></div>
+        </div>
+
+        <p class="sec">รอตรวจ <small id="rvLeft">3 รายการ</small></p>
+        <div class="rv"><div class="t">กล่อง 100 ใบ <span class="chip r">ไม่มีใบเสร็จ</span></div><div class="acts"><span class="m out">−500</span><button class="ok" aria-label="ตรวจแล้ว"><svg><use href="#tick"/></svg></button></div><div class="s">น้องมิ้น จด · จ่ายเงินตัวเองก่อน ร้านต้องคืน</div></div>
+        <div class="rv"><div class="t">มะพร้าว 10 ลูก</div><div class="acts"><span class="m out">−300</span><button class="ok" aria-label="ตรวจแล้ว"><svg><use href="#tick"/></svg></button></div><div class="s">น้องมิ้น จด · มีรูปใบเสร็จ</div></div>
+        <div class="rv"><div class="t">ขายชิฟฟ่อน 2 กล่อง (เงินสด)</div><div class="acts"><span class="m in">+240</span><button class="ok" aria-label="ตรวจแล้ว"><svg><use href="#tick"/></svg></button></div><div class="s">น้องมิ้น จด · เงินสดยังไม่ฝากเข้าบัญชี</div></div>
+
+        <p class="sec">ปิดยอดเดือน <small>ทำทุกสิ้นเดือน</small></p>
+        <div class="steps"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+        <div class="note">
+          1. ตรวจทุกรายการ <span class="chip g">เหลือ 3</span><br>
+          2. ยอดในระบบตรงกับแอปธนาคาร <span class="chip g">ตรง 41,250</span><br>
+          3. กด "ปิดยอด" → แก้รายการเดือนนี้ไม่ได้อีก<br>
+          4. แบ่งเงินหุ้นส่วน + กดโอนแล้ว
+        </div>
+        <button class="btn full" disabled style="opacity:.45">ปิดยอด ธ.ค. (ตรวจให้ครบก่อน)</button>
+
+        <div class="alert"><span><b>ภาษีครึ่งปี (ภ.ง.ด.94)</b><br>ยื่นภายใน 30 ก.ย. · ยังเหลือ 10 เดือน</span></div>
+      </div>
+      <nav class="tabbar"><a class="on" href="#"><svg><use href="#home"/></svg>ภาพรวม</a><a href="accounts.html"><svg><use href="#list"/></svg>รายการ</a><a href="accounts.html"><svg><use href="#coin"/></svg>แบ่งเงิน</a><a href="#"><svg><use href="#pie"/></svg>ภาษี</a></nav>
+    </div>
+  </div>
+
+  <!-- PARTNER -->
+  <div>
+    <p class="tag">3. หุ้นส่วน<small>ดูอย่างเดียว · เห็นภาพรวมร้าน และเงินของตัวเอง</small></p>
+    <div class="phone">
+      <header><p class="hi">สวัสดี หุ้นส่วน B</p><h2>ร้าน June เดือนนี้ <span class="role">หุ้นส่วน 30%</span></h2></header>
+      <div class="body">
+        <div class="tiles">
+          <div class="tile"><small>ขายได้</small><strong class="in">60,000</strong></div>
+          <div class="tile"><small>จ่ายไป</small><strong class="out">38,000</strong></div>
+          <div class="tile dark"><small>กำไรร้าน ธ.ค. (นักบัญชียังไม่ปิดยอด)</small><strong>22,000 บาท</strong></div>
+          <div class="tile"><small>เงินในบัญชีร้าน</small><strong>41,250</strong></div>
+          <div class="tile"><small>จำนวนที่ขาย</small><strong>500 <span style="font-size:.85rem">กล่อง</span></strong></div>
+        </div>
+
+        <p class="sec">เงินของฉัน เดือน ธ.ค.</p>
+        <div class="mine">
+          <div class="l"><span>ส่วนแบ่งกำไร 30%</span><span>5,280</span></div>
+          <div class="l"><span>คืนเงินที่ออกให้ก่อน (กล่อง)</span><span>500</span></div>
+          <div class="l t"><span>รวม</span><span>5,780 บาท</span></div>
+          <p class="note" style="margin:6px 0 0">ตัวเลขยังเปลี่ยนได้จนกว่านักบัญชีจะปิดยอด · <span class="chip w">ยังไม่โอน</span></p>
+        </div>
+
+        <p class="sec">ที่ผ่านมา</p>
+        <div class="hist">
+          <div class="row"><div class="t">พ.ย. 2569</div><div class="m">4,950</div><div class="s"><span class="chip g">โอนแล้ว 1 ธ.ค.</span></div></div>
+          <div class="row"><div class="t">ต.ค. 2569</div><div class="m">3,120</div><div class="s"><span class="chip g">โอนแล้ว 1 พ.ย.</span></div></div>
+        </div>
+        <div class="hidden-box"><b>หุ้นส่วนไม่เห็น:</b> เงินที่หุ้นส่วนคนอื่นได้ · ปุ่มแก้หรือลบ (ดูได้อย่างเดียว) · ดูรายการทั้งหมดได้ถ้านักบัญชีเปิดให้</div>
+      </div>
+      <nav class="tabbar"><a class="on" href="#"><svg><use href="#home"/></svg>ภาพรวม</a><a href="#"><svg><use href="#coin"/></svg>เงินของฉัน</a></nav>
+    </div>
+  </div>
+</div>
+
+<div class="set">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">
+    <div>
+      <p class="tag">หลังร้าน → คนใช้งาน (นักบัญชีหรือเจ้าของตั้ง)<small>1 คนเลือกได้หลายบทบาท</small></p>
+      <div class="phone">
+        <div class="body">
+          <div class="user"><span class="av">A</span><div><b>หุ้นส่วน A</b><div class="toggles"><button class="on">นักบัญชี</button><button class="on">หุ้นส่วน A 50%</button><button>พนักงาน</button><button class="on">แก้เมนู/โปร</button></div></div></div>
+          <div class="user"><span class="av" style="background:#E59A86">B</span><div><b>หุ้นส่วน B</b><div class="toggles"><button>นักบัญชี</button><button class="on">หุ้นส่วน B 30%</button><button>พนักงาน</button><button>แก้เมนู/โปร</button></div></div></div>
+          <div class="user"><span class="av" style="background:#C9A34E">C</span><div><b>หุ้นส่วน C</b><div class="toggles"><button>นักบัญชี</button><button class="on">หุ้นส่วน C 20%</button><button class="on">พนักงาน</button><button>แก้เมนู/โปร</button></div></div></div>
+          <div class="user"><span class="av" style="background:#8aa39d">ม</span><div><b>น้องมิ้น</b><div class="toggles"><button>นักบัญชี</button><button>หุ้นส่วน</button><button class="on">พนักงาน</button><button>แก้เมนู/โปร</button></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <p class="tag">สรุป</p>
+      <ul>
+        <li><b>พนักงาน</b> จดออเดอร์และรายจ่าย ดูของที่ต้องเตรียมวันนี้ แก้ได้แค่ของที่ตัวเองจดวันนี้</li>
+        <li><b>นักบัญชี</b> เห็นทุกอย่าง ตรวจรายการ ปิดยอดเดือน แบ่งเงิน ภาษี</li>
+        <li><b>หุ้นส่วน</b> ดูกำไรร้านและเงินของตัวเอง แก้อะไรไม่ได้</li>
+        <li>หุ้นส่วน C ที่อบขนมในร้าน เป็นทั้ง "หุ้นส่วน" และ "พนักงาน" ได้ จะเห็นทั้ง 2 หน้า</li>
+        <li>ปิดยอดแล้วแก้รายการเดือนนั้นไม่ได้ ตัวเลขที่แบ่งเงินไปแล้วจะไม่เปลี่ยนทีหลัง</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.chk').forEach(b => b.onclick = () => { b.classList.toggle('on'); b.textContent = b.classList.contains('on') ? 'ส่งแล้ว' : 'ยังไม่ส่ง' })
+document.querySelectorAll('.toggles button').forEach(b => b.onclick = () => b.classList.toggle('on'))
+const left = () => document.querySelectorAll('.rv:not(.done)').length
+document.querySelectorAll('.ok').forEach(b => b.onclick = () => {
+  b.closest('.rv').classList.add('done')
+  const n = left()
+  document.getElementById('rvLeft').textContent = n ? `${n} รายการ` : 'ครบแล้ว'
+  const btn = document.querySelector('.btn.full')
+  if (!n) { btn.disabled = false; btn.style.opacity = 1; btn.textContent = 'ปิดยอด ธ.ค.' }
+})
+</script>
+</body>
+</html>
