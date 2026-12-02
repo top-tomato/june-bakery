@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · เงินร้านตอนนี้ (บวกหรือลบ)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Home page of /team/ with a new "เงินร้านตอนนี้" box at the top.
+   Numbers = the 5 slips from 2 Dec (no sales yet): everything was paid with จูน's / เจมส์'s own money. */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--peach:#F3A18F;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.side{display:none}
+header{background:var(--green);color:var(--cream);padding:14px 16px}
+header h1{font:600 1.15rem Mitr,sans-serif}
+main{padding:14px 14px 60px}
+.num{font-family:Anuphan,sans-serif;font-weight:600}
+.sec{font:600 .92rem Mitr,sans-serif;margin:18px 2px 6px}
+.money{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.money .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.money small{color:var(--muted);font-size:.8rem}
+.money .big{font-size:2.1rem;line-height:1.1;margin-top:2px}
+.neg{color:var(--bad)}.pos{color:var(--good)}
+.chip{display:inline-block;font-size:.74rem;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.chip.r{background:#fbe6e0;color:var(--bad)}.chip.g{background:#e3f1e8;color:var(--good)}
+.say{font-size:.88rem;margin-top:6px;color:var(--ink)}
+.rows{margin-top:12px;border-top:1px solid var(--line)}
+.r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.r:last-child{border-bottom:0}
+.r .s{grid-column:1;color:var(--muted);font-size:.78rem}
+.r .v{grid-row:1/span 2;grid-column:2;text-align:right;align-self:center}
+.who{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.who span{font-size:.78rem;background:#f4ede0;border-radius:99px;padding:2px 9px}
+.r.dep .v{color:var(--muted)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tile small{display:block;font-size:.76rem;color:var(--muted)}
+.tile strong{font-size:1.3rem}
+.tile.dark{background:var(--green);color:var(--cream);border:0;grid-column:span 2}
+.tile.dark small{color:var(--cream);opacity:.78}
+.note{font-size:.8rem;color:var(--muted);margin-top:10px;line-height:1.6}
+.toggle{display:flex;gap:6px;margin:0 0 12px}
+.toggle button{font:inherit;font-size:.82rem;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;cursor:pointer;color:var(--ink)}
+.toggle button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.banner{position:fixed;right:14px;bottom:14px;background:#2a2a2a;color:#f2ece0;font-size:.8rem;border-radius:12px;padding:8px 12px;max-width:330px;line-height:1.5}
+@media (min-width:900px){
+  body{padding-left:248px}
+  .side{display:block;position:fixed;left:0;top:0;bottom:0;width:248px;background:var(--green)}
+  header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line);padding:16px 28px}
+  header h1{font-size:1.3rem}
+  main{padding:22px 28px 60px;max-width:1500px}
+  .cols{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start}
+  .tiles{grid-template-columns:1fr 1fr}
+  .money .big{font-size:2.5rem}
+}
+</style>
+</head>
+<body>
+<div class="side"></div>
+<header><h1>วันนี้ พุธ 2 ธ.ค.</h1></header>
+<main>
+<div class="toggle"><button class="on" data-v="now">ตอนนี้ (สลิป 5 ใบ ยังไม่มียอดขาย)</button><button data-v="later">ตัวอย่าง: ขายได้แล้ว คืนเงินแล้ว</button></div>
+<div class="cols">
+<div>
+  <div class="sec">เงินร้านตอนนี้</div>
+  <div class="money" id="money"></div>
+</div>
+<div>
+  <div class="sec">ร้านธันวาคม 2569</div>
+  <div class="tiles">
+    <div class="tile"><small>เงินเข้า</small><strong class="num pos" id="tIn"></strong></div>
+    <div class="tile"><small>เงินออก</small><strong class="num neg" id="tOut"></strong></div>
+    <div class="tile dark"><small>กำไรเดือนนี้</small><strong class="num" id="tProfit"></strong></div>
+  </div>
+  <p class="note">กำไรเดือนนี้ = เงินเข้า − เงินออก ของเดือนนี้ (เหมือนเดิม)<br>เงินร้านตอนนี้ = นับตั้งแต่เปิดร้าน รวมทุกเดือน (ช่องใหม่)</p>
+</div>
+</div>
+</main>
+<div class="banner">mock · ช่องใหม่ "เงินร้านตอนนี้" อยู่บนสุดของหน้าหลัก · เห็นเฉพาะหุ้นส่วนกับนักบัญชี · กดปุ่มด้านบนเพื่อดูอีกแบบ</div>
+<script>
+const fmt = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US')
+const DATA = {
+  now: { have: 0, owe: [['จูน', 19608], ['เจมส์', 1000]], dep: 16000, mIn: 0, mOut: 2808, mProfit: -2808 },
+  later: { have: 34500, owe: [], dep: 16000, mIn: 42000, mOut: 12300, mProfit: 29700 },
+}
+function render(k) {
+  const d = DATA[k], owe = d.owe.reduce((a, [, v]) => a + v, 0), net = d.have - owe
+  const neg = net < 0
+  document.getElementById('money').innerHTML = `
+    <div class="top"><div><small>เงินร้านจริง ๆ (หักที่ติดคนในทีมแล้ว)</small>
+      <div class="big num ${neg ? 'neg' : 'pos'}">${fmt(net)} บาท</div></div>
+      <span class="chip ${neg ? 'r' : 'g'}">${neg ? 'ติดลบ' : 'เป็นบวก'}</span></div>
+    <p class="say">${neg ? `ร้านยังไม่มีเงิน และยังต้องคืนเงินคนในทีม ${fmt(owe)} บาท` : 'ร้านมีเงินพอ ไม่ได้ติดเงินใคร'}</p>
+    <div class="rows">
+      <div class="r"><div>เงินในบัญชีร้าน + เงินสด</div><div class="s">เงินเข้าทั้งหมด − ที่จ่ายจากเงินร้าน − ที่แบ่ง/คืนไปแล้ว</div><div class="v num">${fmt(d.have)}</div></div>
+      <div class="r"><div>ร้านติดเงินคนในทีม${owe ? `<div class="who">${d.owe.map(([n, v]) => `<span>${n} ${fmt(v)}</span>`).join('')}</div>` : ''}</div><div class="s">ออกเงินตัวเองให้ร้าน ยังไม่ได้คืน</div><div class="v num ${owe ? 'neg' : ''}">${owe ? fmt(-owe) : '0'}</div></div>
+      <div class="r dep"><div>มัดจำที่วางไว้ (ไม่หัก ได้คืนตอนเลิกเช่า)</div><div class="s">มัดจำจอง 1,000 + มัดจำ 2 เดือน 15,000</div><div class="v num">${fmt(d.dep)}</div></div>
+    </div>`
+  document.getElementById('tIn').textContent = fmt(d.mIn)
+  document.getElementById('tOut').textContent = fmt(d.mOut)
+  document.getElementById('tProfit').textContent = fmt(d.mProfit) + ' บาท'
+  document.querySelectorAll('.toggle button').forEach(b => b.classList.toggle('on', b.dataset.v === k))
+}
+document.querySelectorAll('.toggle button').forEach(b => b.onclick = () => render(b.dataset.v))
+render('now')
+</script>
+</body>
+</html>
