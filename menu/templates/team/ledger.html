@@ -1,27 +1,39 @@
 {% extends "team/base.html" %}
 {% load humanize %}
 {% block content %}
-{% include "team/_mnav.html" %}
-<div class="tiles">
-  <div class="tile"><small>เงินเข้า</small><strong class="in-c">{{ mb.income|floatformat:0|intcomma }}</strong></div>
-  <div class="tile"><small>เงินออก</small><strong class="out-c">{{ mb.spend|floatformat:0|intcomma }}</strong></div>
-  {% if mb.deposits %}<div class="tile"><small>มัดจำ (ไม่นับเป็นเงินออก)</small><strong>{{ mb.deposits|floatformat:0|intcomma }}</strong></div>{% endif %}
-</div>
-
-<div class="cols">
-<div>
-<form class="filters" method="get"><input type="hidden" name="m" value="{{ m_param }}">
-  <select name="t" onchange="this.form.submit()"><option value="all">ทั้งหมด</option><option value="in" {% if typ == 'in' %}selected{% endif %}>เงินเข้า</option><option value="out" {% if typ == 'out' %}selected{% endif %}>เงินออก</option></select>
+<form class="lbar" method="get">
+  <div class="segm"><a href="?m=all&t={{ typ }}&u={{ who }}" {% if all_months %}class="on"{% endif %}>ทุกเดือน</a>
+    {% for v, l in months|slice:":2" %}<a href="?m={{ v }}&t={{ typ }}&u={{ who }}" {% if m_param == v %}class="on"{% endif %}>{{ l }}</a>{% endfor %}</div>
+  {% if months|length > 2 %}<select name="m" onchange="this.form.submit()"><option value="">เดือนอื่น</option>{% for v, l in months|slice:"2:" %}<option value="{{ v }}" {% if m_param == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% else %}<input type="hidden" name="m" value="{{ m_param }}">{% endif %}
+  <select name="t" onchange="this.form.submit()"><option value="all">เงินเข้า + เงินออก</option><option value="in" {% if typ == 'in' %}selected{% endif %}>เงินเข้า</option><option value="out" {% if typ == 'out' %}selected{% endif %}>เงินออก</option></select>
   <select name="u" onchange="this.form.submit()"><option value="">ทุกคน</option>{% for p in people %}<option value="{{ p.user_id }}" {% if who == p.user_id|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
 </form>
-{% for r in rows %}{% include "team/_row.html" with show_who=1 show_date=1 %}{% empty %}<p class="empty">ไม่มีรายการ</p>{% endfor %}
-<a class="btn ghost full dl" href="?m={{ m_param }}&t={{ typ }}&u={{ who }}&csv=1">ดาวน์โหลดไฟล์ (เปิดใน Excel ได้)</a>
+
+<div class="tiles">
+  <div class="tile"><small>เงินเข้า · {{ label }}</small><strong class="in-c">{{ totals.income|floatformat:0|intcomma }}</strong></div>
+  <div class="tile"><small>เงินออก (ไม่รวมมัดจำ)</small><strong class="out-c">{{ totals.spend|floatformat:0|intcomma }}</strong></div>
+  <div class="tile"><small>มัดจำ (ได้คืน)</small><strong>{{ totals.deposits|floatformat:0|intcomma }}</strong></div>
 </div>
-<div>
-{% if cats %}<div class="box" style="margin-top:8px"><b style="font:600 .92rem Mitr,sans-serif">เงินออกตามหมวด</b>
-  {% for label, v, w in cats %}<div class="cat"><span>{{ label }}</span><div class="bar"><i style="width:{{ w }}%"></i></div><span>{{ v|floatformat:0|intcomma }}</span></div>{% endfor %}
-  {% if mb.cost_per_box is not None %}<p class="note" style="margin:6px 0 0">ต้นทุนต่อกล่อง ≈ (วัตถุดิบ + กล่อง/ถุง) ÷ {{ mb.boxes }} กล่อง = <b>{{ mb.cost_per_box }} บาท</b></p>{% endif %}
-</div>{% endif %}
-</div>
-</div>
+
+{% if rows %}
+<div class="ltbl"><table>
+  <thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / ช่องทาง</th><th>ใครออกเงิน</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th class="r">จำนวน</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% if all_months and r.new_month %}<tr class="month"><td colspan="8">{{ r.new_month }}</td></tr>{% endif %}
+    <tr>
+      <td class="when">{{ r.day|date:"j M" }}</td>
+      <td class="what">{{ r.title }}</td>
+      <td class="lcat">{% if r.deposit %}<span class="tag dep">มัดจำ</span>{% else %}{{ r.cat }}{% endif %}</td>
+      <td class="who">{% if r.kind == 'in' %}<span class="dim">จดโดย</span> {% endif %}{{ r.who }}</td>
+      <td class="how">{% if r.how_kind == 'invest' %}<span class="tag inv">{{ r.how }}</span>{% elif r.how_kind == 'own' %}<span class="tag own">{{ r.how }}</span>{% else %}{{ r.how }}{% endif %}</td>
+      <td class="rcpt">{% if r.receipt %}<a href="{% url 'team:receipt' r.pk %}" target="_blank">ดูสลิป</a>{% elif r.kind == 'out' %}<span class="tag no">ไม่มี</span>{% endif %}</td>
+      <td class="num {% if r.kind == 'in' %}in-c{% else %}out-c{% endif %}">{% if r.kind == 'in' %}+{% else %}−{% endif %}{{ r.amount|floatformat:0|intcomma }}</td>
+      <td class="ed"><a href="{% if r.kind == 'in' %}{% url 'team:income-edit' r.pk %}{% else %}{% url 'team:expense-edit' r.pk %}{% endif %}">แก้</a>{% if not r.o.reviewed_at %} <span class="tag w">รอตรวจ</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="empty">ไม่มีรายการ</p>{% endif %}
+<a class="btn ghost dl2" href="?m={{ m_param }}&t={{ typ }}&u={{ who }}&csv=1">ดาวน์โหลดไฟล์ Excel</a>
 {% endblock %}

@@ -17,6 +17,7 @@
     <form method="post">{% csrf_token %}<input type="hidden" name="m" value="{{ m_param }}"><input type="hidden" name="act" value="bank"><input name="v" inputmode="decimal" value="{{ mc.bank_balance|default_if_none:'' }}" placeholder="ยอด"><button class="btn ghost sm">บันทึก</button></form></div>
   <div class="chk"><span class="n">4</span><div>ปิดยอด{{ mb.label }}<span class="s">ปิดแล้วแก้ / เพิ่มรายการของเดือนนี้ไม่ได้</span></div><div></div></div>
 </div>
+{% if unpaid_bills %}<p class="note" style="color:var(--bad)">ยังไม่ได้ลงค่าประจำเดือนนี้: {% for d in unpaid_bills %}{{ d.bill.name }} {{ d.bill.amount|floatformat:0|intcomma }}{% if not forloop.last %} · {% endif %}{% endfor %} · ถ้าจ่ายแล้วกด "จ่ายแล้ว" ที่หน้าหลัก</p>{% endif %}
 <form method="post">{% csrf_token %}<input type="hidden" name="m" value="{{ m_param }}"><input type="hidden" name="act" value="close">
 <button class="btn full" {% if unreviewed or mc.cash_counted is None or mc.bank_balance is None or not month_over %}disabled{% endif %}>{% if not month_over %}ปิดยอดได้หลังสิ้นเดือน{% elif unreviewed or mc.cash_counted is None or mc.bank_balance is None %}ทำขั้น 1–3 ให้ครบก่อน{% else %}ปิดยอด แล้วไปแบ่งเงิน{% endif %}</button></form>
 <p class="note">กำไร{{ mb.label }} {{ mb.profit|floatformat:0|intcomma }} บาท · เงินสดหรือยอดธนาคารไม่ตรงกับที่คิด ให้หารายการที่ลืมจดก่อนปิด</p>

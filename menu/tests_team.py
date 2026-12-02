@@ -400,3 +400,45 @@ class TeamCapitalTests(TestCase):
         self.client.post(reverse("team:expense"), base | {"amount": "14"})
         self.assertEqual(Expense.objects.get(amount=14).paid_from, "invest")
         self.assertContains(self.client.get(reverse("team:mine")), "ลงทุน")
+
+
+class TeamBillsAndLedgerTests(TestCase):
+    def setUp(self) -> None:
+        self.top = member("ท๊อป", is_partner=True, can_expense=True, is_accountant=True, share_pct=Decimal(100))
+        self.mer = member("เมร์", can_expense=True)
+
+    def test_shop_bills_come_from_the_migration_and_pay_once_a_month(self) -> None:
+        from menu.models import MonthlyBill
+
+        self.assertEqual(sorted(MonthlyBill.objects.values_list("name", "amount", "day")), [("ค่าจ้างพนักงาน", 15000, 1), ("ค่าเช่าร้าน", 8000, 1)])
+        self.client.force_login(self.top.user)
+        page = self.client.get(reverse("team:home"))
+        self.assertContains(page, "ต้องจ่ายเดือนนี้")
+        rent = MonthlyBill.objects.get(category="rent")
+        r = self.client.post(reverse("team:bill-pay", args=[rent.pk]))
+        e = Expense.objects.get(bill=rent)
+        self.assertRedirects(r, reverse("team:expense-edit", args=[e.pk]))
+        self.assertEqual((e.amount, e.category, e.paid_from), (8000, "rent", "bank"))
+        self.client.post(reverse("team:bill-pay", args=[rent.pk]))  # twice = still one
+        self.assertEqual(Expense.objects.filter(bill=rent).count(), 1)
+        self.assertContains(self.client.get(reverse("team:close")), "ค่าจ้างพนักงาน")  # the unpaid one is listed
+        self.client.post(reverse("team:members"), {"act": "bill_save", "pk": rent.pk, "amount": "8500", "day": "5"})
+        rent.refresh_from_db()
+        self.assertEqual((rent.amount, rent.day), (8500, 5))
+        self.client.force_login(self.mer.user)
+        self.assertEqual(self.client.post(reverse("team:bill-pay", args=[rent.pk])).status_code, 403)
+
+    def test_ledger_all_months_table(self) -> None:
+        today = timezone.localdate()
+        old = books.month_of(today) - timedelta(days=1)
+        Expense.objects.create(date=old, amount=1000, category="deposit", paid_from="invest", created_by=self.top.user, note="มัดจำจองร้าน")
+        Expense.objects.create(date=today, amount=800, category="delivery", paid_from="bank", note="ค่า lalamove")
+        self.client.force_login(self.top.user)
+        page = self.client.get(reverse("team:ledger")).content.decode()
+        for text in ("ทุกเดือน", "มัดจำจองร้าน", "ค่า lalamove", "ลงทุน (ไม่ต้องคืน)", books.month_label(books.month_of(old))):
+            self.assertIn(text, page)
+        one = self.client.get(reverse("team:ledger") + f"?m={today:%Y-%m}").content.decode()
+        self.assertIn("ค่า lalamove", one)
+        self.assertNotIn("มัดจำจองร้าน", one)
+        csv_ = self.client.get(reverse("team:ledger") + "?m=all&csv=1").content.decode()
+        self.assertIn("ใครออกเงิน", csv_)

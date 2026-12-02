@@ -417,6 +417,7 @@ class Expense(models.Model):
         ("rent", "ค่าเช่า"),
         ("utilities", "ค่าน้ำไฟ"),
         ("delivery", "ค่าส่ง"),
+        ("wages", "ค่าจ้าง"),
         ("other", "อื่น ๆ"),
         ("deposit", "มัดจำ"),
     ]
@@ -440,6 +441,7 @@ class Expense(models.Model):
     reviewed_at = models.DateTimeField("ตรวจแล้วเมื่อ", null=True, blank=True)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+")
     query = models.CharField("นักบัญชีถาม", max_length=160, blank=True)
+    bill = models.ForeignKey("MonthlyBill", on_delete=models.SET_NULL, null=True, blank=True, related_name="payments")
 
     class Meta:
         ordering = ["-date", "-created_at"]
@@ -607,6 +609,22 @@ class Payout(models.Model):
     @property
     def total(self):  # noqa: ANN201
         return self.share + self.reimburse
+
+
+class MonthlyBill(models.Model):
+    """ค่าที่ต้องจ่ายทุกเดือน (ค่าเช่า ค่าจ้าง) ขึ้นเตือนที่หน้าหลัก กด จ่ายแล้ว = ลงรายจ่ายให้"""
+
+    name = models.CharField("ชื่อ", max_length=60)
+    amount = models.DecimalField("จำนวนเงิน", max_digits=10, decimal_places=2)
+    day = models.PositiveSmallIntegerField("จ่ายวันที่", default=1)  # 1–28
+    category = models.CharField("หมวด", max_length=20, choices=Expense.CATEGORIES, default="other")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["day", "name"]
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class CapitalMove(models.Model):

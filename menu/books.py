@@ -13,7 +13,7 @@ from django.db.models import F, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from menu.models import CapitalMove, Expense, MonthClose, Order, Payout, ShopInfo, TeamMember
+from menu.models import CapitalMove, Expense, MonthlyBill, MonthClose, Order, Payout, ShopInfo, TeamMember
 
 TH_MONTHS_LONG = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
 ZERO = Decimal(0)
@@ -249,6 +249,27 @@ def shop_money() -> ShopMoney:
                for tm in people.values() if tm.is_partner]
     capital.sort(key=lambda c: (-c.pct, c.member.name))
     return ShopMoney(have, sorted(owe, key=lambda x: -x[1]), paid_of(exps.filter(category__in=Expense.NOT_SPEND)), invested, capital, settle(capital))
+
+
+# ---------------------------------------------------------------- monthly bills
+
+
+@dataclass
+class BillDue:
+    bill: MonthlyBill
+    due: date
+    paid: Expense | None
+
+    def days(self, today: date) -> int:
+        return (self.due - today).days
+
+
+def bills_for(m: date) -> list[BillDue]:
+    """Every active bill for month m and the expense that paid it (if any)."""
+    m = month_of(m)
+    paid = {e.bill_id: e for e in expenses_between(m, month_end(m)).filter(bill__isnull=False)}
+    end = month_end(m).day
+    return [BillDue(b, m.replace(day=min(b.day, end)), paid.get(b.pk)) for b in MonthlyBill.objects.filter(is_active=True)]
 
 
 # ---------------------------------------------------------------- tax (estimate only)

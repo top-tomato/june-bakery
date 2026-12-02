@@ -29,6 +29,23 @@
   <button class="btn full">เพิ่ม แล้วสร้างลิงก์ผูกบัญชี</button>
 </form>
 
+<div class="sec" id="bills">ค่าที่ต้องจ่ายทุกเดือน</div>
+<div class="box">
+{% for b in bills %}<form method="post" class="billrow">{% csrf_token %}<input type="hidden" name="pk" value="{{ b.pk }}">
+  <b>{{ b.name }}</b><small class="s">{{ b.get_category_display }}</small>
+  <label>วันที่ <input name="day" inputmode="numeric" value="{{ b.day }}" style="width:56px"></label>
+  <label><input name="amount" inputmode="decimal" value="{{ b.amount|floatformat:'-2' }}" style="width:100px"> บาท</label>
+  <button class="btn ghost sm" name="act" value="bill_save">บันทึก</button><button class="btn ghost sm" name="act" value="bill_remove" style="color:var(--bad)">เอาออก</button>
+</form>{% empty %}<p class="note" style="margin:0">ยังไม่มี</p>{% endfor %}
+<form method="post" class="billrow add">{% csrf_token %}<input type="hidden" name="act" value="bill_add">
+  <input name="name" maxlength="60" placeholder="เพิ่ม เช่น ค่าเน็ต" style="flex:1;min-width:140px">
+  <select name="category" style="width:auto">{% for v, l in cats %}<option value="{{ v }}" {% if v == 'other' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label>วันที่ <input name="day" inputmode="numeric" value="1" style="width:56px"></label>
+  <label><input name="amount" inputmode="decimal" placeholder="บาท" style="width:100px"></label>
+  <button class="btn sm">+ เพิ่ม</button>
+</form>
+</div>
+
 <div class="sec">กันกำไรไว้ในร้าน</div>
 <form method="post" class="box" style="display:flex;gap:8px;align-items:center">{% csrf_token %}<input type="hidden" name="act" value="keep">
   <input name="v" inputmode="numeric" value="{{ keep_pct }}" style="width:80px"> % ของกำไรทุกเดือน ก่อนแบ่งหุ้นส่วน <button class="btn ghost sm">บันทึก</button></form>

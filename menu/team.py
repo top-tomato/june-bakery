@@ -19,6 +19,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.db import transaction
+from django.db.models.functions import Coalesce
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -27,7 +28,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from menu import books, line_auth, richmenu
-from menu.models import CapitalMove, ClosedDay, Expense, MonthClose, Order, Payout, Product, ShopInfo, TeamMember
+from menu.models import CapitalMove, ClosedDay, Expense, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
 
 INVITE_HOURS = 24
 TH_DAYS_LONG = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
@@ -176,6 +177,7 @@ def home(request: HttpRequest, tm: TeamMember) -> HttpResponse:
     if tm.is_partner or tm.is_accountant:
         c["mb"] = books.month_books(today)
         c["money"] = books.shop_money()
+        c["bills"] = books.bills_for(today)
     if tm.is_partner:
         partners, _ = books.split(c["mb"])
         c["my_share"] = next((s for s in partners if s.member.pk == tm.pk), None)
@@ -427,6 +429,26 @@ def shop(request: HttpRequest, tm: TeamMember) -> HttpResponse:
 
 
 @team_view()
+@require_POST
+def bill_pay(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse:
+    """จ่ายแล้ว on a monthly bill: write the expense for this month, then open it to attach the slip."""
+    if not (tm.is_accountant or (tm.is_partner and tm.can_expense)):
+        return render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
+    b = get_object_or_404(MonthlyBill, pk=pk, is_active=True)
+    today = timezone.localdate()
+    if MonthClose.is_closed(today):
+        messages.error(request, "เดือนนี้ปิดยอดแล้ว")
+        return redirect("team:home")
+    due = next((d for d in books.bills_for(today) if d.bill.pk == b.pk), None)
+    if due and due.paid:
+        return redirect("team:expense-edit", due.paid.pk)
+    e = Expense.objects.create(date=today, amount=b.amount, category=b.category, note=f"{b.name} {books.month_label(books.month_of(today))}",
+                               paid_from="bank", bill=b, created_by=request.user)
+    messages.success(request, f"ลง{b.name} {b.amount:,.0f} บาทแล้ว · แนบสลิปแล้วกดบันทึก")
+    return redirect("team:expense-edit", e.pk)
+
+
+@team_view()
 def capital(request: HttpRequest, tm: TeamMember) -> HttpResponse:
     """Partners' money put into the shop, by share %, and who sends whom to even it out."""
     if not (tm.is_partner or tm.is_accountant):
@@ -482,38 +504,68 @@ def _month_nav(m: date) -> dict[str, Any]:
     return {"prev": f"{prev:%Y-%m}", "next": f"{nxt:%Y-%m}" if nxt <= timezone.localdate() else None, "m_param": f"{m:%Y-%m}"}
 
 
-def _ledger_rows(mb: books.Month, typ: str, who: str) -> list[dict[str, Any]]:
-    end = books.month_end(mb.month)
+def _ledger_rows(a: date, b: date, typ: str, who: str) -> list[dict[str, Any]]:
+    """One row per order / expense for the table: plain words per column."""
     rows: list[dict[str, Any]] = []
     if typ in ("all", "in"):
-        qs = books.orders_between(mb.month, end).select_related("created_by")
-        rows += [_row_in(o) for o in (qs.filter(created_by_id=who) if who.isdigit() else qs)]
+        qs = books.orders_between(a, b).select_related("created_by__team")
+        for o in (qs.filter(created_by_id=who) if who.isdigit() else qs):
+            title = f"{o.product_name} {o.qty} กล่อง" + (f" · {o.who}" if o.who else "")
+            rows.append({"kind": "in", "o": o, "pk": o.pk, "at": o.created_at, "day": timezone.localtime(o.created_at).date(), "title": title,
+                         "cat": o.get_channel_display(), "who": _name(o.created_by), "how": o.get_payment_display(), "how_kind": "",
+                         "receipt": False, "amount": o.total})
     if typ in ("all", "out"):
-        qs2 = books.expenses_between(mb.month, end).select_related("created_by", "paid_by")
-        rows += [_row_out(e) for e in (qs2.filter(created_by_id=who) if who.isdigit() else qs2)]
-    return sorted(rows, key=lambda r: r["at"], reverse=True)
+        qs2 = books.expenses_between(a, b).select_related("created_by__team", "paid_by__team").annotate(payer_id=Coalesce("paid_by", "created_by"))
+        for e in (qs2.filter(payer_id=who) if who.isdigit() else qs2):
+            how = {"bank": "บัญชีร้าน", "cash": "เงินสดร้าน", "own": "ร้านคืนให้", "invest": "ลงทุน (ไม่ต้องคืน)"}[e.paid_from]
+            who_paid = _name(e.payer) if e.paid_from in ("own", "invest") else "ร้าน"
+            at = timezone.make_aware(datetime.combine(e.date, timezone.localtime(e.created_at).time())) if e.created_at else timezone.now()
+            rows.append({"kind": "out", "o": e, "pk": e.pk, "at": at, "day": e.date, "title": e.note or e.get_category_display(),
+                         "cat": e.get_category_display(), "deposit": e.category in Expense.NOT_SPEND, "who": who_paid, "how": how, "how_kind": e.paid_from,
+                         "receipt": bool(e.receipt), "no_receipt": e.bought_at if not e.receipt else "", "amount": e.amount, "by": _name(e.created_by)})
+    rows.sort(key=lambda r: r["at"], reverse=True)
+    last = None
+    for r in rows:  # month headings in the all-months view
+        m = books.month_of(r["day"])
+        r["new_month"] = books.month_label(m) if m != last else ""
+        last = m
+    return rows
 
 
 @team_view("is_accountant")
 def ledger(request: HttpRequest, tm: TeamMember) -> HttpResponse:
-    mb = books.month_books(books.parse_month(request.GET.get("m"), timezone.localdate()))
+    today = timezone.localdate()
+    mp = request.GET.get("m", "all")
+    if mp == "all":
+        first = [d for d in (Expense.objects.order_by("date").values_list("date", flat=True).first(),
+                             (lambda t: t and timezone.localtime(t).date())(Order.objects.order_by("created_at").values_list("created_at", flat=True).first())) if d]
+        a, b = books.month_of(min(first) if first else today), today
+        label, fname = "ทุกเดือน", "all"
+    else:
+        a = books.parse_month(mp, today)
+        b, label, fname, mp = books.month_end(a), books.month_label(a), f"{a:%Y-%m}", f"{a:%Y-%m}"
     typ, who = request.GET.get("t", "all"), request.GET.get("u", "")
-    rows = _ledger_rows(mb, typ, who)
+    rows = _ledger_rows(a, b, typ, who)
     if request.GET.get("csv"):
         resp = HttpResponse(content_type="text/csv; charset=utf-8")
-        resp["Content-Disposition"] = f'attachment; filename="june-{mb.month:%Y-%m}.csv"'
-        resp.write("﻿")  # Excel opens Thai text correctly with a BOM
+        resp["Content-Disposition"] = f'attachment; filename="june-{fname}.csv"'
+        resp.write("\ufeff")  # Excel opens Thai text correctly with a BOM
         w = csv.writer(resp)
-        w.writerow(["วันที่", "ประเภท", "รายการ", "รายละเอียด", "เงินเข้า", "เงินออก", "คนจด", "ตรวจแล้ว"])
+        w.writerow(["วันที่", "ประเภท", "รายการ", "หมวด", "ใครออกเงิน", "จ่ายแบบ", "เงินเข้า", "เงินออก", "คนจด", "ใบเสร็จ", "ตรวจแล้ว"])
         for r in sorted(rows, key=lambda r: r["at"]):
-            w.writerow([f"{timezone.localtime(r['at']):%Y-%m-%d}", "รายรับ" if r["kind"] == "in" else "รายจ่าย", r["title"], r["sub"],
-                        r["amount"] if r["kind"] == "in" else "", r["amount"] if r["kind"] == "out" else "", r["who"], "ใช่" if r["o"].reviewed_at else ""])
+            w.writerow([f"{r['day']:%Y-%m-%d}", "รายรับ" if r["kind"] == "in" else "รายจ่าย", r["title"], r["cat"], r["who"], r["how"],
+                        r["amount"] if r["kind"] == "in" else "", r["amount"] if r["kind"] == "out" else "", r.get("by", r["who"]),
+                        "มี" if r["receipt"] else ("" if r["kind"] == "in" else "ไม่มี"), "ใช่" if r["o"].reviewed_at else ""])
         return resp
-    cats = dict(Expense.CATEGORIES)
-    top = max((v for _, v in mb.by_category), default=Decimal(1)) or Decimal(1)
-    people = TeamMember.objects.all()
-    return render(request, "team/ledger.html", ctx(request, tm, "รายการทั้งหมด", "team:home", mb=mb, rows=rows, typ=typ, who=who, people=people,
-                                                   cats=[(cats[k], v, int(v * 100 / top)) for k, v in mb.by_category]) | _month_nav(mb.month))
+    exps = books.expenses_between(a, b)
+    totals = {"income": books.income_of(books.orders_between(a, b)), "spend": books.spend_of(exps),
+              "deposits": books.paid_of(exps.filter(category__in=Expense.NOT_SPEND))}
+    months, m = [], books.month_of(today)
+    while m >= a and len(months) < 24:
+        months.append((f"{m:%Y-%m}", books.month_label(m)))
+        m = books.month_of(m - timedelta(days=1))
+    return render(request, "team/ledger.html", ctx(request, tm, "รายการทั้งหมด", "team:home", rows=rows, typ=typ, who=who, people=TeamMember.objects.all(),
+                                                   m_param=mp, label=label, months=months, totals=totals, all_months=mp == "all"))
 
 
 @team_view("is_accountant")
@@ -551,7 +603,7 @@ def close(request: HttpRequest, tm: TeamMember) -> HttpResponse:
         return redirect(f"{reverse('team:close')}?m={m:%Y-%m}")
     mb = books.month_books(m)
     return render(request, "team/close.html", ctx(request, tm, "ปิดยอดเดือน", "team:home", mb=mb, mc=mc, unreviewed=unreviewed, month_over=end < today,
-                                                  cash_expected=mb.cash_in - mb.cash_out) | _month_nav(m))
+                                                  cash_expected=mb.cash_in - mb.cash_out, unpaid_bills=[d for d in books.bills_for(m) if not d.paid]) | _month_nav(m))
 
 
 @team_view("is_accountant")
@@ -640,6 +692,21 @@ def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
                 messages.success(request, f"ตั้ง rich menu ให้ {done} คนแล้ว")
             else:
                 messages.error(request, "ยังไม่ได้ตั้ง LINE_CHANNEL_ACCESS_TOKEN")
+        elif act == "bill_add":
+            name, amt, day = (request.POST.get("name") or "").strip()[:60], _dec(request.POST.get("amount")), _dec(request.POST.get("day"))
+            cat = request.POST.get("category") if request.POST.get("category") in dict(Expense.CATEGORIES) else "other"
+            if name and amt and amt > 0:
+                MonthlyBill.objects.create(name=name, amount=amt, day=int(min(max(day or 1, 1), 28)), category=cat)
+        elif act == "bill_save":
+            b = get_object_or_404(MonthlyBill, pk=request.POST.get("pk"))
+            amt, day = _dec(request.POST.get("amount")), _dec(request.POST.get("day"))
+            if amt and amt > 0:
+                b.amount = amt
+            if day:
+                b.day = int(min(max(day, 1), 28))
+            b.save()
+        elif act == "bill_remove":
+            MonthlyBill.objects.filter(pk=request.POST.get("pk")).update(is_active=False)
         elif act == "keep":
             v = _dec(request.POST.get("v"))
             if v is not None and 0 <= v <= 100:
@@ -657,4 +724,5 @@ def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
     partners = [p for p in people if p.is_partner]
     return render(request, "team/members.html", ctx(request, tm, "ทีมงาน", "team:home", people=people, perms=TeamMember.PERMS, invite_url=invite_url,
                                                     invite_for=inv[0] if inv else None, total_pct=sum((p.share_pct for p in partners), Decimal(0)),
-                                                    n_partners=len(partners), keep_pct=shop_info.keep_pct, has_acct=any(p.is_accountant for p in people)))
+                                                    n_partners=len(partners), keep_pct=shop_info.keep_pct, has_acct=any(p.is_accountant for p in people),
+                                                    bills=MonthlyBill.objects.filter(is_active=True), cats=Expense.CATEGORIES))
