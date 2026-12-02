@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>June — ทีมงาน สิทธิ์แยกเป็นข้อ (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Permissions are toggles per person (not fixed roles). The LIFF home and the LINE rich menu are built from
+   whatever the person has. Click a person, flip toggles, watch the phone change. Numbers are SAMPLE. */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--peach:#F3A18F;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--gold:#C9A34E}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:#2a2a2a;color:var(--ink);padding:24px 16px 60px}
+.top{max-width:1100px;margin:0 auto 18px;color:#f2ece0}
+.top h1{font:600 1.2rem Mitr,sans-serif}
+.top p{opacity:.75;font-size:.88rem}
+.wrap{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(320px,1fr) 380px;gap:28px;align-items:start}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}}
+.tag{color:#f2ece0;font:600 .95rem Mitr,sans-serif;margin-bottom:8px}
+.tag small{display:block;font:400 .8rem Anuphan,sans-serif;opacity:.7}
+.panel{background:var(--paper);border-radius:22px;padding:14px}
+.person{display:grid;grid-template-columns:44px 1fr;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;cursor:pointer}
+.person.sel{border-color:var(--green);box-shadow:0 0 0 3px rgba(62,93,88,.15)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 1.1rem Mitr,sans-serif;color:#fff}
+.person b{font:600 1.05rem Mitr,sans-serif}
+.perms{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.perm{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:.84rem;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.perm::before{content:"";width:14px;height:14px;border-radius:4px;border:1.5px solid #c9bea8;background:#fff}
+.perm.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.perm.on::before{background:var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5 9-10' fill='none' stroke='%232F4A45' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat;border-color:var(--cream)}
+.share{display:none;align-items:center;gap:6px;margin-top:8px;font-size:.82rem;color:var(--muted)}
+.share.on{display:flex}
+.share input{width:64px;font:600 .95rem Mitr,sans-serif;border:1px solid var(--line);border-radius:8px;padding:3px 8px;color:var(--ink)}
+.sumline{font-size:.82rem;color:var(--muted);margin:2px 4px 10px}
+.sumline b{color:var(--ink)}
+.sumline .bad{color:var(--bad)}
+.def{background:#fff;border:1px dashed #d8ccb6;border-radius:14px;padding:10px 12px;font-size:.82rem;line-height:1.6;color:var(--muted)}
+.def b{color:var(--ink)}
+.warn{background:#fdf0d5;border:1px solid #f0d9a8;color:#7a5414;border-radius:12px;padding:8px 12px;font-size:.82rem;margin-bottom:10px;display:none}
+.warn.on{display:block}
+
+/* phone */
+.phone{width:375px;max-width:100%;background:#8ea9a3;border-radius:32px;overflow:hidden;position:sticky;top:16px}
+.liff{background:var(--paper);height:520px;overflow:auto}
+.lbar{background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;font-size:.78rem;color:var(--muted);display:flex;justify-content:space-between}
+.lhead{background:var(--green);color:var(--cream);padding:14px 16px}
+.lhead small{opacity:.75;font-size:.78rem}
+.lhead h2{font:600 1.1rem Mitr,sans-serif}
+.lbody{padding:12px 14px 20px}
+.acts{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-bottom:6px}
+.act{border:0;border-radius:16px;padding:16px 8px;font:600 1rem Mitr,sans-serif;color:#fff;cursor:pointer}
+.act.in{background:var(--good)}.act.out{background:var(--bad)}
+.act:only-child{grid-column:span 2}
+.sec{font:600 .9rem Mitr,sans-serif;margin:14px 2px 6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;font-size:.88rem;display:flex;justify-content:space-between;gap:8px}
+.card .s{font-size:.74rem;color:var(--muted)}
+.card .m{font:500 .98rem Mitr,sans-serif;white-space:nowrap}
+.in-c{color:var(--good)}.out-c{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.tile small{display:block;font-size:.72rem;color:var(--muted)}
+.tile strong{font:600 1.15rem Mitr,sans-serif}
+.tile.dark{grid-column:span 2;background:var(--green);color:var(--cream);border:0}
+.tile.dark small{color:var(--cream);opacity:.75}
+.empty{text-align:center;color:var(--muted);font-size:.85rem;padding:40px 10px}
+/* rich menu preview (LINE chat bottom) */
+.chatbar{background:#fff;border-top:1px solid #ddd;padding:6px 10px;font-size:.72rem;color:#888;text-align:center}
+.rich{display:grid;gap:3px;background:#243b37;padding:3px;height:200px}
+.rich div{background:var(--green);color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 .9rem Mitr,sans-serif;text-align:center;padding:4px}
+.rich div svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rich .in{background:#3d7a58}.rich .out{background:#a5503c}.rich .cust{background:#efe3c8;color:var(--ink)}
+.rich small{font:400 .66rem Anuphan,sans-serif;opacity:.8}
+.notes{max-width:1100px;margin:28px auto 0;color:#f2ece0;font-size:.86rem;line-height:1.7}
+.notes li{margin-left:18px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+</svg>
+
+<div class="top">
+  <h1>mock · ทีมงาน: สิทธิ์แยกเป็นข้อ เปิดปิดได้ทีละคน</h1>
+  <p>กดเลือกคนทางซ้าย แล้วกดเปิด/ปิดสิทธิ์ · จอขวาคือสิ่งที่คนนั้นเห็นใน LINE (หน้าหลังร้าน + rich menu ด้านล่าง) เปลี่ยนตามทันที · % หุ้นและตัวเลขเป็นตัวอย่าง</p>
+</div>
+
+<div class="wrap">
+  <div>
+    <p class="tag">หลังร้าน → ทีมงาน<small>เปิดได้หลายข้อต่อคน</small></p>
+    <div class="panel">
+      <div class="warn" id="warn"></div>
+      <div id="people"></div>
+      <p class="sumline" id="sumline"></p>
+      <div class="def">
+        <b>รายรับ</b> = จดออเดอร์ / เงินเข้า + เห็นออเดอร์ที่ต้องเตรียมวันนี้<br>
+        <b>รายจ่าย</b> = จดเงินออก + ถ่ายใบเสร็จ (เงินที่ออกให้ก่อน ร้านคืนให้)<br>
+        <b>หุ้นส่วน</b> = เห็นกำไรร้าน + เงินของฉัน (ใส่ % หุ้น)<br>
+        <b>นักบัญชี</b> = ตรวจรายการ ปิดยอดเดือน แบ่งเงิน ภาษี ตั้งสิทธิ์ทีมงาน<br>
+        ทุกคนแก้ได้แค่รายการที่ตัวเองจดวันนี้ · ไม่มีสิทธิ์ข้อไหน = ไม่เห็นปุ่มนั้น และเซิร์ฟเวอร์ไม่ยอมให้ทำ
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="tag" id="phoneTag">สิ่งที่ … เห็นใน LINE</p>
+    <div class="phone">
+      <div class="liff">
+        <div class="lbar"><span>June หลังร้าน</span><span>LIFF</span></div>
+        <div class="lhead"><small id="hi"></small><h2 id="ttl"></h2></div>
+        <div class="lbody" id="lbody"></div>
+      </div>
+      <div class="chatbar">rich menu ของคนนี้ (ลูกค้าทั่วไปยังเห็นเมนูร้านเดิม)</div>
+      <div class="rich" id="rich"></div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <ul>
+    <li>rich menu สร้างจากสิทธิ์อัตโนมัติ (ระบบวาดรูปเมนูให้เอง) มีสิทธิ์ 1–4 ข้อก็ได้เมนูที่พอดีปุ่ม · เปลี่ยนสิทธิ์ปุ๊บ เมนูใน LINE คนนั้นเปลี่ยนตาม</li>
+    <li>เอาสิทธิ์ออกหมด = กลับเป็นเมนูลูกค้าปกติ เข้าหน้าหลังร้านไม่ได้</li>
+    <li>ผูก LINE กับชื่อในทีม: นักบัญชีกด "ส่งลิงก์ผูกบัญชี" → คนนั้นกดลิงก์ใน LINE ครั้งเดียว</li>
+  </ul>
+</div>
+
+<script>
+const PERMS = [['in', 'รายรับ'], ['out', 'รายจ่าย'], ['partner', 'หุ้นส่วน'], ['acct', 'นักบัญชี']]
+const people = [
+  { name: 'เมร์', c: '#8aa39d', p: ['in'], pct: 0 },
+  { name: 'ท๊อป', c: '#3E5D58', p: ['partner', 'out'], pct: 30 },
+  { name: 'จูน', c: '#E59A86', p: ['partner', 'out', 'in'], pct: 40 },
+  { name: 'เจม', c: '#C9A34E', p: ['partner', 'out', 'in'], pct: 30 },
+]
+let sel = 1
+const $ = s => document.querySelector(s)
+const has = (u, k) => u.p.includes(k)
+
+function renderPeople() {
+  $('#people').innerHTML = people.map((u, i) => `
+    <div class="person ${i === sel ? 'sel' : ''}" data-i="${i}">
+      <span class="av" style="background:${u.c}">${u.name.replace(/^[เแโใไ]/, "")[0]}</span>
+      <div><b>${u.name}</b>
+        <div class="perms">${PERMS.map(([k, l]) => `<button class="perm ${has(u, k) ? 'on' : ''}" data-i="${i}" data-k="${k}">${l}</button>`).join('')}</div>
+        <label class="share ${has(u, 'partner') ? 'on' : ''}">หุ้น <input type="number" min="0" max="100" value="${u.pct}" data-i="${i}"> %</label>
+      </div>
+    </div>`).join('')
+  const partners = people.filter(u => has(u, 'partner'))
+  const tot = partners.reduce((a, u) => a + u.pct, 0)
+  $('#sumline').innerHTML = `หุ้นส่วน ${partners.length} คน · รวม <b class="${tot === 100 ? '' : 'bad'}">${tot}%</b>${tot === 100 ? '' : ' (ต้องได้ 100%)'}`
+  const acct = people.filter(u => has(u, 'acct')).length
+  $('#warn').className = 'warn' + (acct ? '' : ' on')
+  $('#warn').textContent = acct ? '' : 'ยังไม่มีใครเป็น "นักบัญชี" · ต้องมีอย่างน้อย 1 คน ไว้ตรวจรายการ ปิดยอด และตั้งสิทธิ์ทีมงาน'
+}
+
+function renderPhone() {
+  const u = people[sel]
+  $('#phoneTag').textContent = `สิ่งที่ ${u.name} เห็นใน LINE`
+  $('#hi').textContent = `สวัสดี ${u.name}`
+  $('#ttl').textContent = 'วันนี้ อังคาร 2 ธ.ค.'
+  let h = ''
+  const acts = [has(u, 'in') && '<button class="act in">+ รายรับ</button>', has(u, 'out') && '<button class="act out">+ รายจ่าย</button>'].filter(Boolean)
+  if (acts.length) h += `<div class="acts">${acts.join('')}</div>`
+  if (has(u, 'in')) h += `<p class="sec">ต้องเตรียมวันนี้ · 14 กล่อง</p>
+    <div class="card"><div>11:00 คุณแนน · ชิฟฟ่อน 4 กล่อง<div class="s">มารับหน้าร้าน</div></div><span class="m">ส่งแล้ว</span></div>
+    <div class="card"><div>14:00 บริษัท ก. · ชุดเบรก 10<div class="s">Grab</div></div><span class="m">ยังไม่ส่ง</span></div>`
+  if (has(u, 'in') || has(u, 'out')) {
+    let rows = ''
+    if (has(u, 'in')) rows += `<div class="card"><div>ขายชิฟฟ่อน 2 กล่อง<div class="s">เงินสด · แก้ได้วันนี้</div></div><span class="m in-c">+240</span></div>`
+    if (has(u, 'out')) rows += `<div class="card"><div>มะพร้าว 10 ลูก<div class="s">เงินตัวเอง · ร้านต้องคืน</div></div><span class="m out-c">−300</span></div>`
+    h += `<p class="sec">ที่ฉันจดวันนี้</p>${rows}`
+  }
+  if (has(u, 'partner') || has(u, 'acct')) {
+    h += `<p class="sec">ร้านเดือนนี้</p><div class="tiles">
+      <div class="tile"><small>เงินเข้า</small><strong class="in-c">60,000</strong></div>
+      <div class="tile"><small>เงินออก</small><strong class="out-c">38,000</strong></div>
+      <div class="tile dark"><small>กำไร ธ.ค.</small><strong>22,000 บาท</strong></div></div>`
+  }
+  if (has(u, 'partner')) {
+    const share = Math.round(17600 * u.pct / 100)
+    const back = has(u, 'out') ? 300 : 0
+    h += `<p class="sec">เงินของฉัน (หุ้น ${u.pct}%)</p>
+      <div class="card"><div>ส่วนแบ่งกำไร${back ? '<div class="s">+ คืนเงินที่ออกให้ก่อน 300</div>' : ''}</div><span class="m">${(share + back).toLocaleString()} บาท</span></div>`
+  }
+  if (has(u, 'acct')) h += `<p class="sec">นักบัญชี</p>
+    <div class="card"><div>รอตรวจ<div class="s">รายการที่ทีมจดมา</div></div><span class="m">5 รายการ</span></div>
+    <div class="card"><div>ปิดยอด ธ.ค. · แบ่งเงิน · ภาษี · ทีมงาน</div><span class="m">›</span></div>`
+  if (!u.p.length) h = '<div class="empty">ไม่มีสิทธิ์ข้อไหน<br>คนนี้เป็นลูกค้าธรรมดา เข้าหลังร้านไม่ได้</div>'
+  $('#lbody').innerHTML = h
+
+  // rich menu from permissions
+  const btn = (cls, ic, t, s) => `<div class="${cls}"><svg><use href="#${ic}"/></svg>${t}${s ? `<small>${s}</small>` : ''}</div>`
+  const b = []
+  if (has(u, 'in')) b.push(btn('in', 'i-in', '+ รายรับ', 'จดออเดอร์'))
+  if (has(u, 'out')) b.push(btn('out', 'i-out', '+ รายจ่าย', 'ถ่ายใบเสร็จ'))
+  if (has(u, 'partner')) b.push(btn('', 'i-coin', 'ร้านเดือนนี้', 'กำไร + เงินของฉัน'))
+  if (has(u, 'acct')) b.push(btn('', 'i-check', 'บัญชี', 'ตรวจ · ปิดยอด'))
+  if (has(u, 'in') && !has(u, 'partner') && !has(u, 'acct')) b.push(btn('', 'i-list', 'ต้องเตรียมวันนี้', ''))
+  let cols = 2, html
+  if (!b.length) {
+    html = btn('cust', 'i-web', 'เว็บไซต์', '') + btn('cust', 'i-chat', 'คุยกับแอดมิน', '')
+    cols = 2
+  } else {
+    if (b.length === 1) cols = 1
+    else if (b.length === 3) cols = 3
+    else cols = 2
+    html = b.slice(0, 4).join('')
+  }
+  $('#rich').style.gridTemplateColumns = `repeat(${cols},1fr)`
+  $('#rich').innerHTML = html
+}
+
+document.addEventListener('click', e => {
+  const perm = e.target.closest('.perm')
+  if (perm) {
+    const u = people[perm.dataset.i], k = perm.dataset.k
+    u.p = has(u, k) ? u.p.filter(x => x !== k) : [...u.p, k]
+    sel = +perm.dataset.i
+    renderPeople(); renderPhone(); return
+  }
+  const card = e.target.closest('.person')
+  if (card && !e.target.closest('input')) { sel = +card.dataset.i; renderPeople(); renderPhone() }
+})
+document.addEventListener('input', e => {
+  if (!e.target.matches('.share input')) return
+  people[e.target.dataset.i].pct = +e.target.value || 0
+  const v = e.target.value, i = e.target.dataset.i
+  renderPeople(); renderPhone()
+  document.querySelector(`.share input[data-i="${i}"]`).focus()
+})
+renderPeople(); renderPhone()
+</script>
+</body>
+</html>
