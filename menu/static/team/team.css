@@ -24,7 +24,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .act:only-child{grid-column:span 2}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;font-size:.9rem;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-decoration:none}
 .card .s{font-size:.75rem;color:var(--muted);grid-column:1}
-.card .m{font:500 1rem Mitr,sans-serif;white-space:nowrap;text-align:right;grid-row:1/span 2;grid-column:2}
+.card .m{font:600 1rem Anuphan,sans-serif;white-space:nowrap;text-align:right;grid-row:1/span 2;grid-column:2}
 .card .m small{display:block;font:400 .68rem Anuphan,sans-serif;color:var(--muted)}
 .card .tools{grid-column:1/-1;display:flex;gap:12px;font-size:.78rem;margin-top:4px;align-items:center}
 .card .tools a,.card .tools button{color:var(--muted);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;font-size:.78rem}
@@ -33,7 +33,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 11px;text-decoration:none}
 .tile small{display:block;font-size:.74rem;color:var(--muted)}
-.tile strong{font:600 1.25rem Mitr,sans-serif}
+.tile strong{font:600 1.25rem Anuphan,sans-serif}
 .tile.dark{grid-column:span 2;background:var(--green);color:var(--cream);border:0}
 .tile.dark small{color:var(--cream);opacity:.78}
 .tile.dark strong{font-size:1.6rem}
@@ -49,7 +49,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .btn:disabled{opacity:.4;cursor:default}
 label.f{display:block;font-size:.8rem;color:var(--muted);margin:13px 0 5px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#fff;color:var(--ink)}
-input.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
+input.amount{font:600 1.6rem Anuphan,sans-serif;text-align:right}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0;pointer-events:none}
@@ -59,11 +59,11 @@ input.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
 .step button{border:0;background:#f4ede0;width:46px;height:46px;font:600 1.2rem Mitr,sans-serif;cursor:pointer;color:var(--ink)}
-.step input{border:0;text-align:center;font:600 1.2rem Mitr,sans-serif;padding:0;border-radius:0}
+.step input{border:0;text-align:center;font:600 1.2rem Anuphan,sans-serif;padding:0;border-radius:0}
 .total{display:flex;justify-content:space-between;align-items:baseline;background:#eef4e2;border-radius:12px;padding:10px 12px;margin-top:12px}
-.total b{font:600 1.4rem Mitr,sans-serif}
+.total b{font:600 1.4rem Anuphan,sans-serif}
 .tabs{display:flex;gap:2px;background:#efe7d8;border-radius:999px;padding:3px;margin-bottom:10px;overflow-x:auto}
-.tabs a{flex:1;text-align:center;border-radius:999px;padding:7px 9px;font:500 .84rem Mitr,sans-serif;text-decoration:none;white-space:nowrap}
+.tabs a{flex:1;text-align:center;border-radius:999px;padding:7px 9px;font:600 .84rem Anuphan,sans-serif;text-decoration:none;white-space:nowrap}
 .tabs a.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .mnav b{font:600 1rem Mitr,sans-serif}
@@ -72,7 +72,7 @@ input.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
 .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .line2{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:.92rem;border-bottom:1px dashed var(--line)}
 .line2:last-child{border-bottom:0}
-.line2.t{font:600 1.05rem Mitr,sans-serif;border-top:2px solid var(--line);border-bottom:0;margin-top:4px;padding-top:9px}
+.line2.t{font:600 1.05rem Anuphan,sans-serif;border-top:2px solid var(--line);border-bottom:0;margin-top:4px;padding-top:9px}
 .chk{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
 .chk:last-child{border-bottom:0}
 .chk .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 .78rem Mitr,sans-serif;background:#efe7d8}
@@ -85,12 +85,12 @@ input.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
 .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 1rem Mitr,sans-serif;color:#fff;flex:none}
 .pt .t{font-weight:600;font-size:.94rem}
 .pt .s{font-size:.75rem;color:var(--muted);line-height:1.4}
-.pt .m{text-align:right;font:600 1.1rem Mitr,sans-serif}
+.pt .m{text-align:right;font:600 1.1rem Anuphan,sans-serif}
 .paid{display:block;margin:4px 0 0 auto;font-size:.72rem;border-radius:99px;padding:3px 9px;background:#efe7d8;border:0;cursor:pointer;color:var(--ink)}
 .paid.on{background:#e3f1e8;color:var(--good)}
 .rv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;font-size:.9rem}
 .rv .s{font-size:.74rem;color:var(--muted)}
-.rv .m{font:500 1rem Mitr,sans-serif;grid-row:1/span 2;grid-column:2;text-align:right}
+.rv .m{font:600 1rem Anuphan,sans-serif;grid-row:1/span 2;grid-column:2;text-align:right}
 .rv .b{grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-top:6px}
 .rv .b form{display:flex;gap:6px;flex:1}
 .rv .b input{padding:6px 10px;font-size:.84rem}
@@ -110,7 +110,7 @@ input.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
 .bar{height:10px;border-radius:5px;background:#efe7d8;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--peach)}
 .cat{display:grid;grid-template-columns:88px 1fr 70px;gap:8px;align-items:center;font-size:.85rem;margin:6px 0}
-.cat span:last-child{text-align:right;font-family:Mitr,sans-serif}
+.cat span:last-child{text-align:right;font-family:Anuphan,sans-serif;font-weight:600}
 .center{text-align:center;padding:40px 24px}
 .center .big{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:#eef4e2;color:var(--good)}
 .center .big svg{width:40px;height:40px}
@@ -138,7 +138,7 @@ input.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
   .side .lg{width:56px;height:38px;background:var(--cream);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
   .side .brand b{font:600 .95rem Mitr,sans-serif;display:block}
   .side .brand small{opacity:.7;font-size:.78rem}
-  .side nav{display:grid;gap:2px;overflow:auto;align-content:start}
+  .side nav{display:grid;gap:2px;overflow:auto;align-content:start;flex:1;min-height:0}
   .side .grp{font-size:.72rem;letter-spacing:.06em;opacity:.55;padding:14px 12px 4px}
   .side a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--cream);text-decoration:none;font-size:.95rem;opacity:.86}
   .side a:hover{background:rgba(255,246,230,.08);opacity:1}
@@ -149,7 +149,8 @@ input.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
   .side .who{display:flex;align-items:center;gap:10px;padding:8px 12px}
   .side .who .av{width:34px;height:34px;font-size:.9rem}
   .side .who small{display:block;opacity:.7;font-size:.72rem}
-  .wrap{max-width:1240px;margin:0}
+  .wrap{max-width:none;margin:0}
+  .bd{max-width:1500px}
   .hd{position:sticky;top:0;z-index:5;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:14px}
   .hd h1{font-size:1.3rem;flex:1}
   .hd-acts{display:flex;align-items:center;gap:10px}
@@ -164,6 +165,7 @@ input.amount{font:600 1.6rem Mitr,sans-serif;text-align:right}
   .tile strong{font-size:1.6rem}
   .tile.dark strong{font-size:1.6rem}
   .narrow{max-width:560px}
+  .narrow form>.btn.full:last-child{position:sticky;bottom:14px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
   .card{padding:11px 14px}
   .sec:first-child{margin-top:0}
   .cols>div>.sec:first-child{margin-top:18px}
