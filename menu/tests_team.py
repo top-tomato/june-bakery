@@ -523,3 +523,8 @@ class McpTests(TestCase):
         money = self.call("k-read-0123456789", "shop_money", {})["structuredContent"]
         self.assertEqual(money["invested"], 1892)
         self.assertEqual(self.ro.logs.count() + self.rw.logs.count(), 4)
+
+
+class McpSlashTests(TestCase):
+    def test_url_without_slash_works(self) -> None:
+        self.assertEqual(self.client.post("/mcp", "{}", content_type="application/json").status_code, 401)  # not a 301

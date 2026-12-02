@@ -15,7 +15,8 @@ urlpatterns = [
     path("admin/shop/", include("menu.backoffice_urls")),  # หลังร้าน (staff)
     path("admin/", admin.site.urls),
     path("team/", include("menu.team_urls")),
-    path("mcp/", mcp.endpoint, name="mcp"),  # AI agents (menu/mcp.py) · key from /team/members/  # หลังร้านสำหรับทีมงาน เปิดใน LINE (LIFF) หรือเบราว์เซอร์
+    path("mcp/", mcp.endpoint, name="mcp"),
+    path("mcp", mcp.endpoint),  # `claude mcp add` may save the URL without the slash; a POST can't follow the 301  # AI agents (menu/mcp.py) · key from /team/members/  # หลังร้านสำหรับทีมงาน เปิดใน LINE (LIFF) หรือเบราว์เซอร์
     # รูป โมเดล 3D และวิดีโอที่อัปโหลดผ่าน admin เว็บนี้เล็กพอให้ Django ส่งไฟล์เองได้ ไม่ต้องมี web server แยก
     # (serve_media รองรับ Range ซึ่ง Safari บน iPhone ต้องใช้ตอนเล่นวิดีโอ)
     re_path(r"^media/(?P<path>.*)$", serve_media),

@@ -50,7 +50,9 @@
 <div class="box">
   {% if agent_key %}<div class="msg success" style="margin:0 0 10px">กุญแจของ "{{ agent_key.0 }}" · คัดลอกเก็บไว้ตอนนี้ ปิดหน้านี้แล้วจะไม่เห็นอีก
     <input id="akey" readonly value="{{ agent_key.1 }}" style="margin-top:6px;font-family:monospace;font-size:.8rem">
-    <p class="note" style="margin:6px 0 0">Claude Code: <code style="font-size:.75rem;word-break:break-all">claude mcp add --transport http june {{ mcp_url }} --header "Authorization: Bearer {{ agent_key.1 }}"</code></p></div>{% endif %}
+    <p class="note" style="margin:8px 0 4px">วางใน Terminal (แอป Terminal ของ Mac ไม่ใช่แชต Claude):</p>
+    <textarea id="acmd" readonly rows="3" style="font-family:monospace;font-size:.78rem">claude mcp add --transport http june {{ mcp_url }} --header "Authorization: Bearer {{ agent_key.1 }}"</textarea>
+    <button type="button" class="btn sm" style="margin-top:6px" onclick="navigator.clipboard.writeText(document.getElementById('acmd').value).then(()=>this.textContent='คัดลอกแล้ว')">คัดลอกคำสั่ง</button></div>{% endif %}
   {% for a in agents %}<form method="post" class="billrow">{% csrf_token %}<input type="hidden" name="act" value="agent_off"><input type="hidden" name="pk" value="{{ a.pk }}">
     <b>{{ a.name }}</b><small class="s">{% if a.can_write %}อ่าน + เพิ่มรายจ่าย (เข้ารอตรวจ){% else %}อ่านอย่างเดียว{% endif %} · ใช้ล่าสุด {{ a.last_used|date:"j M H:i"|default:"ยังไม่เคย" }}</small>
     <button class="btn ghost sm" style="color:var(--bad)">ปิดกุญแจ</button></form>{% empty %}<p class="note" style="margin:0">ยังไม่มี</p>{% endfor %}
