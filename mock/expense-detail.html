@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · รายละเอียดรายจ่าย</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Click a row in รายการทั้งหมด -> this page: the facts, the slip next to them, and (optional) the lines on the receipt.
+   Lines: name · price · หมวด · tick "ไม่ใช่ของร้าน" for crossed-out items. The total of the shop lines = the expense amount. */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.side{display:none}
+header{background:var(--green);color:var(--cream);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font:600 1.15rem Mitr,sans-serif;flex:1}
+main{padding:14px 14px 70px}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin-bottom:14px}
+.sec{font:600 .92rem Mitr,sans-serif;margin:4px 2px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.sec small{font:400 .8rem Anuphan,sans-serif;color:var(--muted)}
+.big{font:600 2rem Anuphan,sans-serif;color:var(--bad)}
+.facts{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;font-size:.92rem;margin-top:10px}
+.facts dt{color:var(--muted)}
+.tag{display:inline-block;font-size:.74rem;line-height:1.5;border-radius:99px;padding:1px 9px;background:#efe7d8}
+.tag.inv{background:#e6eef4;color:#3d6683}.tag.w{background:#fdf0d5;color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:600;font-size:.74rem;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px dashed var(--line)}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr.x td{color:#b3aa9a;text-decoration:line-through}
+tr.x td.keep{text-decoration:none}
+tfoot td{border-bottom:0;font-weight:600;padding-top:10px}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sum span{font-size:.82rem;background:#f4ede0;border-radius:99px;padding:3px 10px}
+.ok{color:var(--good);font-size:.82rem;margin-top:8px}
+.slip{width:100%;border-radius:12px;border:1px solid var(--line);background:#f4f0e8;aspect-ratio:3/4;display:grid;place-items:center;color:var(--muted);font-size:.85rem}
+.btn{border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:500 .85rem Mitr,sans-serif;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.good{background:var(--good)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.banner{position:fixed;right:14px;bottom:14px;background:#2a2a2a;color:#f2ece0;font-size:.8rem;border-radius:12px;padding:8px 12px;max-width:340px;line-height:1.5}
+@media (min-width:900px){
+  body{padding-left:248px}
+  .side{display:block;position:fixed;left:0;top:0;bottom:0;width:248px;background:var(--green)}
+  header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line);padding:16px 28px}
+  main{padding:22px 28px 70px;max-width:1320px;margin:0 auto}
+  .cols{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}
+}
+</style>
+</head>
+<body>
+<div class="side"></div>
+<header><h1>รายละเอียดรายจ่าย</h1><div class="acts"><button class="btn ghost">แก้</button><button class="btn good">ถูกต้อง</button></div></header>
+<main>
+<div class="cols">
+<div>
+  <div class="box">
+    <small style="color:var(--muted)">ของจาก Makro</small>
+    <div class="big">−1,892 บาท</div>
+    <dl class="facts">
+      <dt>วันที่</dt><dd>พุธ 2 ธ.ค. 2569 · 19:11</dd>
+      <dt>หมวด</dt><dd>วัตถุดิบ</dd>
+      <dt>ใครออกเงิน</dt><dd>จูน · <span class="tag inv">ลงทุน (ไม่ต้องคืน)</span></dd>
+      <dt>จ่ายด้วย</dt><dd>QR กสิกร (ตามใบเสร็จ)</dd>
+      <dt>กรอกโดย</dt><dd>ท๊อป · 2 ธ.ค. 21:10</dd>
+      <dt>สถานะ</dt><dd><span class="tag w">รอตรวจ</span></dd>
+    </dl>
+  </div>
+
+  <div class="sec">ของในใบเสร็จ <small>ไม่ต้องกรอกก็ได้ · กรอกแล้วรายงานตามหมวดแม่นขึ้น</small></div>
+  <div class="box">
+    <table>
+      <thead><tr><th>ของ</th><th>หมวด</th><th class="r">บาท</th></tr></thead>
+      <tbody>
+        <tr><td>คาร์เนชัน นมข้นหวาน 2 กก.</td><td>วัตถุดิบ</td><td class="r">126</td></tr>
+        <tr><td>ปรุงทิพย์ เกลือ 1 กก.</td><td>วัตถุดิบ</td><td class="r">18</td></tr>
+        <tr><td>UFM แป้งเค้ก พัดโบก 1 กก. ×10</td><td>วัตถุดิบ</td><td class="r">480</td></tr>
+        <tr><td>BF ผงฟู ดับเบิ้ลแอ็คติ้ง 1 กก.</td><td>วัตถุดิบ</td><td class="r">129</td></tr>
+        <tr><td>SB ฟองน้ำแอนตี้แบค ×3</td><td>อื่น ๆ</td><td class="r">50</td></tr>
+        <tr><td>คิงส์สเตลล่า น้ำยาเช็ดกระจก ×2</td><td>อื่น ๆ</td><td class="r">110</td></tr>
+        <tr><td>มิตรผล น้ำตาลทรายขาว 1 กก. ×5</td><td>วัตถุดิบ</td><td class="r">135</td></tr>
+        <tr><td>ARO ถุงหูหิ้วใส 9×18"</td><td>กล่อง/ถุง</td><td class="r">109</td></tr>
+        <tr><td>GAZU แก๊สกระป๋อง ×3</td><td>อื่น ๆ</td><td class="r">112</td></tr>
+        <tr class="x"><td>(ขีดทับ)</td><td class="keep"><span class="tag">ไม่ใช่ของร้าน</span></td><td class="r">85</td></tr>
+        <tr class="x"><td>(ขีดทับ)</td><td class="keep"><span class="tag">ไม่ใช่ของร้าน</span></td><td class="r">55</td></tr>
+        <tr><td>โอลีน น้ำมันปาล์ม 1 ลิตร ×12</td><td>วัตถุดิบ</td><td class="r">623</td></tr>
+      </tbody>
+      <tfoot><tr><td>ของร้าน</td><td></td><td class="r">1,892</td></tr></tfoot>
+    </table>
+    <div class="sum"><span>วัตถุดิบ 1,511</span><span>กล่อง/ถุง 109</span><span>อื่น ๆ 272</span><span>ไม่ใช่ของร้าน 140</span></div>
+    <p class="ok">ยอดของร้าน 1,892 ตรงกับยอดรายจ่าย · ใบเสร็จรวม 2,032</p>
+  </div>
+</div>
+<div>
+  <div class="sec">ใบเสร็จ <small>แตะเพื่อดูเต็มจอ</small></div>
+  <div class="slip">รูปใบเสร็จ Makro</div>
+</div>
+</div>
+</main>
+<div class="banner">mock · กดแถวในรายการทั้งหมด = เปิดหน้านี้ · ตัวเลขคือใบเสร็จ Makro จริง</div>
+</body>
+</html>
