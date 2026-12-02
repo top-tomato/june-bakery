@@ -6,6 +6,9 @@ primary_region = "sin"
   DJANGO_ALLOWED_HOSTS = "junedessert.com,www.junedessert.com,june-bakery.fly.dev"
   CANONICAL_HOST = "junedessert.com"
   LINE_OA_ID = "@561hgrea"
+  # ล็อกอินหน้าทีมงาน /team/ ด้วย LINE (LIFF) ไม่ใช่ความลับ
+  LIFF_ID = "2012925417-Bv0gijQk"
+  LINE_LOGIN_CHANNEL_ID = "2012925417"
 
 # ดิสก์ถาวร เก็บฐานข้อมูลและไฟล์ที่อัปโหลด
 [[mounts]]
