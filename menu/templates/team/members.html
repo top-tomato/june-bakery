@@ -5,6 +5,8 @@
   <button class="btn sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('inv').value).then(()=>this.textContent='คัดลอกแล้ว')">คัดลอกลิงก์</button>
   {% if not liff %}<p class="note">ยังไม่ได้ตั้ง LIFF ลิงก์นี้จะใช้ได้หลังร้านตั้งค่า LINE Login เสร็จ</p>{% endif %}</div>{% endif %}
 {% if not has_acct %}<p class="msg error" style="margin:0 0 10px">ยังไม่มีใครเป็นนักบัญชี · ต้องมีอย่างน้อย 1 คน</p>{% endif %}
+<div class="cols">
+<div>
 {% for p in people %}<div class="tm {% if not p.user.is_active %}off{% endif %}"><span class="av" style="background:{{ p.color }}">{{ p.initial }}</span><div>
   <b>{{ p.name }}</b>{% if p.is_partner %} <span class="chip">หุ้น {{ p.share_pct|floatformat:"-2" }}%</span>{% endif %}
   <div class="perms">{% for f, label, on in p.flags %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="perm"><input type="hidden" name="pk" value="{{ p.pk }}"><input type="hidden" name="f" value="{{ f }}"><button class="perm{% if on %} on{% endif %}" aria-pressed="{% if on %}true{% else %}false{% endif %}">{{ label }}</button></form>{% endfor %}</div>
@@ -17,6 +19,8 @@
 </div></div>{% empty %}<p class="note">ยังไม่มีใครในทีม</p>{% endfor %}
 <p class="note">หุ้นส่วน {{ n_partners }} คน · รวม <b style="color:{% if total_pct == 100 %}var(--good){% else %}var(--bad){% endif %}">{{ total_pct|floatformat:"-2" }}%</b> (ต้องได้ 100%)</p>
 
+</div>
+<div>
 <div class="sec">เพิ่มคน</div>
 <form method="post" class="box">{% csrf_token %}<input type="hidden" name="act" value="add">
   <label class="f" for="nm" style="margin-top:0">ชื่อเล่น</label><input id="nm" name="name" maxlength="40" required placeholder="เช่น เมร์">
@@ -28,4 +32,6 @@
 <div class="sec">กันกำไรไว้ในร้าน</div>
 <form method="post" class="box" style="display:flex;gap:8px;align-items:center">{% csrf_token %}<input type="hidden" name="act" value="keep">
   <input name="v" inputmode="numeric" value="{{ keep_pct }}" style="width:80px"> % ของกำไรทุกเดือน ก่อนแบ่งหุ้นส่วน <button class="btn ghost sm">บันทึก</button></form>
+</div>
+</div>
 {% endblock %}

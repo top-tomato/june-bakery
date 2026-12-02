@@ -1,5 +1,6 @@
 {% extends "team/base.html" %}
 {% block content %}
+<div class="narrow">
 <form method="post" enctype="multipart/form-data" id="exp">{% csrf_token %}
   <label class="f" for="amt" style="margin-top:0">จำนวนเงิน (บาท)</label>
   <input class="amount" id="amt" name="amount" inputmode="decimal" required value="{{ form.amount.value|default_if_none:'' }}" placeholder="0">
@@ -26,6 +27,7 @@
   </div>
   <button class="btn out full">บันทึก</button>
 </form>
+</div>
 {% endblock %}
 {% block js %}<script>
 const f = document.getElementById('exp')

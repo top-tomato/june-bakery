@@ -1,5 +1,6 @@
 {% extends "team/base.html" %}
 {% block content %}
+<div class="narrow">
 <form method="post" id="inc">{% csrf_token %}
   <div class="seg">
     <label><input type="radio" name="kind" value="now" {% if not o or o.kind == 'now' %}checked{% endif %}><span>ขายเลย</span></label>
@@ -33,6 +34,7 @@
   <label class="f" for="note">จด (ถ้ามี)</label><input id="note" name="note" maxlength="160" value="{{ o.note|default:'' }}" placeholder="เช่น ขอแยกถุง มัดจำแล้ว 500">
   <button class="btn in full">บันทึก</button>
 </form>
+</div>
 {% endblock %}
 {% block js %}<script>
 const f = document.getElementById('inc'), q = document.getElementById('qty'), up = document.getElementById('up'), tot = document.getElementById('tot')

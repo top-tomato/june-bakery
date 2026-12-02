@@ -8,6 +8,8 @@
   <div class="tile"><small>ขายได้</small><strong>{{ mb.boxes }} <span style="font-size:.85rem">กล่อง</span></strong></div>
   <div class="tile"><small>ต้นทุนต่อกล่อง</small><strong>{% if mb.cost_per_box is not None %}{{ mb.cost_per_box }}{% else %}-{% endif %}</strong></div>
 </div>
+<div class="cols even">
+<div>
 {% if mine %}
 <div class="sec">เงินของฉัน (หุ้น {{ mine.pct|floatformat:"-2" }}%)</div>
 <div class="box">
@@ -18,6 +20,10 @@
 </div>
 <p class="note">{% if mine.payout %}<span class="chip g">โอนแล้ว {{ mine.payout.paid_at|date:"j M" }}</span>{% elif mb.closed %}ปิดยอดแล้ว รอโอน{% else %}ตัวเลขเปลี่ยนได้จนกว่านักบัญชีจะปิดยอด{% endif %}</p>
 {% endif %}
+</div>
+<div>
 {% if history %}<div class="sec">เดือนก่อน ๆ</div>
 {% for label, p in history %}<div class="card"><div>{{ label }}</div><div class="s"><span class="chip g" style="margin:0">โอนแล้ว {{ p.paid_at|date:"j M" }}</span></div><div class="m">{{ p.total|floatformat:0|intcomma }}</div></div>{% endfor %}{% endif %}
+</div>
+</div>
 {% endblock %}

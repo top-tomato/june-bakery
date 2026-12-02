@@ -20,13 +20,49 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M8 15h3"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/></symbol>
+  <symbol id="i-rcpt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 10 6 4h12l2 6M4 10h16v10H4ZM9 20v-5h6v5"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.6 3.2-5.4 6-5.4s5.2 1.8 6 5.4M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.8c1.6.6 2.6 2.4 3 5.2"/></symbol>
 </svg>
+{% if tm and tm.any_perm %}
+{% url 'team:home' as u_home %}{% url 'team:income' as u_in %}{% url 'team:expense' as u_out %}{% url 'team:shop' as u_shop %}{% url 'team:review' as u_rv %}{% url 'team:prep' as u_prep %}{% url 'team:mine' as u_mine %}{% url 'team:ledger' as u_led %}{% url 'team:close' as u_close %}{% url 'team:split' as u_split %}{% url 'team:tax' as u_tax %}{% url 'team:members' as u_mem %}
+<aside class="side" aria-label="เมนูทีมงาน">
+  <div class="brand"><div class="lg" role="img" aria-label="June" style="-webkit-mask-image:url('{% static 'backoffice/login-logo.png' %}');mask-image:url('{% static 'backoffice/login-logo.png' %}')"></div><div><b>ทีมงาน · บัญชี</b><small>June Bakery</small></div></div>
+  <nav>
+    <a href="{{ u_home }}"{% if request.path == u_home %} class="on"{% endif %}><svg class="i"><use href="#i-home"/></svg>หน้าหลัก</a>
+    {% if tm.can_income or tm.can_expense %}<div class="grp">จด</div>{% endif %}
+    {% if tm.can_income %}<a href="{{ u_in }}"{% if request.path == u_in %} class="on"{% endif %}><svg class="i"><use href="#i-in"/></svg>+ รายรับ</a>{% endif %}
+    {% if tm.can_expense %}<a href="{{ u_out }}"{% if request.path == u_out %} class="on"{% endif %}><svg class="i"><use href="#i-out"/></svg>+ รายจ่าย</a>{% endif %}
+    {% if tm.can_income %}<a href="{{ u_prep }}"{% if request.path == u_prep %} class="on"{% endif %}><svg class="i"><use href="#i-list"/></svg>ต้องเตรียม{% if badges.prep %}<span class="badge">{{ badges.prep }} วันนี้</span>{% endif %}</a>{% endif %}
+    {% if tm.can_income or tm.can_expense or tm.is_accountant %}<a href="{{ u_mine }}"{% if request.path == u_mine %} class="on"{% endif %}><svg class="i"><use href="#i-user"/></svg>ที่ฉันจด</a>{% endif %}
+    {% if tm.is_partner %}<div class="grp">หุ้นส่วน</div><a href="{{ u_shop }}"{% if request.path == u_shop %} class="on"{% endif %}><svg class="i"><use href="#i-coin"/></svg>เงินของฉัน</a>{% endif %}
+    {% if tm.is_accountant %}<div class="grp">นักบัญชี</div>
+    <a href="{{ u_rv }}"{% if request.path == u_rv %} class="on"{% endif %}><svg class="i"><use href="#i-check"/></svg>รอตรวจ{% if badges.review %}<span class="badge">{{ badges.review }}</span>{% endif %}</a>
+    <a href="{{ u_led }}"{% if request.path == u_led %} class="on"{% endif %}><svg class="i"><use href="#i-book"/></svg>รายการทั้งหมด</a>
+    <a href="{{ u_close }}"{% if request.path == u_close %} class="on"{% endif %}><svg class="i"><use href="#i-lock"/></svg>ปิดยอดเดือน</a>
+    <a href="{{ u_split }}"{% if request.path == u_split %} class="on"{% endif %}><svg class="i"><use href="#i-pie"/></svg>แบ่งเงิน</a>
+    <a href="{{ u_tax }}"{% if request.path == u_tax %} class="on"{% endif %}><svg class="i"><use href="#i-rcpt"/></svg>ภาษี</a>
+    <a href="{{ u_mem }}"{% if request.path == u_mem %} class="on"{% endif %}><svg class="i"><use href="#i-users"/></svg>ทีมงาน + สิทธิ์</a>{% endif %}
+  </nav>
+  <div class="me">
+    {% if request.user.is_staff %}<a href="{% url 'backoffice:summary' %}"><svg class="i"><use href="#i-shop"/></svg>หลังร้านเดิม (เมนู โปร Gallery)</a>{% endif %}
+    <div class="who"><span class="av" style="background:{{ tm.color }}">{{ tm.initial }}</span><div>{{ tm.name }}<small>{{ tm.perm_labels|join:" · " }}</small></div></div>
+  </div>
+</aside>
+{% endif %}
 <div class="wrap">
   <header class="hd">
     {% if back %}<a class="back" href="{% url back %}">‹ กลับ</a>{% endif %}
     {% block sub %}{% if tm %}<small>{{ tm.name }} · {{ tm.perm_labels|join:" · " }}</small>{% endif %}{% endblock %}
     <h1>{% block h1 %}{{ title }}{% endblock %}</h1>
+    {% if tm and tm.any_perm %}<div class="hd-acts">
+      <span class="date">{{ today_label }}</span>
+      {% if tm.can_income %}<a class="btn in" href="{% url 'team:income' %}">+ รายรับ</a>{% endif %}
+      {% if tm.can_expense %}<a class="btn out" href="{% url 'team:expense' %}">+ รายจ่าย</a>{% endif %}
+    </div>{% endif %}
   </header>
   {% for m in messages %}<p class="msg {{ m.tags }}">{{ m }}</p>{% endfor %}
   <main class="bd">{% block content %}{% endblock %}</main>

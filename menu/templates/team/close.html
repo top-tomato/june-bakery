@@ -2,6 +2,7 @@
 {% load humanize %}
 {% block content %}
 {% include "team/_mnav.html" %}
+<div class="narrow" style="max-width:760px">
 {% if mb.closed %}
 <div class="center" style="padding:20px 10px"><div class="big"><svg class="i"><use href="#i-check"/></svg></div><h2>ปิดยอด{{ mb.label }}แล้ว</h2>
 <p>{{ mc.closed_at|date:"j M Y H:i" }} · เงินสด {{ mc.cash_counted|floatformat:0|intcomma }} · บัญชีร้าน {{ mc.bank_balance|floatformat:0|intcomma }}</p></div>
@@ -20,4 +21,5 @@
 <button class="btn full" {% if unreviewed or mc.cash_counted is None or mc.bank_balance is None or not month_over %}disabled{% endif %}>{% if not month_over %}ปิดยอดได้หลังสิ้นเดือน{% elif unreviewed or mc.cash_counted is None or mc.bank_balance is None %}ทำขั้น 1–3 ให้ครบก่อน{% else %}ปิดยอด แล้วไปแบ่งเงิน{% endif %}</button></form>
 <p class="note">กำไร{{ mb.label }} {{ mb.profit|floatformat:0|intcomma }} บาท · เงินสดหรือยอดธนาคารไม่ตรงกับที่คิด ให้หารายการที่ลืมจดก่อนปิด</p>
 {% endif %}
+</div>
 {% endblock %}

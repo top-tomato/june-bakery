@@ -72,7 +72,12 @@ def team_view(perm: str | None = None) -> Callable:
 
 def ctx(request: HttpRequest, tm: TeamMember | None, title: str, back: str | None = None, **more: Any) -> dict[str, Any]:
     today = timezone.localdate()
-    return {"tm": tm, "title": title, "back": back, "today": today, "today_label": th_day(today), "liff": line_auth.enabled()} | more
+    badges = {}
+    if tm and tm.is_accountant:  # counts for the side menu on a computer
+        badges["review"] = Order.objects.filter(reviewed_at__isnull=True).count() + Expense.objects.filter(reviewed_at__isnull=True).count()
+    if tm and tm.can_income:
+        badges["prep"] = _prep_qs(today, today).filter(delivered_at__isnull=True).count()
+    return {"tm": tm, "title": title, "back": back, "today": today, "today_label": th_day(today), "liff": line_auth.enabled(), "badges": badges} | more
 
 
 def can_edit(tm: TeamMember, obj: Order | Expense) -> bool:
