@@ -59,6 +59,16 @@ h1{font:600 1.15rem Mitr;margin:2px 2px 2px}
 .tr{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
 .tr:last-child{border-bottom:0}
 .foot{font-size:.74rem;color:var(--muted);text-align:center;margin-top:16px}
+.pile{display:grid;gap:8px}
+.pl{background:#faf6ee;border-radius:12px;padding:10px 12px}
+.pl .top{display:flex;justify-content:space-between;align-items:baseline;font-size:.9rem}
+.pl .top b{font:600 1.05rem Anuphan}
+.pl small{display:block;color:var(--muted);font-size:.74rem;margin-top:2px}
+.barx{height:8px;border-radius:99px;background:#e9e1d1;margin-top:8px;overflow:hidden}
+.barx i{display:block;height:100%;border-radius:99px;background:var(--g)}
+.barx i.w{background:#c98a1b}
+.warn{margin-top:8px;font-size:.8rem;line-height:1.55;background:#fdf0d5;color:#7a5410;border-radius:10px;padding:8px 10px}
+.flow{font-size:.76rem;color:var(--muted);text-align:center;margin-top:8px}
 </style>
 </head>
 <body>
@@ -97,6 +107,15 @@ h1{font:600 1.15rem Mitr;margin:2px 2px 2px}
         <p class="why">ยังไม่เปิดขาย หุ้นส่วนจ่ายของให้ร้านไปตรง ๆ จึงยังไม่มีเงินในร้าน ไม่ได้ติดลบ</p>
       </div>
 
+
+      <div class="sec">เงินร้าน 3 กอง <small>แบ่งจาก "เหลือในร้าน"</small></div>
+      <div class="box pile">
+        <div class="pl"><div class="top"><span>1. เงินหมุนร้าน</span><b>0</b></div><small>ค่าวัตถุดิบ ค่าเช่า ค่าจ้าง · เป้า 23,000 (ค่าประจำ 1 เดือน)</small><div class="barx"><i style="width:0"></i></div></div>
+        <div class="pl"><div class="top"><span>2. เงินสำรอง</span><b>0</b></div><small>ภาษี ของพัง เดือนที่ขายไม่ดี · กัน 10% ของยอดขาย</small><div class="barx"><i style="width:0"></i></div></div>
+        <div class="pl"><div class="top"><span>3. กำไรรอแบ่ง</span><b>0</b></div><small>แบ่งตาม % หุ้นตอนปิดยอดเดือน</small></div>
+        <div class="warn">1 ม.ค. ต้องจ่ายค่าเช่า + ค่าจ้าง 23,000 แต่เงินหมุนมี 0 · ถ้ายังขายไม่พอ หุ้นส่วนลงเพิ่มตามหุ้น: จูน 9,200 · เจม 9,200 · ท๊อป 4,600</div>
+      </div>
+
       <div class="sec">ลงเงินตามหุ้น <small>ครบทุกคน</small></div>
       <div class="box">
         <div class="p"><span>จูน <small>40%</small></span><span>9,000</span><span class="chip">ครบ</span></div>
@@ -123,6 +142,33 @@ h1{font:600 1.15rem Mitr;margin:2px 2px 2px}
       </div>
 
       <p class="foot">ดูอย่างเดียว · แก้ไขได้ที่หน้านักบัญชี</p>
+    </div>
+  </div>
+</div>
+
+<div>
+  <p class="cap">ตัวอย่าง: เปิดร้านแล้ว ขายได้ 60,000</p>
+  <div class="phone">
+    <div class="lbar"><span>✕</span><b>June · สรุปหุ้นส่วน</b><span></span></div>
+    <div class="page">
+      <h1>สรุปหุ้นส่วน</h1>
+      <p class="sub">ตัวอย่างตัวเลขสมมติ</p>
+      <div class="box">
+        <div class="eq">
+          <div class="t"><small>ขายได้</small><b>60,000</b></div>
+          <div class="t"><small>หุ้นส่วนลงเงิน</small><b>+22,500</b></div>
+          <div class="t"><small>ใช้ไป</small><b>−52,500</b></div>
+          <div class="t res"><small>เหลือในร้าน</small><b>30,000 บาท</b></div>
+        </div>
+      </div>
+      <div class="sec">เงินร้าน 3 กอง <small>รวม 30,000</small></div>
+      <div class="box pile">
+        <div class="pl"><div class="top"><span>1. เงินหมุนร้าน</span><b>23,000</b></div><small>เป้า 23,000 · ครบ</small><div class="barx"><i style="width:100%"></i></div></div>
+        <div class="pl"><div class="top"><span>2. เงินสำรอง</span><b>6,000</b></div><small>10% ของยอดขาย 60,000</small><div class="barx"><i style="width:100%"></i></div></div>
+        <div class="pl"><div class="top"><span>3. กำไรรอแบ่ง</span><b>1,000</b></div><small>จูน 400 · เจม 400 · ท๊อป 200 · แบ่งตอนปิดยอด</small></div>
+        <p class="flow">ขายได้ → จ่ายค่าใช้จ่าย → กันสำรอง 10% → เติมเงินหมุนให้ถึงเป้า → ที่เหลือแบ่ง</p>
+      </div>
+      <p class="foot">ระบบแบ่งให้เอง ไม่ต้องโอนแยกบัญชีก็ได้ (หรือจะเปิดบัญชีแยก 3 บัญชีจริงก็ได้)</p>
     </div>
   </div>
 </div>
