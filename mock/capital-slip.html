@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · โอนเงินลงทุน แนบสลิป + log</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* หน้าเงินลงทุน: กด "โอนแล้ว" -> แนบสลิป (บังคับ) + วันเวลาโอน -> บันทึก
+   ทุกการกระทำลง log: บันทึก / ยกเลิก (ไม่ลบจริง ต้องใส่เหตุผล) พร้อมชื่อคนกดและเวลา */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.side{display:none}
+header{background:var(--green);color:var(--cream);padding:14px 16px}
+header h1{font:600 1.15rem Mitr,sans-serif}
+main{padding:14px 14px 80px}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin-bottom:14px}
+.sec{font:600 .92rem Mitr,sans-serif;margin:4px 2px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec small{font:400 .8rem Anuphan,sans-serif;color:var(--muted)}
+.s{display:block;color:var(--muted);font-size:.8rem}
+.amt{font:600 1.25rem Anuphan,sans-serif;white-space:nowrap}
+.btn{border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:500 .85rem Mitr,sans-serif;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.good{background:var(--good)}
+.btn:disabled{opacity:.4;cursor:default}
+.pay{border-bottom:1px dashed var(--line);padding:12px 0}
+.pay:last-child{border-bottom:0}
+.pay .row{display:flex;align-items:center;gap:12px}
+.pay .row>div:first-child{flex:1;min-width:0}
+.form{margin-top:12px;background:#faf6ee;border-radius:14px;padding:12px;display:grid;gap:10px}
+.form label{font-size:.8rem;color:var(--muted);display:grid;gap:4px}
+.form input[type=datetime-local]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #cdbfa6;border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;background:#fff;cursor:pointer}
+.thumb{width:54px;height:70px;border-radius:8px;background:linear-gradient(160deg,#7fb79c,#4f8f74);flex:none;display:grid;place-items:center;color:#fff;font-size:.7rem}
+.drop.empty .thumb{background:#efe7d8;color:var(--muted)}
+.form .acts{display:flex;gap:8px;justify-content:flex-end}
+.hint{font-size:.78rem;color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{text-align:left;font-weight:600;font-size:.74rem;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 6px;border-bottom:1px dashed var(--line);vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}
+.mini{width:30px;height:40px;border-radius:5px;background:linear-gradient(160deg,#7fb79c,#4f8f74);display:inline-block;vertical-align:middle;cursor:pointer}
+.tag{display:inline-block;font-size:.74rem;line-height:1.5;border-radius:99px;padding:1px 9px;background:#efe7d8;white-space:nowrap}
+.tag.g{background:#e3f1e7;color:var(--good)}.tag.x{background:#f7e3de;color:var(--bad)}
+tr.void td{color:#b3aa9a}
+tr.void td.amtc{text-decoration:line-through}
+.done{display:flex;align-items:center;gap:8px;color:var(--good);font-size:.9rem}
+.link{background:none;border:0;color:var(--bad);font:inherit;font-size:.78rem;cursor:pointer;padding:0;text-decoration:underline}
+.banner{position:fixed;right:14px;bottom:14px;background:#2a2a2a;color:#f2ece0;font-size:.8rem;border-radius:12px;padding:8px 12px;max-width:360px;line-height:1.5}
+/* phone: log table becomes stacked rows */
+@media (max-width:640px){
+  table.log thead{display:none}
+  table.log tr{display:grid;grid-template-columns:38px 1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+  table.log td{border:0;padding:0}
+  table.log td.sl{grid-row:span 3}
+  table.log td.r{grid-column:3;grid-row:1}
+}
+@media (min-width:900px){
+  body{padding-left:248px}
+  .side{display:block;position:fixed;left:0;top:0;bottom:0;width:248px;background:var(--green)}
+  header{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line);padding:16px 28px}
+  main{padding:22px 28px 80px;max-width:1320px;margin:0 auto}
+  .cols{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;align-items:start}
+}
+</style>
+</head>
+<body>
+<div class="side"></div>
+<header><h1>เงินลงทุน</h1></header>
+<main>
+<div class="cols">
+<div>
+  <div class="sec">ต้องโอนให้กัน</div>
+  <div class="box">
+    <!-- row 1: form open -->
+    <div class="pay">
+      <div class="row">
+        <div><b>เจมส์ → จูน</b><small class="s">เจมส์โอนเข้าบัญชีจูน</small></div>
+        <div class="amt">8,000</div>
+      </div>
+      <div class="form">
+        <div class="drop"><div class="thumb">สลิป</div><div><b>สลิป 8,000.jpg</b><small class="s">แตะเพื่อเปลี่ยนรูป</small></div></div>
+        <label>โอนเมื่อ<input type="datetime-local" value="2026-12-03T10:12"></label>
+        <div class="acts"><button class="btn ghost">ยกเลิก</button><button class="btn good">บันทึกว่าโอนแล้ว</button></div>
+      </div>
+    </div>
+    <!-- row 2: form open, no slip yet -->
+    <div class="pay">
+      <div class="row">
+        <div><b>ท๊อป → จูน</b><small class="s">ท๊อปโอนเข้าบัญชีจูน</small></div>
+        <div class="amt">4,500</div>
+      </div>
+      <div class="form">
+        <div class="drop empty"><div class="thumb">+</div><div><b>แนบสลิป</b><small class="s">ถ่ายรูปหรือเลือกจากอัลบั้ม</small></div></div>
+        <label>โอนเมื่อ<input type="datetime-local" value="2026-12-03T10:12"></label>
+        <p class="hint">ต้องแนบสลิปก่อนถึงบันทึกได้</p>
+        <div class="acts"><button class="btn ghost">ยกเลิก</button><button class="btn good" disabled>บันทึกว่าโอนแล้ว</button></div>
+      </div>
+    </div>
+  </div>
+  <p style="font-size:.8rem;color:var(--muted);margin:0 4px 14px">ก่อนกด แต่ละแถวมีแค่ปุ่ม "โอนแล้ว" · กดแล้วช่องแนบสลิปถึงเปิด</p>
+
+  <div class="sec">หลังบันทึกครบ</div>
+  <div class="box"><div class="done">ทุกคนลงทุนครบตาม % หุ้นแล้ว ไม่ต้องโอนให้กัน</div></div>
+</div>
+
+<div>
+  <div class="sec">log การโอน <small>ไม่มีการลบ · ยกเลิกได้แต่ยังเห็นอยู่</small></div>
+  <div class="box">
+    <table class="log">
+      <thead><tr><th>สลิป</th><th>โอน</th><th>โอนเมื่อ</th><th>บันทึกโดย</th><th class="r">บาท</th><th></th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="sl"><span class="mini" title="แตะเพื่อดูสลิป"></span></td>
+          <td><b>เจมส์ → จูน</b></td>
+          <td>3 ธ.ค. 69 · 10:12</td>
+          <td><small class="s">ท๊อป · 3 ธ.ค. 10:20</small></td>
+          <td class="r amtc">8,000</td>
+          <td><span class="tag g">บันทึกแล้ว</span></td>
+        </tr>
+        <tr>
+          <td class="sl"><span class="mini"></span></td>
+          <td><b>ท๊อป → จูน</b></td>
+          <td>3 ธ.ค. 69 · 10:12</td>
+          <td><small class="s">ท๊อป · 3 ธ.ค. 10:21</small></td>
+          <td class="r amtc">4,500</td>
+          <td><span class="tag g">บันทึกแล้ว</span> <button class="link">ยกเลิก</button></td>
+        </tr>
+        <tr class="void">
+          <td class="sl"><span class="mini" style="opacity:.4"></span></td>
+          <td><b>ท๊อป → จูน</b></td>
+          <td>3 ธ.ค. 69 · 10:12</td>
+          <td><small class="s">ท๊อป · 3 ธ.ค. 10:19<br>ยกเลิกโดย ท๊อป 10:20 · "กดซ้ำ"</small></td>
+          <td class="r amtc">4,500</td>
+          <td><span class="tag x">ยกเลิก</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:.8rem;color:var(--muted);margin:0 4px">แถวที่ยกเลิกไม่นับเงิน แต่ยังอยู่ใน log ให้ตรวจย้อนหลัง · ยกเลิกต้องใส่เหตุผล</p>
+</div>
+</div>
+</main>
+<div class="banner">mock · ตัวเลขคือสลิปจริง 3 ธ.ค. · แถว "ยกเลิก" เป็นตัวอย่างว่ากดผิดแล้วแก้ยังไง</div>
+</body>
+</html>
