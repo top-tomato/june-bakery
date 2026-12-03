@@ -28,7 +28,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from menu import books, line_auth, richmenu
-from menu.models import AgentLog, AgentToken, CapitalMove, ClosedDay, Expense, ExpenseItem, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
+from menu.models import AgentLog, AgentToken, CapitalMove, LinePerson, ClosedDay, Expense, ExpenseItem, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
 
 INVITE_HOURS = 24
 TH_DAYS_LONG = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
@@ -797,10 +797,31 @@ def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
                 m.user.is_active = False
                 m.user.save(update_fields=["is_active"])
                 messages.success(request, f"เอา {m.name} ออกจากทีมแล้ว")
+        elif act in ("bind", "bind_new"):
+            lp = get_object_or_404(LinePerson, pk=request.POST.get("lp"))
+            if TeamMember.objects.filter(line_user_id=lp.line_user_id).exists():
+                messages.error(request, "LINE นี้ผูกกับคนในทีมอยู่แล้ว")
+                return redirect("team:members")
+            with transaction.atomic():
+                if act == "bind_new":
+                    u = get_user_model()(username=f"team-{secrets.token_hex(5)}", is_active=True)
+                    u.set_unusable_password()  # logs in with LINE only
+                    u.save()
+                    n = TeamMember.objects.count()
+                    m = TeamMember.objects.create(user=u, name=(lp.name or "คนใหม่")[:40], color=TeamMember.COLORS[n % len(TeamMember.COLORS)])
+                elif not m or m.line_user_id:
+                    messages.error(request, "เลือกคนในทีมที่ยังไม่ผูก LINE ก่อน")
+                    return redirect("team:members")
+                m.line_user_id, m.invite_hash, m.invite_expires = lp.line_user_id, "", None
+                m.save(update_fields=["line_user_id", "invite_hash", "invite_expires"])
+                m.user.is_active = True
+                m.user.save(update_fields=["is_active"])
+            richmenu.sync_member(m)
+            messages.success(request, f'ผูก LINE "{lp.name or "-"}" กับ {m.name} แล้ว' + (" · กดเปิดสิทธิ์ให้ด้วย" if act == "bind_new" else ""))
         elif act == "richmenus":
             done = sum(richmenu.sync_member(p) for p in TeamMember.objects.exclude(line_user_id=None).select_related("user"))
             if richmenu.enabled():
-                messages.success(request, f"ตั้ง rich menu ให้ {done} คนแล้ว")
+                messages.success(request, f"ให้ {done} คนใช้เมนูหลักของร้านแล้ว" if not richmenu.PER_PERSON else f"ตั้ง rich menu ให้ {done} คนแล้ว")
             else:
                 messages.error(request, "ยังไม่ได้ตั้ง LINE_CHANNEL_ACCESS_TOKEN")
         elif act == "bill_add":
@@ -839,10 +860,13 @@ def members(request: HttpRequest, tm: TeamMember) -> HttpResponse:
         if line_auth.enabled():  # open straight inside LINE
             invite_url = f"https://liff.line.me/{settings.LIFF_ID}/link/{inv[1]}/"
     people = list(TeamMember.objects.select_related("user"))
+    bound = {p.line_user_id: p for p in people if p.line_user_id}
+    group_people = sorted(((lp, bound.get(lp.line_user_id)) for lp in LinePerson.objects.all()[:30]), key=lambda x: x[1] is not None)  # not bound yet first
+    unbound = [p for p in people if not p.line_user_id]
     for p in people:
         p.flags = [(f, label, getattr(p, f)) for f, label in TeamMember.PERMS]  # type: ignore[attr-defined]
     partners = [p for p in people if p.is_partner]
-    return render(request, "team/members.html", ctx(request, tm, "ทีมงาน", "team:home", people=people, perms=TeamMember.PERMS, invite_url=invite_url,
+    return render(request, "team/members.html", ctx(request, tm, "ทีมงาน", "team:home", people=people, group_people=group_people, unbound=unbound, perms=TeamMember.PERMS, invite_url=invite_url,
                                                     invite_for=inv[0] if inv else None, total_pct=sum((p.share_pct for p in partners), Decimal(0)),
                                                     n_partners=len(partners), keep_pct=shop_info.keep_pct, has_acct=any(p.is_accountant for p in people),
                                                     bills=MonthlyBill.objects.filter(is_active=True), cats=Expense.CATEGORIES,

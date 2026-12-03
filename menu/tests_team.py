@@ -20,6 +20,7 @@ from menu.models import (
     CapitalMove,
     Expense,
     LineGroup,
+    LinePerson,
     MonthClose,
     MonthlyBill,
     Order,
@@ -297,7 +298,18 @@ class TeamRichMenuTests(TestCase):
         patcher = mock.patch("menu.richmenu._call", side_effect=fake)
         patcher.start()
         self.addCleanup(patcher.stop)
+        on = mock.patch("menu.richmenu.PER_PERSON", True)  # switched off in the shop; the machinery stays tested
+        on.start()
+        self.addCleanup(on.stop)
         self.top = member("ท๊อป", is_accountant=True, line_user_id="U" + "a" * 32)
+
+    def test_switched_off_everyone_gets_the_shop_menu(self) -> None:
+        from menu import richmenu
+
+        with mock.patch("menu.richmenu.PER_PERSON", False):
+            self.top.can_income = True
+            self.assertTrue(richmenu.sync_member(self.top))
+        self.assertEqual(self.calls, [("DELETE", f"/user/{self.top.line_user_id}/richmenu")])
 
     def test_buttons_follow_permissions(self) -> None:
         from menu import richmenu
@@ -640,7 +652,7 @@ class PartnerSummaryTests(TestCase):
 
     @override_settings(LINE_CHANNEL_SECRET="s3cret", LINE_CHANNEL_ACCESS_TOKEN="tok", LIFF_ID="123-abc")
     def test_bot_answers_only_in_a_group_the_accountant_registered(self) -> None:
-        with mock.patch.object(line_bot, "reply") as rep:
+        with mock.patch.object(line_bot, "reply") as rep, mock.patch("menu.richmenu._call", return_value={}):
             self.assertEqual(self.post(self.said("bot"), secret="wrong").status_code, 403)
             self.assertEqual(self.post(self.said("bot")).status_code, 200)
             rep.assert_not_called()  # group not registered yet
@@ -666,3 +678,65 @@ class PartnerSummaryTests(TestCase):
     @override_settings(LINE_CHANNEL_SECRET="", LINE_CHANNEL_ACCESS_TOKEN="")
     def test_bot_is_off_without_secrets(self) -> None:
         self.assertEqual(self.post(self.said("bot")).status_code, 503)
+
+
+@override_settings(LINE_CHANNEL_SECRET="s3cret", LINE_CHANNEL_ACCESS_TOKEN="tok", LIFF_ID="123-abc")
+class GroupPeopleTests(TestCase):
+    """bot remembers who wrote in the registered group; the accountant binds them without an invite link."""
+
+    def setUp(self) -> None:
+        self.top = member("ท๊อป", is_partner=True, is_accountant=True, share_pct=Decimal(20), line_user_id="Utop")
+        self.james = member("เจมส์", is_partner=True, share_pct=Decimal(40))
+        self.james.user.is_active = False  # pressed เอาออก by mistake
+        self.james.user.save()
+        LineGroup.objects.create(group_id="Cg", by=self.top)
+        self.calls: list[tuple[str, str]] = []
+
+        def fake(method: str, url: str, body: bytes | None = None, ctype: str = "") -> dict:
+            self.calls.append((method, url))
+            return {"displayName": "Jame", "pictureUrl": "https://profile.line-scdn.net/x"} if "/member/" in url else {}
+        p = mock.patch("menu.richmenu._call", side_effect=fake)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def say(self, user: str, group: str = "Cg", kind: str = "sticker") -> None:
+        body = json.dumps({"events": [{"type": "message", "replyToken": "rt", "source": {"type": "group", "groupId": group, "userId": user}, "message": {"type": kind}}]}).encode()
+        sig = base64.b64encode(hmac.new(b"s3cret", body, hashlib.sha256).digest()).decode()
+        self.client.post("/line/webhook/", body, content_type="application/json", headers={"X-Line-Signature": sig})
+
+    def test_remembered_once_a_day_and_only_in_registered_groups(self) -> None:
+        self.say("Ujame")
+        self.say("Ujame")
+        self.say("Ustranger", group="Cother")
+        self.assertEqual(list(LinePerson.objects.values_list("line_user_id", "name")), [("Ujame", "Jame")])
+        self.assertEqual(sum("/member/" in u for _, u in self.calls), 1)
+
+    def test_bind_to_the_old_member_keeps_everything_and_needs_the_accountant(self) -> None:
+        self.say("Ujame")
+        lp = LinePerson.objects.get()
+        url = reverse("team:members")
+        page = self.client.get(url)  # not logged in
+        self.client.force_login(self.james.user)
+        self.james.user.is_active = True
+        self.james.user.save()
+        self.assertEqual(self.client.post(url, {"act": "bind", "lp": lp.pk, "pk": self.james.pk}).status_code, 403)
+        self.james.user.is_active = False
+        self.james.user.save()
+        self.client.force_login(self.top.user)
+        self.assertContains(self.client.get(url), "คนในกลุ่ม LINE")
+        self.client.post(url, {"act": "bind", "lp": lp.pk, "pk": ""})
+        self.client.post(url, {"act": "bind", "lp": lp.pk, "pk": self.james.pk})
+        self.james.refresh_from_db()
+        self.james.user.refresh_from_db()
+        self.assertEqual((self.james.line_user_id, self.james.user.is_active, self.james.share_pct), ("Ujame", True, 40))
+        self.assertContains(self.client.get(url), "ผูกกับ เจมส์ แล้ว")
+        self.client.post(url, {"act": "bind_new", "lp": lp.pk})  # already bound: nothing new
+        self.assertEqual(TeamMember.objects.count(), 2)
+        self.assertIsNotNone(page)
+
+    def test_bind_new_makes_a_member_with_no_rights(self) -> None:
+        self.say("Unew")
+        self.client.force_login(self.top.user)
+        self.client.post(reverse("team:members"), {"act": "bind_new", "lp": LinePerson.objects.get().pk})
+        m = TeamMember.objects.get(line_user_id="Unew")
+        self.assertEqual((m.name, m.any_perm, m.user.is_active), ("Jame", False, True))

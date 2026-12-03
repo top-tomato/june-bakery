@@ -333,3 +333,13 @@ a.plain{color:inherit;text-decoration:none}
 /* หน้าเปล่า (สรุปหุ้นส่วนเปิดจากกลุ่ม LINE) ไม่มีเมนูข้าง/เมนูล่าง */
 body.plain{padding-bottom:env(safe-area-inset-bottom)}
 @media (min-width:900px){body.plain{padding-left:0}body.plain .wrap{max-width:600px;margin:0 auto}}
+/* คนในกลุ่ม LINE (mock/line-group-people.html) หน้าทีมงาน */
+.gpl{margin-bottom:8px}
+.gp{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.gp:first-child{padding-top:0}.gp:last-of-type{border-bottom:0}
+.gp b{font-size:.95rem}
+.gp .s{font-size:.74rem;color:var(--muted);display:block}
+.gp .pic{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#e9e1d1;display:block}
+.gp .do{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
+.gp select{font:inherit;font-size:.82rem;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:#fff;color:var(--ink);max-width:100%}
+.gp .done{font-size:.8rem;color:var(--good)}

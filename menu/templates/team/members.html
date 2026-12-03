@@ -7,6 +7,19 @@
 {% if not has_acct %}<p class="msg error" style="margin:0 0 10px">ยังไม่มีใครเป็นนักบัญชี · ต้องมีอย่างน้อย 1 คน</p>{% endif %}
 <div class="cols">
 <div>
+{% if group_people %}<div class="sec" style="margin-top:2px">คนในกลุ่ม LINE <small>คนที่เคยพิมพ์ในกลุ่มหุ้นส่วน</small></div>
+<div class="box gpl">
+{% for lp, who in group_people %}<div class="gp">{% if lp.picture %}<img class="pic" src="{{ lp.picture }}" alt="" referrerpolicy="no-referrer" loading="lazy">{% else %}<span class="pic"></span>{% endif %}<div>
+  <b>{{ lp.name|default:"(ไม่รู้ชื่อ)" }}</b><small class="s">ชื่อใน LINE{% if not who %} · พิมพ์ล่าสุด {{ lp.seen_at|date:"j M H:i" }}{% endif %}</small>
+  {% if who %}<div class="do"><span class="done">ผูกกับ {{ who.name }} แล้ว</span></div>
+  {% else %}<form method="post" class="do">{% csrf_token %}<input type="hidden" name="lp" value="{{ lp.pk }}">
+    <select name="pk" aria-label="เป็นใครในทีม"><option value="">เป็นใครในทีม…</option>{% for p in unbound %}<option value="{{ p.pk }}">{{ p.name }}</option>{% endfor %}</select>
+    <button class="btn sm" name="act" value="bind">ผูกเลย</button><button class="btn ghost sm" name="act" value="bind_new">เพิ่มเป็นคนใหม่</button></form>{% endif %}
+</div></div>{% endfor %}
+<p class="note">ไม่เห็นชื่อ? ให้คนนั้นพิมพ์อะไรก็ได้ในกลุ่ม 1 ข้อความ แล้วรีเฟรชหน้านี้</p>
+</div>
+<div class="sec">ทีมงาน</div>
+{% endif %}
 {% for p in people %}<div class="tm {% if not p.user.is_active %}off{% endif %}"><span class="av" style="background:{{ p.color|default:'#c0705a' }}">{{ p.initial }}</span><div>
   <b>{{ p.name }}</b>{% if p.is_partner %} <span class="chip">หุ้น {{ p.share_pct|floatformat:"-2" }}%</span>{% endif %}
   <div class="perms">{% for f, label, on in p.flags %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="perm"><input type="hidden" name="pk" value="{{ p.pk }}"><input type="hidden" name="f" value="{{ f }}"><button class="perm{% if on %} on{% endif %}" aria-pressed="{% if on %}true{% else %}false{% endif %}">{{ label }}</button></form>{% endfor %}</div>
@@ -71,8 +84,8 @@
 
 <div class="sec">rich menu ใน LINE</div>
 <form method="post" class="box">{% csrf_token %}<input type="hidden" name="act" value="richmenus">
-  <p class="note" style="margin-top:0">เมนูใต้แชตของแต่ละคนเปลี่ยนเองตามสิทธิ์ตอนผูก LINE และตอนกดเปิด/ปิดสิทธิ์ · ถ้าเมนูของใครไม่ตรง กดปุ่มนี้</p>
-  <button class="btn ghost">ตั้ง rich menu ทุกคนใหม่</button></form>
+  <p class="note" style="margin-top:0">ทุกคนใช้เมนูหลักของร้าน (ตั้งใน LINE OA Manager) · ถ้าใครยังเห็นเมนูเก่าแบบแยกคน กดปุ่มนี้</p>
+  <button class="btn ghost">ให้ทุกคนใช้เมนูหลักของร้าน</button></form>
 </div>
 </div>
 {% endblock %}

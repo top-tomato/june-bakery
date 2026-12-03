@@ -3,6 +3,7 @@
 - นักบัญชีพิมพ์ "ลงทะเบียนกลุ่ม" ในกลุ่ม = bot จำกลุ่มนี้
 - ใครในกลุ่มที่ลงทะเบียนแล้วพิมพ์ "bot" (ตัวเล็กตัวใหญ่ก็ได้) = bot ตอบข้อความบรรทัดเดียว + ปุ่มลัดเหนือแป้นพิมพ์ เปิดหน้า สรุปหุ้นส่วน (LIFF /team/summary/)
 - bot ออกจากกลุ่ม = ลืมกลุ่มนั้น
+- ใครพิมพ์ในกลุ่มที่ลงทะเบียน = จำชื่อและรูป LINE ไว้ (LinePerson) นักบัญชีเลือกผูกเข้าทีมที่หน้าทีมงานได้ ไม่ต้องส่งลิงก์
 - แชต 1:1 กับลูกค้าไม่ยุ่ง ปล่อยให้ตอบในแชต OA ตามเดิม
 
 ต้องตั้ง LINE_CHANNEL_SECRET (เช็กลายเซ็น) และ LINE_CHANNEL_ACCESS_TOKEN (ตอบกลับ) ไม่ตั้ง = ปิด
@@ -14,15 +15,17 @@ import hashlib
 import hmac
 import json
 import logging
+from datetime import timedelta
 
 from django.conf import settings
-from django.templatetags.static import static
 from django.http import HttpRequest, HttpResponse
+from django.templatetags.static import static
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from menu import richmenu
-from menu.models import LineGroup, TeamMember
+from menu.models import LineGroup, LinePerson, TeamMember
 
 log = logging.getLogger(__name__)
 REPLY_URL = "https://api.line.me/v2/bot/message/reply"
@@ -75,6 +78,23 @@ def reply(token: str, *messages: dict) -> None:
         log.warning("line reply failed: %s", e)
 
 
+def remember(gid: str, uid: str) -> None:
+    """Note who wrote in the group; ask LINE for their name and picture at most once a day."""
+    if not uid.startswith("U"):
+        return
+    now = timezone.now()
+    p, _ = LinePerson.objects.get_or_create(line_user_id=uid)
+    p.seen_at = now
+    if not p.fetched_at or now - p.fetched_at > timedelta(days=1):
+        try:
+            prof = richmenu._call("GET", f"https://api.line.me/v2/bot/group/{gid}/member/{uid}")
+            p.name, p.picture = str(prof.get("displayName", ""))[:100], str(prof.get("pictureUrl", ""))[:500]
+        except richmenu.LineError as e:
+            log.warning("line profile: %s", e)
+        p.fetched_at = now
+    p.save()
+
+
 def handle(ev: dict) -> None:
     src = ev.get("source") or {}
     gid = src.get("groupId")
@@ -83,17 +103,22 @@ def handle(ev: dict) -> None:
     if ev.get("type") == "leave":
         LineGroup.objects.filter(group_id=gid).delete()
         return
-    msg = ev.get("message") or {}
-    if ev.get("type") != "message" or msg.get("type") != "text" or not ev.get("replyToken"):
+    if ev.get("type") != "message":
         return
-    said = (msg.get("text") or "").strip()
+    msg = ev["message"] if isinstance(ev.get("message"), dict) else {}
+    said = (msg.get("text") or "").strip() if msg.get("type") == "text" else ""
+    uid = src.get("userId") or ""
     if said == REGISTER:
-        tm = TeamMember.objects.filter(line_user_id=src.get("userId") or "-", is_accountant=True, user__is_active=True).first()
+        tm = TeamMember.objects.filter(line_user_id=uid or "-", is_accountant=True, user__is_active=True).first()
         if not tm:
             return  # only the accountant can; stay quiet for everyone else
         LineGroup.objects.get_or_create(group_id=gid, defaults={"by": tm})
-        reply(ev["replyToken"], text(f'ลงทะเบียนกลุ่มแล้ว พิมพ์ "{ASK}" เมื่ออยากดูยอดร้าน'))
-    elif said.lower() == ASK and LineGroup.objects.filter(group_id=gid).exists():
+        if ev.get("replyToken"):
+            reply(ev["replyToken"], text(f'ลงทะเบียนกลุ่มแล้ว พิมพ์ "{ASK}" เมื่ออยากดูยอดร้าน'))
+    if not LineGroup.objects.filter(group_id=gid).exists():
+        return
+    remember(gid, uid)  # any message, sticker or photo counts
+    if said.lower() == ASK and ev.get("replyToken"):
         reply(ev["replyToken"], summary_prompt())
 
 

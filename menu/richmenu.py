@@ -5,6 +5,9 @@
 rich menu แต่ละแบบสร้างใน LINE ครั้งเดียวแล้วจำ id ไว้ (TeamRichMenu) · ผูกให้คนนั้นด้วย link per user
 ซึ่ง LINE ให้ชนะเมนูที่ตั้งใน OA Manager · เอาสิทธิ์ออกหมด = unlink กลับไปเห็นเมนูร้านปกติ
 ไม่มี LINE_CHANNEL_ACCESS_TOKEN = ไม่ทำอะไร
+
+ปิดอยู่ (PER_PERSON = False, 3 ธ.ค. 2569): ทุกคนใช้เมนูหลักของร้านที่ตั้งใน OA Manager · sync_member จึงแค่ถอดเมนูเฉพาะคนที่ค้างอยู่
+เปิดกลับ = ตั้ง PER_PERSON = True แล้วกดปุ่มในหน้าทีมงาน
 """
 
 import json
@@ -20,6 +23,7 @@ from django.conf import settings
 log = logging.getLogger(__name__)
 
 ASSETS = Path(__file__).parent / "assets" / "richmenu"
+PER_PERSON = False  # the owner chose one shop menu for everyone
 VERSION = "1"  # bump when buttons or images change: every menu is created again in LINE
 WIDTH, HEIGHT = 2500, 843
 ORDER = ["can_income", "can_expense", "is_partner", "is_accountant"]
@@ -137,7 +141,7 @@ def sync_member(tm) -> bool:  # noqa: ANN001
         return False
     try:
         perms = perms_of(tm)
-        if perms and tm.user.is_active:
+        if PER_PERSON and perms and tm.user.is_active:
             _call("POST", f"{API}/user/{tm.line_user_id}/richmenu/{ensure_menu(perms)}")
         else:
             _call("DELETE", f"{API}/user/{tm.line_user_id}/richmenu")

@@ -713,3 +713,19 @@ class LineGroup(models.Model):
 
     def __str__(self) -> str:
         return self.group_id
+
+
+class LinePerson(models.Model):
+    """คนที่เคยพิมพ์ในกลุ่ม LINE ที่ลงทะเบียน (bot จำไว้) นักบัญชีเลือกผูกเข้าทีมได้โดยไม่ต้องส่งลิงก์"""
+
+    line_user_id = models.CharField(max_length=64, unique=True)
+    name = models.CharField("ชื่อใน LINE", max_length=100, blank=True)
+    picture = models.URLField(max_length=500, blank=True)
+    seen_at = models.DateTimeField(default=timezone.now)
+    fetched_at = models.DateTimeField(null=True, blank=True)  # profile asked from LINE
+
+    class Meta:
+        ordering = ["-seen_at"]
+
+    def __str__(self) -> str:
+        return self.name or self.line_user_id
