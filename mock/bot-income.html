@@ -21,7 +21,7 @@
   .li.last{border-bottom:0}
   .ic{width:30px;height:30px;border-radius:50%;background:var(--green);display:grid;place-items:center;flex:none}
   .ic svg{width:15px;height:15px;stroke:var(--cream);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .li span{flex:1}
+  .li .tx{flex:1}
   .li .ar{flex:none;color:var(--muted);font-size:17px}
   .new{background:#fdf0c8;margin:0 -14px;padding-left:14px;padding-right:14px}
   .ft{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
@@ -36,10 +36,15 @@
   .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
   .mon{font-size:12px;color:var(--muted);margin:10px 2px 4px;display:flex;justify-content:space-between}
   .mon:first-child{margin-top:0}
-  .e{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .e{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
   .e:last-child{border-bottom:0}
   .e b{font-weight:600;display:block}
   .e small{color:var(--muted);font-size:12px}
+  .th{width:36px;height:46px;border-radius:6px;border:1px solid var(--line);background:linear-gradient(#e8f0ec,#cfdcd5);display:block}
+  .th.none{display:grid;place-items:center;font-size:10px;color:var(--muted);background:#eef2ef}
+  .form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px}
+  .form .f{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;color:var(--muted)}
+  .form .up{border:1.5px dashed var(--green);border-radius:10px;padding:12px;margin-top:10px;text-align:center;color:var(--green);font-weight:600;background:#f3f7f4}
   .e .a{font-weight:600;color:var(--good)}
   .note{font-size:12px;color:#ccc;margin-top:12px;line-height:1.55}
   .dim{opacity:.45;font-size:12px;margin-top:10px}
@@ -58,36 +63,49 @@
   <div class="c">
     <div class="hd"><div><small>JUNE BAKERY · หุ้นส่วน</small><b>สรุปร้าน</b></div><span class="lg">June</span></div>
     <div class="bd">
-      <div class="li"><span class="ic"><svg><use href="#pie"/></svg></span><span>ยอดร้าน</span><span class="ar">›</span></div>
-      <div class="li new"><span class="ic"><svg><use href="#in"/></svg></span><span>รายรับ</span><span class="ar">›</span></div>
-      <div class="li"><span class="ic"><svg><use href="#rcpt"/></svg></span><span>รายจ่าย + ใบเสร็จ</span><span class="ar">›</span></div>
-      <div class="li last"><span class="ic"><svg><use href="#swap"/></svg></span><span>โอนให้กัน + สลิป</span><span class="ar">›</span></div>
+      <div class="li"><span class="ic"><svg><use href="#pie"/></svg></span><span class="tx">ยอดร้าน</span><span class="ar">›</span></div>
+      <div class="li"><span class="ic"><svg><use href="#in"/></svg></span><span class="tx">รายรับ</span><span class="ar">›</span></div>
+      <div class="li last"><span class="ic"><svg><use href="#rcpt"/></svg></span><span class="tx">รายจ่าย</span><span class="ar">›</span></div>
       <div class="ft">ดูอย่างเดียว · อัปเดตทุกครั้งที่เปิด</div>
     </div>
   </div>
   <div class="qr">
     <span><span class="ic"><svg><use href="#pie"/></svg></span>ยอดร้าน</span>
-    <span class="new"><span class="ic"><svg><use href="#in"/></svg></span>รายรับ</span>
+    <span><span class="ic"><svg><use href="#in"/></svg></span>รายรับ</span>
     <span><span class="ic"><svg><use href="#rcpt"/></svg></span>รายจ่าย</span>
-    <span><span class="ic"><svg><use href="#swap"/></svg></span>โอนให้กัน</span>
   </div>
-  <p class="note">"ยอดร้าน · เงิน 3 กอง" เหลือ "ยอดร้าน"<br>เพิ่มแถว "รายรับ" (ไฮไลต์เหลือง) ทั้งใน card และปุ่มกลมข้างล่าง</p>
+  <p class="note">เหลือ 3 แถว: ยอดร้าน · รายรับ · รายจ่าย<br>ปุ่มกลมข้างล่างก็ 3 ปุ่มเหมือนกัน</p>
 </div>
 
 <div class="col">
   <h2>2. หน้าสรุป: หัวข้อ "รายรับ" ใหม่</h2>
   <div class="pg">
     <p class="dim">... ยอดร้าน · เงิน 3 กอง · ลงเงินตามหุ้น ...</p>
-    <div class="sec">รายรับ <small>ออเดอร์ทั้งหมด</small></div>
+    <div class="sec">รายรับ <small>แตะรูปเพื่อดูสลิปลูกค้า</small></div>
     <div class="box">
       <div class="mon"><span>ธันวาคม 2569</span><span>4,350</span></div>
-      <div class="e"><div><b>บราวนี่ × 3</b><small>3 ธ.ค. · คุณเมย์ · LINE · โอน</small></div><span class="a">+1,050</span></div>
-      <div class="e"><div><b>ชีสเค้ก × 2</b><small>2 ธ.ค. · หน้าร้าน · เงินสด</small></div><span class="a">+900</span></div>
-      <div class="e"><div><b>ขนมกล่องงานบริษัท × 20</b><small>1 ธ.ค. · บ.เอบีซี · LINE · โอน</small></div><span class="a">+2,400</span></div>
+      <div class="e"><span class="th"></span><div><b>บราวนี่ × 3</b><small>3 ธ.ค. · คุณเมย์ · LINE · โอน</small></div><span class="a">+1,050</span></div>
+      <div class="e"><span class="th none">เงินสด</span><div><b>ชีสเค้ก × 2</b><small>2 ธ.ค. · หน้าร้าน · เงินสด</small></div><span class="a">+900</span></div>
+      <div class="e"><span class="th"></span><div><b>ขนมกล่องงานบริษัท × 20</b><small>1 ธ.ค. · บ.เอบีซี · LINE · โอน</small></div><span class="a">+2,400</span></div>
       <div class="mon"><span>พฤศจิกายน 2569</span><span>0</span></div>
     </div>
     <p class="dim">... รายจ่าย · โอนให้กัน ...</p>
   </div>
+  <p class="note">รูปซ้าย = สลิปที่ลูกค้าโอนมา แตะแล้วเปิดเต็มจอ จ่ายเงินสด = ไม่มีรูป</p>
+</div>
+
+<div class="col">
+  <h2>3. หน้า "+ รายรับ" (ตอนจดออเดอร์)</h2>
+  <div class="pg"><div class="form">
+    <div>ขนม<div class="f">บราวนี่</div></div>
+    <div style="margin-top:8px">จำนวน · ราคา<div class="f">3 กล่อง · 350</div></div>
+    <div style="margin-top:8px">จ่ายด้วย<div class="f">โอน</div></div>
+    <div class="up">+ แนบสลิปลูกค้า (ถ่ายรูป / เลือกรูป)</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">ไม่บังคับ แนบทีหลังได้ที่ "ที่ฉันจด"</div>
+  </div></div>
+  <p class="note">ช่องใหม่ในฟอร์มรายรับเดิม คนจดออเดอร์แนบสลิปได้เลย</p>
+</div>
+<div class="col" style="display:none">
   <p class="note">อยู่หน้าเดียวกัน กด "รายรับ" ใน card = เลื่อนมาตรงนี้เลย<br>ตัวเลขในภาพเป็นตัวอย่าง</p>
 </div>
 
