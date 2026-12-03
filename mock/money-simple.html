@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · เงินร้านแบบอ่านง่าย</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* เงินร้าน = บวกลบให้เห็นทีละช่อง: ขายได้ + หุ้นส่วนลงเงิน − ใช้ไป = เหลือ */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b}
+*{box-sizing:border-box;margin:0}
+body{font-family:Anuphan,system-ui,sans-serif;background:var(--paper);color:var(--ink);padding:24px 16px}
+.wrap{max-width:760px;margin:0 auto}
+.sec{font:600 1rem Mitr,sans-serif;margin:0 2px 10px;display:flex;justify-content:space-between}
+.sec a{font:400 .85rem Anuphan;color:var(--ink)}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.eq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:center;gap:8px}
+.t{background:#faf6ee;border-radius:14px;padding:12px 10px;text-align:center}
+.t small{display:block;font-size:.78rem;color:var(--muted)}
+.t b{display:block;font:600 1.35rem Anuphan;margin-top:2px}
+.t.res{background:var(--ink);color:#fff}.t.res small{color:#d7e3df}
+.op{font:600 1.3rem Anuphan;color:var(--muted)}
+.why{margin-top:14px;font-size:.9rem;line-height:1.6;background:#f4f8f5;border-radius:12px;padding:10px 12px}
+.row{display:flex;justify-content:space-between;padding:10px 2px 0;margin-top:12px;border-top:1px dashed var(--line);font-size:.92rem}
+.row small{display:block;color:var(--muted);font-size:.78rem}
+.ok{color:var(--good)}
+.cap{font-size:.8rem;color:var(--muted);margin:22px 2px 8px}
+@media (max-width:600px){
+  .eq{grid-template-columns:1fr 1fr;gap:8px}
+  .op{display:none}
+  .t.res{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="cap">ตอนนี้ (ตัวเลขจริง 3 ธ.ค.)</p>
+<div class="sec">เงินร้านตอนนี้ <a href="#">ดูรายการ · เงินลงทุน</a></div>
+<div class="box">
+  <div class="eq">
+    <div class="t"><small>ขายได้</small><b>0</b></div><div class="op">+</div>
+    <div class="t"><small>หุ้นส่วนลงเงิน</small><b>22,500</b></div><div class="op">−</div>
+    <div class="t"><small>ใช้ไป</small><b>22,500</b></div><div class="op">=</div>
+    <div class="t res"><small>เหลือในร้าน</small><b>0</b></div>
+  </div>
+  <p class="why">ยังไม่เปิดขาย หุ้นส่วนออกเงินจ่ายของให้ร้านไปตรง ๆ จึงยังไม่มีเงินเหลือในร้าน ไม่ได้ติดลบ</p>
+  <div class="row"><span>ร้านติดเงินใครไหม</span><span class="ok">ไม่ติด</span></div>
+  <div class="row"><span>หุ้นส่วนลงเงินครบตาม % ไหม</span><span class="ok">ครบ</span></div>
+</div>
+
+<p class="cap">ตัวอย่างเดือนหน้า ถ้าขายได้ 30,000 และใช้ไปอีก 25,000</p>
+<div class="box">
+  <div class="eq">
+    <div class="t"><small>ขายได้</small><b>30,000</b></div><div class="op">+</div>
+    <div class="t"><small>หุ้นส่วนลงเงิน</small><b>22,500</b></div><div class="op">−</div>
+    <div class="t"><small>ใช้ไป</small><b>47,500</b></div><div class="op">=</div>
+    <div class="t res"><small>เหลือในร้าน</small><b>5,000</b></div>
+  </div>
+  <div class="row"><span>ร้านติดเงินใครไหม<small>เมร์ออกค่ามะพร้าวไปก่อน รอร้านคืน</small></span><span style="color:var(--bad)">เมร์ 300</span></div>
+</div>
+</div>
+</body>
+</html>
