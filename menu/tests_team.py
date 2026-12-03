@@ -651,7 +651,8 @@ class PartnerSummaryTests(TestCase):
             rep.reset_mock()
             self.post(self.said(" BOT "))
             msg = rep.call_args.args[1]
-            self.assertEqual(msg["template"]["actions"][0]["uri"], "https://liff.line.me/123-abc/summary/")
+            self.assertEqual(msg["type"], "text")  # no card
+            self.assertEqual(line_bot.quick_reply()["items"][0]["action"]["uri"], "https://liff.line.me/123-abc/summary/")
             qr = line_bot.quick_reply()["items"]
             self.assertEqual([i["action"]["label"] for i in qr], ["ยอดร้าน", "รายจ่าย", "โอนให้กัน"])
             self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/?at=spend")
