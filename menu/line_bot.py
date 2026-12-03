@@ -1,7 +1,7 @@
 """Bot ของ OA ร้านในกลุ่ม LINE หุ้นส่วน (webhook ของ Messaging API)
 
 - นักบัญชีพิมพ์ "ลงทะเบียนกลุ่ม" ในกลุ่ม = bot จำกลุ่มนี้
-- ใครในกลุ่มที่ลงทะเบียนแล้วพิมพ์ "ยอด" = bot ตอบปุ่มเดียว เปิดหน้า สรุปหุ้นส่วน (LIFF /team/summary/)
+- ใครในกลุ่มที่ลงทะเบียนแล้วพิมพ์ "bot" (ตัวเล็กตัวใหญ่ก็ได้) = bot ตอบปุ่มเดียว เปิดหน้า สรุปหุ้นส่วน (LIFF /team/summary/)
 - bot ออกจากกลุ่ม = ลืมกลุ่มนั้น
 - แชต 1:1 กับลูกค้าไม่ยุ่ง ปล่อยให้ตอบในแชต OA ตามเดิม
 
@@ -26,7 +26,7 @@ from menu.models import LineGroup, TeamMember
 
 log = logging.getLogger(__name__)
 REPLY_URL = "https://api.line.me/v2/bot/message/reply"
-ASK = "ยอด"
+ASK = "bot"
 REGISTER = "ลงทะเบียนกลุ่ม"
 
 
@@ -97,7 +97,7 @@ def handle(ev: dict) -> None:
             return  # only the accountant can; stay quiet for everyone else
         LineGroup.objects.get_or_create(group_id=gid, defaults={"by": tm})
         reply(ev["replyToken"], text(f'ลงทะเบียนกลุ่มแล้ว พิมพ์ "{ASK}" เมื่ออยากดูยอดร้าน'))
-    elif said == ASK and LineGroup.objects.filter(group_id=gid).exists():
+    elif said.lower() == ASK and LineGroup.objects.filter(group_id=gid).exists():
         reply(ev["replyToken"], summary_button())
 
 

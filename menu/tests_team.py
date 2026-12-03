@@ -639,17 +639,17 @@ class PartnerSummaryTests(TestCase):
         return {"type": "message", "replyToken": "rt", "source": src, "message": {"type": "text", "text": text}}
 
     @override_settings(LINE_CHANNEL_SECRET="s3cret", LINE_CHANNEL_ACCESS_TOKEN="tok", LIFF_ID="123-abc")
-    def test_bot_answers_ยอด_only_in_a_group_the_accountant_registered(self) -> None:
+    def test_bot_answers_only_in_a_group_the_accountant_registered(self) -> None:
         with mock.patch.object(line_bot, "reply") as rep:
-            self.assertEqual(self.post(self.said("ยอด"), secret="wrong").status_code, 403)
-            self.assertEqual(self.post(self.said("ยอด")).status_code, 200)
+            self.assertEqual(self.post(self.said("bot"), secret="wrong").status_code, 403)
+            self.assertEqual(self.post(self.said("bot")).status_code, 200)
             rep.assert_not_called()  # group not registered yet
             self.post(self.said("ลงทะเบียนกลุ่ม", user="Ujune"))
             self.assertFalse(LineGroup.objects.exists())  # only the accountant can
             self.post(self.said("ลงทะเบียนกลุ่ม", user="Utop"))
             self.assertTrue(LineGroup.objects.filter(group_id="Cgroup", by=self.top).exists())
             rep.reset_mock()
-            self.post(self.said(" ยอด "))
+            self.post(self.said(" BOT "))
             msg = rep.call_args.args[1]
             self.assertEqual(msg["template"]["actions"][0]["uri"], "https://liff.line.me/123-abc/summary/")
             qr = line_bot.quick_reply()["items"]
@@ -657,11 +657,11 @@ class PartnerSummaryTests(TestCase):
             self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/?at=spend")
             self.assertTrue(all(i["imageUrl"].startswith("https://") and i["imageUrl"].endswith(".png") for i in qr))
             rep.reset_mock()
-            self.post(self.said("ยอด", group=None), self.said("ยอดขายวันนี้"))  # 1:1 chat and other words: quiet
+            self.post(self.said("bot", group=None), self.said("ยอด"), self.said("bot ช่วยด้วย"))  # 1:1 chat and other words: quiet
             rep.assert_not_called()
             self.post({"type": "leave", "source": {"type": "group", "groupId": "Cgroup"}})
             self.assertFalse(LineGroup.objects.exists())
 
     @override_settings(LINE_CHANNEL_SECRET="", LINE_CHANNEL_ACCESS_TOKEN="")
     def test_bot_is_off_without_secrets(self) -> None:
-        self.assertEqual(self.post(self.said("ยอด")).status_code, 503)
+        self.assertEqual(self.post(self.said("bot")).status_code, 503)
