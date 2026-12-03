@@ -702,3 +702,14 @@ class TeamRichMenu(models.Model):
 
     def __str__(self) -> str:
         return self.key
+
+
+class LineGroup(models.Model):
+    """กลุ่ม LINE ที่ bot ร้านตอบ (นักบัญชีพิมพ์ "ลงทะเบียนกลุ่ม" ในกลุ่ม) ออกจากกลุ่ม = ลบทิ้งเอง"""
+
+    group_id = models.CharField(max_length=64, unique=True)
+    by = models.ForeignKey(TeamMember, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self) -> str:
+        return self.group_id

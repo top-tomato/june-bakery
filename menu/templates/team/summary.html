@@ -1,0 +1,64 @@
+{% extends "team/base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="ps">
+<p class="ps-sub">อัปเดตล่าสุด {{ now|date:"j M Y · H:i" }} · ดูอย่างเดียว</p>
+
+<div class="box">
+  <div class="ps-eq">
+    <div class="ps-t"><small>ขายได้</small><b>{{ piles.sold|floatformat:0|intcomma }}</b></div>
+    <div class="ps-t"><small>หุ้นส่วนลงเงิน</small><b>+{{ piles.invested|floatformat:0|intcomma }}</b></div>
+    <div class="ps-t"><small>ใช้ไป</small><b>−{{ piles.used|floatformat:0|intcomma }}</b></div>
+    {% if piles.shared %}<div class="ps-t wide"><small>แบ่งกำไรไปแล้ว</small><b>−{{ piles.shared|floatformat:0|intcomma }}</b></div>{% endif %}
+    <div class="ps-t res"><small>เหลือในร้าน</small><b>{{ piles.have|floatformat:0|intcomma }} บาท</b></div>
+  </div>
+  {% if piles.owe %}<p class="ps-why">ในนี้ต้องคืนคนในทีม {{ piles.owe|floatformat:0|intcomma }} บาท (ออกเงินตัวเองแบบ "ร้านคืนให้") เงินที่เป็นของร้านจริงคือ {{ money.net|floatformat:0|intcomma }} บาท</p>
+  {% elif not piles.sold and not piles.have %}<p class="ps-why">ยังไม่เปิดขาย หุ้นส่วนจ่ายของให้ร้านไปตรง ๆ จึงยังไม่มีเงินในร้าน ไม่ได้ติดลบ</p>{% endif %}
+</div>
+
+<div class="sec">เงินร้าน 3 กอง <small>แบ่งจาก "เหลือในร้าน"</small></div>
+<div class="box ps-pile">
+  <div class="ps-pl"><div class="top"><span>1. เงินสำรอง</span><b>{{ piles.reserve|floatformat:0|intcomma }}</b></div>
+    <small>ภาษี ของพัง เดือนที่ขายไม่ดี · กัน 10% ของยอดขาย{% if piles.reserve_goal %} ({{ piles.reserve_goal|floatformat:0|intcomma }}){% endif %}</small>
+    <div class="ps-bar"><i style="width:{% if piles.reserve_goal %}{% widthratio piles.reserve piles.reserve_goal 100 %}{% else %}0{% endif %}%"></i></div></div>
+  <div class="ps-pl"><div class="top"><span>2. เงินหมุนร้าน</span><b>{{ piles.working|floatformat:0|intcomma }}</b></div>
+    <small>{% if piles.target %}{{ piles.bills|join:" + " }} · เป้า {{ piles.target|floatformat:0|intcomma }} (ค่าประจำ 1 เดือน){% if piles.short < 1 %} · ครบ{% endif %}{% else %}ยังไม่ได้ตั้งค่าประจำเดือน{% endif %}</small>
+    <div class="ps-bar"><i style="width:{% if piles.target %}{% widthratio piles.working piles.target 100 %}{% else %}0{% endif %}%"></i></div></div>
+  <div class="ps-pl"><div class="top"><span>3. กำไรรอแบ่ง</span><b>{{ piles.profit|floatformat:0|intcomma }}</b></div>
+    <small>{% if piles.split %}{% for who, v in piles.split %}{{ who.name }} {{ v|floatformat:0|intcomma }}{% if not forloop.last %} · {% endif %}{% endfor %} · {% endif %}แบ่งตาม % หุ้นตอนปิดยอดเดือน</small></div>
+  {% if piles.short >= 1 and piles.topup %}<div class="ps-warn">เงินหมุนยังขาด {{ piles.short|floatformat:0|intcomma }} บาท จากค่าประจำเดือน {{ piles.target|floatformat:0|intcomma }} · ถ้ายังขายไม่พอ หุ้นส่วนลงเพิ่มตามหุ้น: {% for who, v in piles.topup %}{{ who.name }} {{ v|floatformat:0|intcomma }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+  <p class="ps-flow">ขายได้ → จ่ายค่าใช้จ่าย → กันสำรอง 10% → เติมเงินหมุนให้ถึงเป้า → ที่เหลือแบ่ง</p>
+</div>
+
+<div class="sec">ลงเงินตามหุ้น <small>รวม {{ money.invested|floatformat:0|intcomma }}</small></div>
+<div class="box">
+{% for c in money.capital %}
+  <div class="ps-p"><span>{{ c.member.name }} <small>{{ c.pct|floatformat:"-2" }}%</small></span><span>{{ c.put|floatformat:0|intcomma }}</span>
+    {% if c.gap <= -1 %}<span class="ps-chip r">ขาด {{ c.short|floatformat:0|intcomma }}</span>{% elif c.gap >= 1 %}<span class="ps-chip">เกิน {{ c.gap|floatformat:0|intcomma }}</span>{% else %}<span class="ps-chip">ครบ</span>{% endif %}</div>
+{% empty %}<p class="note" style="margin:0">ยังไม่มีหุ้นส่วน</p>{% endfor %}
+</div>
+
+<div class="sec">รายจ่าย <small>แตะรูปเพื่อดูใบเสร็จ</small></div>
+<div class="box">
+{% for m in months %}
+  <div class="ps-mon"><span>{{ m.label }}</span><span>{{ m.total|floatformat:0|intcomma }}</span></div>
+  {% for r in m.rows %}
+  <div class="ps-e">{% if r.e.receipt %}<a href="{% url 'team:receipt' r.e.pk %}" target="_blank" rel="noopener"><img class="ps-th" src="{% url 'team:receipt' r.e.pk %}" alt="ใบเสร็จ" loading="lazy"></a>{% else %}<span class="ps-th none">ไม่มี</span>{% endif %}
+    <div><b>{{ r.e.note|default:r.e.get_category_display }}</b><small>{{ r.e.date|date:"j M" }} · {{ r.who }}{% if r.e.paid_from == "invest" %}จ่าย (ลงทุน){% elif r.e.paid_from == "own" %}จ่าย (ร้านคืนให้){% endif %}</small></div>
+    <span class="a">{{ r.e.amount|floatformat:0|intcomma }}</span></div>
+  {% endfor %}
+{% empty %}<p class="note" style="margin:0">ยังไม่มีรายจ่าย</p>{% endfor %}
+</div>
+
+<div class="sec">โอนให้กัน <small>แตะรูปเพื่อดูสลิป</small></div>
+<div class="box">
+{% for h in moves %}
+  <div class="ps-e">{% if h.slip %}<a href="{% url 'team:capital_slip' h.pk %}" target="_blank" rel="noopener"><img class="ps-th" src="{% url 'team:capital_slip' h.pk %}" alt="สลิป" loading="lazy"></a>{% else %}<span class="ps-th none">ไม่มี</span>{% endif %}
+    <div><b>{{ h.sender.name }} <svg class="i" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-arrow"/></svg> {{ h.receiver.name }}</b><small>{{ h.sent_at|default:h.at|date:"j M · H:i" }}</small></div>
+    <span class="a">{{ h.amount|floatformat:0|intcomma }}</span></div>
+{% empty %}<p class="note" style="margin:0">ยังไม่มีการโอน</p>{% endfor %}
+</div>
+
+<p class="ps-foot">ดูอย่างเดียว · แก้ไขได้ที่หน้านักบัญชี</p>
+</div>
+{% endblock %}

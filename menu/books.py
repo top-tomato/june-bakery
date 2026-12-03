@@ -262,6 +262,56 @@ def shop_money() -> ShopMoney:
     return ShopMoney(have, sorted(owe, key=lambda x: -x[1]), paid_of(exps.filter(category__in=Expense.NOT_SPEND)), invested, capital, settle(capital))
 
 
+# ---------------------------------------------------------------- 3 piles (สรุปหุ้นส่วน)
+
+RESERVE_PCT = 10  # of everything sold, kept for tax, broken things, slow months
+
+
+@dataclass
+class Piles:
+    sold: Decimal  # every order since the shop opened
+    invested: Decimal  # partners' own money put in ("invest" expenses)
+    used: Decimal  # paid from the shop + invest expenses + own money paid back
+    shared: Decimal  # profit already paid out to partners
+    have: Decimal  # sold + invested − used − shared
+    owe: Decimal  # own money the shop still has to pay back
+    target: Decimal  # working money to keep: one month of bills (rent, wages)
+    working: Decimal
+    reserve: Decimal
+    reserve_goal: Decimal
+    profit: Decimal
+    split: list[tuple[TeamMember, Decimal]]  # profit by share %
+    topup: list[tuple[TeamMember, Decimal]]  # what each partner adds if working money is short
+    bills: list[str]
+
+    @property
+    def short(self) -> Decimal:
+        return self.target - self.working
+
+
+def _by_pct(partners: list[TeamMember], amount: Decimal) -> list[tuple[TeamMember, Decimal]]:
+    return [(tm, baht(amount * tm.share_pct / 100)) for tm in partners] if amount >= 1 else []
+
+
+def piles(money: ShopMoney | None = None) -> Piles:
+    """What is in the shop, split in 3: reserve (10% of sales) first, then working money up to one month
+    of bills, the rest is profit waiting for the month-end split. Money owed back to the team comes off first."""
+    money = money or shop_money()
+    sold = income_of(Order.objects.all())
+    shared = Decimal(Payout.objects.aggregate(v=Sum("share"))["v"] or 0)
+    used = sold + money.invested - shared - money.have
+    left = max(ZERO, money.net)
+    reserve_goal = baht(sold * RESERVE_PCT / 100)
+    reserve = min(left, reserve_goal)
+    bills = list(MonthlyBill.objects.filter(is_active=True))
+    target = sum((b.amount for b in bills), ZERO)
+    working = min(left - reserve, target)
+    profit = left - reserve - working
+    partners = sorted((tm for tm in TeamMember.objects.filter(is_partner=True)), key=lambda t: (-t.share_pct, t.name))
+    return Piles(sold, money.invested, used, shared, money.have, money.owe_total, target, working, reserve, reserve_goal,
+                 profit, _by_pct(partners, profit), _by_pct(partners, target - working), [b.name for b in bills])
+
+
 # ---------------------------------------------------------------- monthly bills
 
 

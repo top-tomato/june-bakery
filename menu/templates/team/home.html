@@ -18,7 +18,7 @@
   </div>{% endfor %}
 </div>{% endif %}
 
-{% if money %}<div class="sec">เงินร้านตอนนี้ <small><a href="{% url 'team:capital' %}">เงินลงทุน</a></small></div>
+{% if money %}<div class="sec">เงินร้านตอนนี้ <small><a href="{% url 'team:summary' %}">สรุปหุ้นส่วน</a> · <a href="{% url 'team:capital' %}">เงินลงทุน</a></small></div>
 {% include "team/_money.html" %}{% endif %}
 
 {% if mb %}

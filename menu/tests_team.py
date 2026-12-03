@@ -1,5 +1,9 @@
 """หน้าทีมงาน /team/: สิทธิ์ รายรับ รายจ่าย ตรวจ ปิดยอด แบ่งเงิน ภาษี ทีมงาน และล็อกอินด้วย LINE"""
 
+import base64
+import hashlib
+import hmac
+import json
 import tempfile
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -11,8 +15,18 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from menu import books
-from menu.models import CapitalMove, Expense, MonthClose, Order, Payout, ShopInfo, TeamMember
+from menu import books, line_bot
+from menu.models import (
+    CapitalMove,
+    Expense,
+    LineGroup,
+    MonthClose,
+    MonthlyBill,
+    Order,
+    Payout,
+    ShopInfo,
+    TeamMember,
+)
 from menu.tests import TINY_GIF, make_product
 
 MEDIA = tempfile.mkdtemp()
@@ -570,3 +584,79 @@ class McpTests(TestCase):
 class McpSlashTests(TestCase):
     def test_url_without_slash_works(self) -> None:
         self.assertEqual(self.client.post("/mcp", "{}", content_type="application/json").status_code, 401)  # not a 301
+
+
+class PartnerSummaryTests(TestCase):
+    """สรุปหุ้นส่วน: 3 piles, the read-only page, and the bot in the partners' LINE group."""
+
+    def setUp(self) -> None:
+        self.top = member("ท๊อป", is_partner=True, is_accountant=True, share_pct=Decimal(20))
+        self.june = member("จูน", is_partner=True, share_pct=Decimal(40))
+        self.james = member("เจม", is_partner=True, share_pct=Decimal(40))
+        self.mer = member("เมร์", can_income=True)
+        self.top.line_user_id, self.june.line_user_id = "Utop", "Ujune"
+        self.top.save()
+        self.june.save()
+        MonthlyBill.objects.all().delete()  # the migration seeds the real ones; pin them here
+        MonthlyBill.objects.create(name="ค่าเช่า", amount=8000)
+        MonthlyBill.objects.create(name="ค่าจ้าง", amount=15000)
+        Expense.objects.create(date=timezone.localdate(), amount=22_500, category="other", paid_from="invest", created_by=self.top.user, paid_by=self.june.user)
+
+    def test_before_opening_everything_is_zero_and_partners_top_up_by_share(self) -> None:
+        p = books.piles()
+        self.assertEqual((p.sold, p.invested, p.used, p.have, p.working, p.reserve, p.profit), (0, 22_500, 22_500, 0, 0, 0, 0))
+        self.assertEqual((p.target, p.short), (23_000, 23_000))
+        self.assertEqual([(t.name, v) for t, v in p.topup], [("จูน", 9_200), ("เจม", 9_200), ("ท๊อป", 4_600)])
+
+    def test_after_selling_reserve_first_then_working_money_then_profit(self) -> None:
+        Order.objects.create(product_name="ชิฟฟ่อน", qty=500, unit_price=120)  # 60,000
+        Expense.objects.create(date=timezone.localdate(), amount=30_000, category="ingredients", paid_from="bank", created_by=self.top.user)
+        p = books.piles()
+        self.assertEqual((p.sold, p.used, p.have), (60_000, 52_500, 30_000))
+        self.assertEqual((p.reserve, p.working, p.profit), (6_000, 23_000, 1_000))
+        self.assertEqual([(t.name, v) for t, v in p.split], [("จูน", 400), ("เจม", 400), ("ท๊อป", 200)])
+        self.assertEqual(p.topup, [])
+
+    def test_page_is_for_partners_only(self) -> None:
+        url = reverse("team:summary")
+        self.client.force_login(self.james.user)
+        r = self.client.get(url)
+        self.assertContains(r, "เงินร้าน 3 กอง")
+        self.assertContains(r, "9,200")
+        self.assertContains(r, "22,500")
+        self.client.force_login(self.mer.user)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def post(self, *events: dict, secret: str = "s3cret") -> object:
+        body = json.dumps({"events": list(events)}).encode()
+        sig = base64.b64encode(hmac.new(secret.encode(), body, hashlib.sha256).digest()).decode()
+        return self.client.post("/line/webhook/", body, content_type="application/json", headers={"X-Line-Signature": sig})
+
+    @staticmethod
+    def said(text: str, user: str = "Ujune", group: str | None = "Cgroup") -> dict:
+        src = {"type": "group", "groupId": group, "userId": user} if group else {"type": "user", "userId": user}
+        return {"type": "message", "replyToken": "rt", "source": src, "message": {"type": "text", "text": text}}
+
+    @override_settings(LINE_CHANNEL_SECRET="s3cret", LINE_CHANNEL_ACCESS_TOKEN="tok", LIFF_ID="123-abc")
+    def test_bot_answers_ยอด_only_in_a_group_the_accountant_registered(self) -> None:
+        with mock.patch.object(line_bot, "reply") as rep:
+            self.assertEqual(self.post(self.said("ยอด"), secret="wrong").status_code, 403)
+            self.assertEqual(self.post(self.said("ยอด")).status_code, 200)
+            rep.assert_not_called()  # group not registered yet
+            self.post(self.said("ลงทะเบียนกลุ่ม", user="Ujune"))
+            self.assertFalse(LineGroup.objects.exists())  # only the accountant can
+            self.post(self.said("ลงทะเบียนกลุ่ม", user="Utop"))
+            self.assertTrue(LineGroup.objects.filter(group_id="Cgroup", by=self.top).exists())
+            rep.reset_mock()
+            self.post(self.said(" ยอด "))
+            msg = rep.call_args.args[1]
+            self.assertEqual(msg["template"]["actions"][0]["uri"], "https://liff.line.me/123-abc/summary/")
+            rep.reset_mock()
+            self.post(self.said("ยอด", group=None), self.said("ยอดขายวันนี้"))  # 1:1 chat and other words: quiet
+            rep.assert_not_called()
+            self.post({"type": "leave", "source": {"type": "group", "groupId": "Cgroup"}})
+            self.assertFalse(LineGroup.objects.exists())
+
+    @override_settings(LINE_CHANNEL_SECRET="", LINE_CHANNEL_ACCESS_TOKEN="")
+    def test_bot_is_off_without_secrets(self) -> None:
+        self.assertEqual(self.post(self.said("ยอด")).status_code, 503)

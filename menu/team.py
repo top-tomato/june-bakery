@@ -551,6 +551,24 @@ def capital(request: HttpRequest, tm: TeamMember) -> HttpResponse:
 
 
 @team_view()
+def summary(request: HttpRequest, tm: TeamMember) -> HttpResponse:
+    """Read-only page for partners, opened from the LINE group ("ยอด"): money in the shop, 3 piles, who put in what,
+    every expense with its receipt and every transfer with its slip."""
+    if not (tm.is_partner or tm.is_accountant):
+        return render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
+    money = books.shop_money()
+    months: dict[date, dict[str, Any]] = {}
+    for e in Expense.objects.select_related("paid_by__team", "created_by__team").order_by("-date", "-pk")[:200]:
+        m = months.setdefault(books.month_of(e.date), {"label": books.month_label(e.date), "total": Decimal(0), "rows": []})
+        m["total"] += e.amount
+        who = _name(e.payer) if e.paid_from in ("own", "invest") else "เงินร้าน"
+        m["rows"].append({"e": e, "who": who})
+    moves = CapitalMove.objects.filter(void_at__isnull=True).select_related("sender", "receiver")[:50]
+    return render(request, "team/summary.html", ctx(request, tm, "สรุปหุ้นส่วน", "team:home", money=money, piles=books.piles(money),
+                                                    months=months.values(), moves=moves, now=timezone.localtime()))
+
+
+@team_view()
 def capital_slip(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
     mv = get_object_or_404(CapitalMove, pk=pk)
     if not mv.slip or not (tm.is_accountant or tm.is_partner):
