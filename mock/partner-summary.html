@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · สรุปหุ้นส่วน (LIFF)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* กลุ่ม LINE พิมพ์ "ยอด" -> บอทตอบปุ่มเดียว -> เปิด LIFF หน้า สรุปหุ้นส่วน (หน้าเดียวจบ) */
+*{box-sizing:border-box;margin:0}
+:root{--ink:#2F4A45;--muted:#6b7f7a;--paper:#FFFBF3;--g:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--chat:#8FAFD6;--lg:#06C755}
+body{font-family:Anuphan,sans-serif;background:#efe9dc;color:var(--ink);padding:24px 16px 48px}
+.wrap{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.cap{font:500 15px Mitr,sans-serif;margin:0 0 10px;text-align:center}
+.phone{width:375px;height:800px;border-radius:34px;border:10px solid #1c1c1e;overflow:hidden;display:flex;flex-direction:column;background:var(--paper)}
+/* chat */
+.chat{background:var(--chat)}
+.bar{background:#fff;padding:12px 14px;border-bottom:1px solid #0001}
+.bar b{font-size:15px}.bar small{display:block;font-size:11px;opacity:.6}
+.feed{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:6px}
+.who{font-size:10px;color:#fff;margin-left:38px}
+.msg{display:flex;gap:8px;align-items:flex-end}
+.av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:600;color:#fff;background:#c0705a}
+.av.bot{background:var(--g)}
+.bub{padding:8px 12px;border-radius:18px;font-size:14px;line-height:1.5;background:#fff;max-width:240px}
+.btnmsg{width:230px;background:#fff;border-radius:16px;overflow:hidden;font-size:14px}
+.btnmsg p{padding:12px 14px 10px;line-height:1.5}
+.btnmsg button{display:block;width:100%;border:0;border-top:1px solid #0001;background:#fff;color:var(--lg);font:600 14px Anuphan;padding:11px}
+time{font-size:10px;color:#fff;opacity:.85}
+/* liff */
+.lbar{background:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #0001;font-size:14px}
+.lbar b{flex:1;text-align:center}
+.lbar span{width:20px;color:#888}
+.page{flex:1;overflow-y:auto;padding:14px 12px 30px}
+h1{font:600 1.15rem Mitr;margin:2px 2px 2px}
+.sub{font-size:.78rem;color:var(--muted);margin:0 2px 12px}
+.sec{font:600 .92rem Mitr;margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.sec small{font:400 .78rem Anuphan;color:var(--muted)}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}
+.eq{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.t{background:#faf6ee;border-radius:12px;padding:9px 4px;text-align:center}
+.t small{display:block;font-size:.72rem;color:var(--muted)}
+.t b{display:block;font:600 1.05rem Anuphan}
+.t.res{grid-column:1/-1;background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;text-align:left}
+.t.res small{color:#d7e3df;font-size:.8rem}.t.res b{font-size:1.3rem}
+.why{font-size:.8rem;color:var(--muted);margin-top:8px;line-height:1.55}
+.p{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px dashed var(--line);font-size:.9rem}
+.p:last-child{border-bottom:0}
+.p small{color:var(--muted);font-size:.76rem}
+.chip{font-size:.72rem;border-radius:99px;padding:1px 8px;background:#e3f1e8;color:var(--good);white-space:nowrap}
+.chip.r{background:#fbe6e0;color:var(--bad)}
+.mon{font-size:.76rem;color:var(--muted);margin:10px 2px 4px;display:flex;justify-content:space-between}
+.e{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.e:last-child{border-bottom:0}
+.th{width:36px;height:46px;border-radius:6px;background:linear-gradient(160deg,#cfd9d3,#9fb5aa);border:1px solid var(--line)}
+.e b{font-weight:600;font-size:.9rem;display:block;line-height:1.35}
+.e small{color:var(--muted);font-size:.76rem}
+.e .a{font-weight:600;white-space:nowrap}
+.tr{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+.tr:last-child{border-bottom:0}
+.foot{font-size:.74rem;color:var(--muted);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div>
+  <p class="cap">1. ในกลุ่ม พิมพ์ "ยอด"</p>
+  <div class="phone chat">
+    <div class="bar"><b>June หุ้นส่วน (4)</b><small>ท๊อป · จูน · เจม · June Bakery</small></div>
+    <div class="feed">
+      <div class="who">เจม</div>
+      <div class="msg"><div class="av">จ</div><div class="bub">ยอด</div><time>10:40</time></div>
+      <div class="who" style="margin-top:6px">June Bakery</div>
+      <div class="msg"><div class="av bot">J</div>
+        <div class="btnmsg"><p>ดูยอดร้าน รายจ่าย และสลิปทั้งหมด</p><button>เปิดดูยอดร้าน</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <p class="cap">2. กดแล้วเปิดหน้านี้ใน LINE</p>
+  <div class="phone">
+    <div class="lbar"><span>✕</span><b>June · สรุปหุ้นส่วน</b><span></span></div>
+    <div class="page">
+      <h1>สรุปหุ้นส่วน</h1>
+      <p class="sub">อัปเดตล่าสุด พฤ. 3 ธ.ค. 69 · 10:40</p>
+
+      <div class="box">
+        <div class="eq">
+          <div class="t"><small>ขายได้</small><b>0</b></div>
+          <div class="t"><small>หุ้นส่วนลงเงิน</small><b>+22,500</b></div>
+          <div class="t"><small>ใช้ไป</small><b>−22,500</b></div>
+          <div class="t res"><small>เหลือในร้าน</small><b>0 บาท</b></div>
+        </div>
+        <p class="why">ยังไม่เปิดขาย หุ้นส่วนจ่ายของให้ร้านไปตรง ๆ จึงยังไม่มีเงินในร้าน ไม่ได้ติดลบ</p>
+      </div>
+
+      <div class="sec">ลงเงินตามหุ้น <small>ครบทุกคน</small></div>
+      <div class="box">
+        <div class="p"><span>จูน <small>40%</small></span><span>9,000</span><span class="chip">ครบ</span></div>
+        <div class="p"><span>เจม <small>40%</small></span><span>9,000</span><span class="chip">ครบ</span></div>
+        <div class="p"><span>ท๊อป <small>20%</small></span><span>4,500</span><span class="chip">ครบ</span></div>
+      </div>
+
+      <div class="sec">รายจ่าย <small>แตะเพื่อดูสลิป</small></div>
+      <div class="box">
+        <div class="mon"><span>ธันวาคม 2569</span><span>19,700</span></div>
+        <div class="e"><div class="th"></div><div><b>ของจาก Makro</b><small>2 ธ.ค. · จูนจ่าย</small></div><span class="a">1,892</span></div>
+        <div class="e"><div class="th"></div><div><b>เตาอบ OTTO 60 ลิตร</b><small>2 ธ.ค. · จูนจ่าย</small></div><span class="a">2,808</span></div>
+        <div class="e"><div class="th"></div><div><b>มัดจำร้าน 2 เดือน</b><small>2 ธ.ค. · จูนจ่าย</small></div><span class="a">15,000</span></div>
+        <div class="mon"><span>พฤศจิกายน 2569</span><span>2,800</span></div>
+        <div class="e"><div class="th"></div><div><b>ค่า Lalamove</b><small>29 พ.ย. · จูนจ่าย</small></div><span class="a">800</span></div>
+        <div class="e"><div class="th"></div><div><b>ค่าล้างของ</b><small>14 พ.ย. · เจมจ่าย</small></div><span class="a">1,000</span></div>
+        <div class="e"><div class="th"></div><div><b>มัดจำจองร้าน</b><small>12 พ.ย. · จูนจ่าย</small></div><span class="a">1,000</span></div>
+      </div>
+
+      <div class="sec">โอนให้กัน <small>แตะเพื่อดูสลิป</small></div>
+      <div class="box">
+        <div class="tr"><div class="th"></div><div>เจม → จูน<br><small style="color:var(--muted);font-size:.76rem">3 ธ.ค. 10:12</small></div><span class="a" style="font-weight:600">8,000</span></div>
+        <div class="tr"><div class="th"></div><div>ท๊อป → จูน<br><small style="color:var(--muted);font-size:.76rem">3 ธ.ค. 10:12</small></div><span class="a" style="font-weight:600">4,500</span></div>
+      </div>
+
+      <p class="foot">ดูอย่างเดียว · แก้ไขได้ที่หน้านักบัญชี</p>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
