@@ -20,16 +20,61 @@
 <div class="sec">ต้องโอนให้กัน</div>
 <div class="box">
 {% for m in money.moves %}
-  <form method="post" class="pay">{% csrf_token %}<input type="hidden" name="sender" value="{{ m.sender.pk }}"><input type="hidden" name="receiver" value="{{ m.receiver.pk }}"><input type="hidden" name="amount" value="{{ m.amount }}">
-    <div><b>{{ m.sender.name }}</b> <svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-arrow"/></svg> <b>{{ m.receiver.name }}</b><small class="s">{{ m.sender.name }} โอนเข้าบัญชี {{ m.receiver.name }}</small></div>
-    <div class="money-mid">{{ m.amount|floatformat:0|intcomma }}</div>
-    <button class="btn sm">โอนแล้ว</button>
-  </form>
+  <div class="mv">
+    <div class="pay">
+      <div><b>{{ m.sender.name }}</b> <svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-arrow"/></svg> <b>{{ m.receiver.name }}</b><small class="s">{{ m.sender.name }} โอนเข้าบัญชี {{ m.receiver.name }}</small></div>
+      <div class="money-mid">{{ m.amount|floatformat:0|intcomma }}</div>
+      <button type="button" class="btn sm mv-open">โอนแล้ว</button>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="mvform" hidden>{% csrf_token %}
+      <input type="hidden" name="sender" value="{{ m.sender.pk }}"><input type="hidden" name="receiver" value="{{ m.receiver.pk }}"><input type="hidden" name="amount" value="{{ m.amount }}">
+      <label class="photo"><input type="file" name="slip" accept="image/*" class="mv-slip"><span class="mv-txt"><svg class="i" style="width:26px;height:26px;display:block;margin:0 auto 4px"><use href="#i-cam"/></svg>แนบสลิป · ถ่ายรูปหรือเลือกจากอัลบั้ม</span></label>
+      <label class="lbl">โอนเมื่อ<input type="datetime-local" name="sent_at" value="{{ now }}" max="{{ now }}" required></label>
+      <p class="note mv-hint">ต้องแนบสลิปก่อนถึงบันทึกได้</p>
+      <div class="acts-r"><button type="button" class="btn ghost sm mv-close">ยกเลิก</button><button class="btn in sm mv-save" disabled>บันทึกว่าโอนแล้ว</button></div>
+    </form>
+  </div>
 {% empty %}<p class="note" style="margin:0">ทุกคนลงทุนครบตาม % หุ้นแล้ว ไม่ต้องโอนให้กัน</p>{% endfor %}
 </div>
-<p class="note">กด "โอนแล้ว" หลังโอนจริง · ถ้ามีรายจ่าย "ลงทุน" เพิ่ม ระบบคิดใหม่ให้เอง</p>
-{% if history %}<div class="sec">โอนไปแล้ว</div>
-{% for h in history %}<div class="card"><div>{{ h.sender.name }} โอนให้ {{ h.receiver.name }}</div><div class="s">{{ h.at|date:"j M Y H:i" }}</div><div class="m">{{ h.amount|floatformat:0|intcomma }}</div></div>{% endfor %}{% endif %}
+<p class="note">กด "โอนแล้ว" หลังโอนจริง แล้วแนบสลิป · ถ้ามีรายจ่าย "ลงทุน" เพิ่ม ระบบคิดใหม่ให้เอง</p>
+
+<div class="sec" id="log">log การโอน <small class="s" style="display:inline">ไม่มีการลบ · ยกเลิกได้แต่ยังเห็นอยู่</small></div>
+<div class="box">
+{% if log %}
+  <table class="tbl mvlog">
+    <thead><tr><th>สลิป</th><th>โอน</th><th>โอนเมื่อ</th><th>บันทึกโดย</th><th>บาท</th><th></th></tr></thead>
+    <tbody>
+    {% for h in log %}<tr{% if h.void_at %} class="void"{% endif %}>
+      <td class="sl">{% if h.slip %}<a href="{% url 'team:capital_slip' h.pk %}" target="_blank" rel="noopener"><img src="{% url 'team:capital_slip' h.pk %}" alt="สลิป" loading="lazy"></a>{% else %}<span class="noslip">ไม่มี</span>{% endif %}</td>
+      <td class="who"><b>{{ h.sender.name }} <svg class="i" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-arrow"/></svg> {{ h.receiver.name }}</b></td>
+      <td class="when">{{ h.sent_at|default:h.at|date:"j M Y · H:i" }}</td>
+      <td class="by"><small class="s">{{ h.by.team.name|default:h.by.username|default:"-" }} · {{ h.at|date:"j M H:i" }}{% if h.void_at %}<br>ยกเลิกโดย {{ h.void_by.team.name|default:h.void_by.username|default:"-" }} {{ h.void_at|date:"j M H:i" }} · "{{ h.void_reason }}"{% endif %}</small></td>
+      <td class="amt">{{ h.amount|floatformat:0|intcomma }}</td>
+      <td class="st">{% if h.void_at %}<span class="tag no">ยกเลิก</span>{% else %}<span class="tag rec">บันทึกแล้ว</span>
+        {% if tm.is_accountant or h.by_id == request.user.pk %}<details class="vd"><summary>ยกเลิก</summary>
+          <form method="post">{% csrf_token %}<input type="hidden" name="act" value="void"><input type="hidden" name="pk" value="{{ h.pk }}">
+            <input name="reason" maxlength="160" placeholder="เหตุผล เช่น กดซ้ำ" required><button class="btn out sm">ยืนยันยกเลิก</button></form></details>{% endif %}{% endif %}</td>
+    </tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="note">แถวที่ยกเลิกไม่นับเงิน แต่ยังอยู่ใน log ให้ตรวจย้อนหลัง</p>
+{% else %}<p class="note" style="margin:0">ยังไม่มีการโอน</p>{% endif %}
+</div>
 </div>
 </div>
 {% endblock %}
+{% block js %}<script>
+document.querySelectorAll('.mv').forEach(mv => {
+  const f = mv.querySelector('.mvform'), open = mv.querySelector('.mv-open')
+  open.onclick = () => { f.hidden = false; open.hidden = true }
+  mv.querySelector('.mv-close').onclick = () => { f.hidden = true; open.hidden = false }
+  mv.querySelector('.mv-slip').onchange = e => {
+    const file = e.target.files[0], t = mv.querySelector('.mv-txt'), ok = !!file
+    mv.querySelector('.mv-save').disabled = !ok
+    mv.querySelector('.mv-hint').hidden = ok
+    if (!ok) return
+    const img = new Image(); img.src = URL.createObjectURL(file); img.alt = 'สลิป'
+    t.textContent = ''; t.appendChild(img)
+  }
+})
+</script>{% endblock %}

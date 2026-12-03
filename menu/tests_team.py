@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from menu import books
-from menu.models import Expense, MonthClose, Order, Payout, ShopInfo, TeamMember
+from menu.models import CapitalMove, Expense, MonthClose, Order, Payout, ShopInfo, TeamMember
 from menu.tests import TINY_GIF, make_product
 
 MEDIA = tempfile.mkdtemp()
@@ -346,6 +346,7 @@ class TeamRichMenuTests(TestCase):
 
 
 @override_settings(MEDIA_ROOT=MEDIA)
+@override_settings(MEDIA_ROOT=MEDIA)
 class TeamCapitalTests(TestCase):
     """The 5 slips from 2 Dec 2026: partners paid with their own money and count it as capital."""
 
@@ -370,11 +371,52 @@ class TeamCapitalTests(TestCase):
         page = self.client.get(reverse("team:capital"))
         self.assertContains(page, "7,243")
         for x in m.moves:
-            self.client.post(reverse("team:capital"), {"sender": x.sender.pk, "receiver": x.receiver.pk, "amount": x.amount})
+            self.client.post(reverse("team:capital"), self.sent(x.sender, x.receiver, x.amount))
         self.assertEqual(books.shop_money().moves, [])
         self.assertContains(self.client.get(reverse("team:capital")), "ไม่ต้องโอนให้กัน")
         self.client.force_login(self.mer.user)
         self.assertEqual(self.client.get(reverse("team:capital")).status_code, 403)
+
+    def sent(self, a: TeamMember, b: TeamMember, amount: object, slip: bool = True) -> dict[str, object]:
+        d: dict[str, object] = {"sender": a.pk, "receiver": b.pk, "amount": amount, "sent_at": timezone.localtime().strftime("%Y-%m-%dT%H:%M")}
+        if slip:
+            d["slip"] = SimpleUploadedFile("s.gif", TINY_GIF, content_type="image/gif")
+        return d
+
+    def test_transfer_needs_a_slip_and_stays_in_the_log(self) -> None:
+        self.client.force_login(self.top.user)
+        url = reverse("team:capital")
+        self.client.post(url, self.sent(self.james, self.june, 7_243, slip=False))
+        self.assertFalse(CapitalMove.objects.exists())  # no slip, nothing recorded
+        self.client.post(url, self.sent(self.james, self.june, 7_243) | {"sent_at": "2999-01-01T10:00"})
+        self.assertFalse(CapitalMove.objects.exists())  # not in the future
+        self.client.post(url, self.sent(self.james, self.james, 7_243))
+        self.assertFalse(CapitalMove.objects.exists())
+        self.client.post(url, self.sent(self.james, self.june, 7_243))
+        mv = CapitalMove.objects.get()
+        self.assertTrue(mv.slip.name.startswith("private/capital/"))
+        self.assertEqual((mv.by, mv.sent_at is not None), (self.top.user, True))
+        self.assertEqual(self.client.get(reverse("team:capital_slip", args=[mv.pk])).status_code, 200)
+        page = self.client.get(url)
+        self.assertContains(page, "log การโอน")
+        self.assertContains(page, "บันทึกแล้ว")
+        self.client.force_login(self.mer.user)  # staff cannot see slips
+        self.assertEqual(self.client.get(reverse("team:capital_slip", args=[mv.pk])).status_code, 404)
+        # void: someone else's record needs the accountant; a reason is required; the row stays
+        self.client.force_login(self.june.user)
+        self.client.post(url, {"act": "void", "pk": mv.pk, "reason": "กดซ้ำ"})
+        self.assertIsNone(CapitalMove.objects.get().void_at)
+        self.client.force_login(self.top.user)
+        self.client.post(url, {"act": "void", "pk": mv.pk, "reason": ""})
+        self.assertIsNone(CapitalMove.objects.get().void_at)
+        self.assertEqual({x.sender.name for x in books.shop_money().moves}, {"ท๊อป"})
+        self.client.post(url, {"act": "void", "pk": mv.pk, "reason": "กดซ้ำ"})
+        mv.refresh_from_db()
+        self.assertEqual((mv.void_by, mv.void_reason), (self.top.user, "กดซ้ำ"))
+        self.assertEqual({x.sender.name for x in books.shop_money().moves}, {"ท๊อป", "เจมส์"})  # voided money no longer counts
+        page = self.client.get(url)
+        self.assertContains(page, "ยกเลิกโดย ท๊อป")
+        self.assertContains(page, "กดซ้ำ")
 
     def test_money_goes_negative_when_the_shop_owes(self) -> None:
         Expense.objects.create(amount=500, category="ingredients", paid_from="own", created_by=self.mer.user)

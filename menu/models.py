@@ -678,8 +678,15 @@ class CapitalMove(models.Model):
     sender = models.ForeignKey(TeamMember, on_delete=models.PROTECT, related_name="capital_sent")
     receiver = models.ForeignKey(TeamMember, on_delete=models.PROTECT, related_name="capital_received")
     amount = models.DecimalField("จำนวนเงิน", max_digits=10, decimal_places=2)
-    at = models.DateTimeField(default=timezone.now)
+    at = models.DateTimeField(default=timezone.now)  # when it was recorded
     by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # private/ is never served directly; the slip goes through team:capital_slip which checks who asks
+    slip = models.ImageField("สลิป", upload_to=UniqueName("private/capital/"), blank=True)
+    sent_at = models.DateTimeField("โอนเมื่อ", null=True, blank=True)
+    # never deleted: a mistake is voided with a reason and stays in the log
+    void_at = models.DateTimeField(null=True, blank=True)
+    void_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    void_reason = models.CharField("เหตุผลที่ยกเลิก", max_length=160, blank=True)
 
     class Meta:
         ordering = ["-at"]

@@ -490,23 +490,74 @@ def bill_pay(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse:
     return redirect("team:expense-edit", e.pk)
 
 
+class MoveForm(forms.Form):
+    """โอนแล้ว: who sent whom, how much, when, and the slip (required)."""
+
+    sender = forms.ModelChoiceField(TeamMember.objects.filter(is_partner=True))
+    receiver = forms.ModelChoiceField(TeamMember.objects.filter(is_partner=True))
+    amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
+    sent_at = forms.DateTimeField(input_formats=["%Y-%m-%dT%H:%M"])
+    slip = forms.ImageField()
+
+    def clean_slip(self):  # noqa: ANN201
+        f = self.cleaned_data["slip"]
+        if getattr(f, "size", 0) > 10 * 1024 * 1024:
+            raise forms.ValidationError("รูปใหญ่เกิน 10MB")
+        return f
+
+    def clean_sent_at(self) -> datetime:
+        v = self.cleaned_data["sent_at"]
+        if v > timezone.now() + timedelta(minutes=5):
+            raise forms.ValidationError("วันเวลาโอนอยู่ในอนาคต")
+        return v
+
+    def clean(self) -> dict[str, Any]:
+        d = super().clean()
+        if d.get("sender") and d.get("sender") == d.get("receiver"):
+            raise forms.ValidationError("คนโอนกับคนรับต้องไม่ใช่คนเดียวกัน")
+        return d
+
+
 @team_view()
 def capital(request: HttpRequest, tm: TeamMember) -> HttpResponse:
-    """Partners' money put into the shop, by share %, and who sends whom to even it out."""
+    """Partners' money put into the shop, by share %, who sends whom, and the log of transfers (with slips)."""
     if not (tm.is_partner or tm.is_accountant):
         return render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
     if request.method == "POST":
-        a = TeamMember.objects.filter(pk=request.POST.get("sender"), is_partner=True).first()
-        b = TeamMember.objects.filter(pk=request.POST.get("receiver"), is_partner=True).first()
-        amt = _dec(request.POST.get("amount"))
-        if a and b and a != b and amt and amt > 0:
-            CapitalMove.objects.create(sender=a, receiver=b, amount=amt, by=request.user)
-            messages.success(request, f"บันทึกแล้ว: {a.name} โอนให้ {b.name} {amt:,.0f} บาท")
+        if request.POST.get("act") == "void":
+            mv = get_object_or_404(CapitalMove, pk=request.POST.get("pk"), void_at__isnull=True)
+            reason = (request.POST.get("reason") or "").strip()[:160]
+            if not (tm.is_accountant or mv.by_id == request.user.pk):
+                messages.error(request, "ยกเลิกได้เฉพาะนักบัญชีหรือคนที่บันทึก")
+            elif not reason:
+                messages.error(request, "ใส่เหตุผลที่ยกเลิกก่อน")
+            else:
+                mv.void_at, mv.void_by, mv.void_reason = timezone.now(), request.user, reason
+                mv.save(update_fields=["void_at", "void_by", "void_reason"])
+                messages.success(request, f"ยกเลิกแล้ว: {mv.sender.name} โอนให้ {mv.receiver.name} {mv.amount:,.0f} บาท")
+            return redirect("team:capital")
+        f = MoveForm(request.POST, request.FILES)
+        if f.is_valid():
+            d = f.cleaned_data
+            CapitalMove.objects.create(sender=d["sender"], receiver=d["receiver"], amount=d["amount"], sent_at=d["sent_at"], slip=d["slip"], by=request.user)
+            messages.success(request, f"บันทึกแล้ว: {d['sender'].name} โอนให้ {d['receiver'].name} {d['amount']:,.0f} บาท")
         else:
-            messages.error(request, "ข้อมูลไม่ครบ")
+            messages.error(request, " · ".join(e for errs in f.errors.values() for e in errs))
         return redirect("team:capital")
     money = books.shop_money()
-    return render(request, "team/capital.html", ctx(request, tm, "เงินลงทุน", "team:home", money=money, history=CapitalMove.objects.select_related("sender", "receiver")[:20]))
+    log = CapitalMove.objects.select_related("sender", "receiver", "by__team", "void_by__team")[:100]
+    now = timezone.localtime().strftime("%Y-%m-%dT%H:%M")
+    return render(request, "team/capital.html", ctx(request, tm, "เงินลงทุน", "team:home", money=money, log=log, now=now))
+
+
+@team_view()
+def capital_slip(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
+    mv = get_object_or_404(CapitalMove, pk=pk)
+    if not mv.slip or not (tm.is_accountant or tm.is_partner):
+        raise Http404
+    r = FileResponse(mv.slip.open("rb"))
+    r["Cache-Control"] = "private, max-age=3600"
+    return r
 
 
 # ---------------------------------------------------------------- accountant

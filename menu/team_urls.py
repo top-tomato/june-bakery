@@ -25,6 +25,7 @@ urlpatterns = [
     path("split/", team.split_view, name="split"),
     path("tax/", team.tax, name="tax"),
     path("capital/", team.capital, name="capital"),
+    path("capital/<int:pk>/slip/", team.capital_slip, name="capital_slip"),
     path("bill/<int:pk>/pay/", team.bill_pay, name="bill-pay"),
     path("members/", team.members, name="members"),
 ]

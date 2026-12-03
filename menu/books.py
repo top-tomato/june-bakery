@@ -253,8 +253,9 @@ def shop_money() -> ShopMoney:
     owe = [(people.get(uid), v - back.get(uid, ZERO)) for uid, v in own.items() if v - back.get(uid, ZERO) >= 1]
     invest = _by_payer(exps.filter(paid_from="invest"))
     invested = sum(invest.values(), ZERO)
-    sent = {k: Decimal(v) for k, v in CapitalMove.objects.values_list("sender").annotate(v=Sum("amount"))}
-    got = {k: Decimal(v) for k, v in CapitalMove.objects.values_list("receiver").annotate(v=Sum("amount"))}
+    live = CapitalMove.objects.filter(void_at__isnull=True)
+    sent = {k: Decimal(v) for k, v in live.values_list("sender").annotate(v=Sum("amount"))}
+    got = {k: Decimal(v) for k, v in live.values_list("receiver").annotate(v=Sum("amount"))}
     capital = [Capital(tm, tm.share_pct, baht(invested * tm.share_pct / 100), invest.get(tm.user_id, ZERO) + sent.get(tm.pk, ZERO) - got.get(tm.pk, ZERO))
                for tm in people.values() if tm.is_partner]
     capital.sort(key=lambda c: (-c.pct, c.member.name))
