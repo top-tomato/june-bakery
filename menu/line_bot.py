@@ -2,6 +2,7 @@
 
 - นักบัญชีพิมพ์ "ลงทะเบียนกลุ่ม" ในกลุ่ม = bot จำกลุ่มนี้
 - ใครในกลุ่มที่ลงทะเบียนแล้วพิมพ์ "bot" (ตัวเล็กตัวใหญ่ก็ได้) = bot ตอบข้อความบรรทัดเดียว + ปุ่มลัดเหนือแป้นพิมพ์ เปิดหน้า สรุปหุ้นส่วน (LIFF /team/summary/)
+- พิมพ์ "bot card" = bot ตอบเป็น card ปุ่ม "เปิดดูยอดร้าน" ไว้กดค้างแล้วปักหมุด (ประกาศ) บนสุดของกลุ่ม
 - bot ออกจากกลุ่ม = ลืมกลุ่มนั้น
 - ใครพิมพ์ในกลุ่มที่ลงทะเบียน = จำชื่อและรูป LINE ไว้ (LinePerson) นักบัญชีเลือกผูกเข้าทีมที่หน้าทีมงานได้ ไม่ต้องส่งลิงก์
 - แชต 1:1 กับลูกค้าไม่ยุ่ง ปล่อยให้ตอบในแชต OA ตามเดิม
@@ -30,6 +31,7 @@ from menu.models import LineGroup, LinePerson, TeamMember
 log = logging.getLogger(__name__)
 REPLY_URL = "https://api.line.me/v2/bot/message/reply"
 ASK = "bot"
+ASK_CARD = "bot card"
 REGISTER = "ลงทะเบียนกลุ่ม"
 
 
@@ -62,6 +64,16 @@ def quick_reply() -> dict:
 def summary_prompt() -> dict:
     """No card: one line of text, the shortcuts (quick reply) do the opening."""
     return text("กดปุ่มข้างล่างเพื่อดูยอดร้าน รายจ่าย และสลิป")
+
+
+def summary_card() -> dict:
+    """For pinning: a card with one button that opens the summary page."""
+    return {
+        "type": "template",
+        "altText": "ดูยอดร้าน รายจ่าย และสลิปทั้งหมด",
+        "template": {"type": "buttons", "text": "ดูยอดร้าน รายจ่าย และสลิปทั้งหมด",
+                     "actions": [{"type": "uri", "label": "เปิดดูยอดร้าน", "uri": summary_url()}]},
+    }
 
 
 def text(t: str) -> dict:
@@ -118,8 +130,11 @@ def handle(ev: dict) -> None:
     if not LineGroup.objects.filter(group_id=gid).exists():
         return
     remember(gid, uid)  # any message, sticker or photo counts
-    if said.lower() == ASK and ev.get("replyToken"):
+    asked = " ".join(said.lower().split())
+    if asked == ASK and ev.get("replyToken"):
         reply(ev["replyToken"], summary_prompt())
+    elif asked == ASK_CARD and ev.get("replyToken"):
+        reply(ev["replyToken"], summary_card())
 
 
 @csrf_exempt

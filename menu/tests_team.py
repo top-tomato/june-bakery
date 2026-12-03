@@ -670,6 +670,10 @@ class PartnerSummaryTests(TestCase):
             self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/?at=spend")
             self.assertTrue(all(i["imageUrl"].startswith("https://") and i["imageUrl"].endswith(".png") for i in qr))
             rep.reset_mock()
+            self.post(self.said("Bot  Card"))
+            card = rep.call_args.args[1]
+            self.assertEqual(card["template"]["actions"][0]["uri"], "https://liff.line.me/123-abc/summary/")
+            rep.reset_mock()
             self.post(self.said("bot", group=None), self.said("ยอด"), self.said("bot ช่วยด้วย"))  # 1:1 chat and other words: quiet
             rep.assert_not_called()
             self.post({"type": "leave", "source": {"type": "group", "groupId": "Cgroup"}})

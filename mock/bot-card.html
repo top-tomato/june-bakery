@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: พิมพ์ bot card ได้ card ไว้ปักหมุด</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#e9e4dc;font-family:Anuphan,sans-serif;display:flex;gap:28px;justify-content:center;padding:24px;flex-wrap:wrap}
+  .col{width:340px}
+  h2{font-size:15px;margin:0 0 8px;color:#3a2a20}
+  .ph{background:#8fa4c2;border-radius:22px;overflow:hidden;box-shadow:0 6px 20px #0002;height:600px;display:flex;flex-direction:column}
+  .top{background:#fff;padding:12px 14px;font-weight:600;font-size:15px}
+  .pin{background:#fff;border-top:1px solid #eee;padding:9px 14px;display:flex;gap:10px;align-items:center;font-size:13px}
+  .pin svg{width:16px;height:16px;flex:none;stroke:#06c755;fill:none;stroke-width:2}
+  .pin .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pin .t a{color:#1a6fd6}
+  .hl{outline:3px solid #f2a33a;outline-offset:-3px}
+  .chat{flex:1;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  .row{display:flex;gap:8px;align-items:flex-start}
+  .row.me{justify-content:flex-end}
+  .av{width:32px;height:32px;border-radius:50%;background:#2f6b4f;color:#fff;font-size:12px;display:grid;place-items:center;flex:none}
+  .nm{font-size:11px;color:#fff;margin-bottom:2px}
+  .b{background:#fff;border-radius:16px;padding:9px 12px;font-size:14px;max-width:230px;line-height:1.45}
+  .me .b{background:#86e57a}
+  .b a{color:#1a6fd6;word-break:break-all}
+  .qr{display:flex;gap:6px;padding:8px 10px;background:#ffffffcc}
+  .qr span{background:#fff;border:1px solid #ccc;border-radius:16px;padding:5px 10px;font-size:12px;display:flex;gap:5px;align-items:center}
+  .qr i{width:16px;height:16px;border-radius:50%;background:#2f6b4f;display:inline-block}
+  .kb{background:#fff;padding:10px 14px;font-size:13px;color:#999}
+  .note{font-size:13px;color:#4a3a30;margin-top:10px;line-height:1.5}
+  .old{opacity:.55}
+  .card{background:#fff;border-radius:16px;width:230px;overflow:hidden}
+  .card .h{background:#f7f7f7;padding:12px;font-weight:600;font-size:14px;text-align:center}
+  .card .btn{border-top:1px solid #e3e3e3;padding:11px;text-align:center;color:#3d6fb0;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="col">
+  <h2>พิมพ์ "bot" (เหมือนเดิม)</h2>
+  <div class="ph">
+    <div class="top">หุ้นส่วน June</div>
+    <div class="chat">
+      <div class="row me"><div class="b">bot</div></div>
+      <div class="row"><div class="av">June</div><div><div class="nm">June Bakery</div><div class="b">กดปุ่มข้างล่างเพื่อดูยอดร้าน รายจ่าย และสลิป</div></div></div>
+    </div>
+    <div class="qr"><span><i></i>ยอดร้าน</span><span><i></i>รายจ่าย</span><span><i></i>โอนให้กัน</span></div>
+    <div class="kb">Aa</div>
+  </div>
+  <p class="note">ข้อความบรรทัดเดียว + ปุ่มกลมข้างล่าง</p>
+</div>
+
+<div class="col">
+  <h2>พิมพ์ "bot card" (ใหม่)</h2>
+  <div class="ph">
+    <div class="top">หุ้นส่วน June</div>
+    <div class="chat">
+      <div class="row me"><div class="b">bot card</div></div>
+      <div class="row"><div class="av">June</div><div><div class="nm">June Bakery</div>
+        <div class="card"><div class="h">ดูยอดร้าน รายจ่าย และสลิปทั้งหมด</div><div class="btn">เปิดดูยอดร้าน</div></div></div></div>
+    </div>
+    <div class="qr"><span><i></i>ยอดร้าน</span><span><i></i>รายจ่าย</span><span><i></i>โอนให้กัน</span></div>
+    <div class="kb">Aa</div>
+  </div>
+  <p class="note">ได้ card ไว้กดค้างแล้วปักหมุด<br>ปุ่ม "เปิดดูยอดร้าน" = เปิดหน้าสรุป</p>
+</div>
+
+<div class="col">
+  <h2>หลังปักหมุด card</h2>
+  <div class="ph">
+    <div class="top">หุ้นส่วน June</div>
+    <div class="pin hl"><svg viewBox="0 0 24 24"><path d="M12 17v5M5 17h14l-2-5V4H7v8z"/></svg><span class="t">ดูยอดร้าน รายจ่าย และสลิปทั้งหมด</span></div>
+    <div class="chat">
+      <div class="row me"><div class="b">พรุ่งนี้ซื้อแป้งเพิ่มนะ</div></div>
+    </div>
+    <div class="kb">Aa</div>
+  </div>
+  <p class="note">card ค้างอยู่บนสุดของกลุ่ม กดแล้วเลื่อนไปที่ card</p>
+</div>
+
+</body>
+</html>
