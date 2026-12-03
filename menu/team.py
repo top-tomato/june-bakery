@@ -564,7 +564,7 @@ def summary(request: HttpRequest, tm: TeamMember) -> HttpResponse:
         who = _name(e.payer) if e.paid_from in ("own", "invest") else "เงินร้าน"
         m["rows"].append({"e": e, "who": who})
     moves = CapitalMove.objects.filter(void_at__isnull=True).select_related("sender", "receiver")[:50]
-    return render(request, "team/summary.html", ctx(request, tm, "สรุปหุ้นส่วน", "team:home", money=money, piles=books.piles(money),
+    return render(request, "team/summary.html", ctx(request, tm, "สรุปหุ้นส่วน", "team:home", plain=True, money=money, piles=books.piles(money),
                                                     months=months.values(), moves=moves, now=timezone.localtime()))
 
 

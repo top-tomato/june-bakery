@@ -330,3 +330,6 @@ a.plain{color:inherit;text-decoration:none}
 .ps-th{width:36px;height:46px;border-radius:6px;object-fit:cover;display:block;border:1px solid var(--line);background:#eef2ef}
 .ps-th.none{display:grid;place-items:center;font-size:.62rem;color:var(--muted)}
 .ps-foot{font-size:.74rem;color:var(--muted);text-align:center;margin-top:16px}
+/* หน้าเปล่า (สรุปหุ้นส่วนเปิดจากกลุ่ม LINE) ไม่มีเมนูข้าง/เมนูล่าง */
+body.plain{padding-bottom:env(safe-area-inset-bottom)}
+@media (min-width:900px){body.plain{padding-left:0}body.plain .wrap{max-width:600px;margin:0 auto}}

@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'team/team.css' %}">
 </head>
-<body>
+<body{% if plain %} class="plain"{% endif %}>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
   <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
@@ -29,7 +29,7 @@
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.6 3.2-5.4 6-5.4s5.2 1.8 6 5.4M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.8c1.6.6 2.6 2.4 3 5.2"/></symbol>
 </svg>
-{% if tm and tm.any_perm %}
+{% if tm and tm.any_perm and not plain %}
 {% url 'team:home' as u_home %}{% url 'team:income' as u_in %}{% url 'team:expense' as u_out %}{% url 'team:shop' as u_shop %}{% url 'team:review' as u_rv %}{% url 'team:prep' as u_prep %}{% url 'team:mine' as u_mine %}{% url 'team:ledger' as u_led %}{% url 'team:close' as u_close %}{% url 'team:split' as u_split %}{% url 'team:tax' as u_tax %}{% url 'team:members' as u_mem %}{% url 'team:capital' as u_cap %}{% url 'team:summary' as u_sum %}
 <aside class="side" aria-label="เมนูทีมงาน">
   <div class="brand"><div class="lg" role="img" aria-label="June" style="-webkit-mask-image:url('{% static 'backoffice/login-logo.png' %}');mask-image:url('{% static 'backoffice/login-logo.png' %}')"></div><div><b>ทีมงาน · บัญชี</b><small>June Bakery</small></div></div>
@@ -58,10 +58,10 @@
 {% endif %}
 <div class="wrap">
   <header class="hd">
-    {% if back %}<a class="back" href="{% url back %}">‹ กลับ</a>{% endif %}
+    {% if back and not plain %}<a class="back" href="{% url back %}">‹ กลับ</a>{% endif %}
     {% block sub %}{% if tm %}<small>{{ tm.name }} · {{ tm.perm_labels|join:" · " }}</small>{% endif %}{% endblock %}
     <h1>{% block h1 %}{{ title }}{% endblock %}</h1>
-    {% if tm and tm.any_perm %}<div class="hd-acts">
+    {% if tm and tm.any_perm and not plain %}<div class="hd-acts">
       <span class="date">{{ today_label }}</span>
       {% if tm.can_income %}<a class="btn in" href="{% url 'team:income' %}">+ รายรับ</a>{% endif %}
       {% if tm.can_expense %}<a class="btn out" href="{% url 'team:expense' %}">+ รายจ่าย</a>{% endif %}
@@ -70,7 +70,7 @@
   {% for m in messages %}<p class="msg {{ m.tags }}">{{ m }}</p>{% endfor %}
   <main class="bd">{% block content %}{% endblock %}</main>
 </div>
-{% if tm and tm.any_perm %}
+{% if tm and tm.any_perm and not plain %}
 {% url 'team:home' as u_home %}{% url 'team:income' as u_in %}{% url 'team:expense' as u_out %}{% url 'team:shop' as u_shop %}{% url 'team:review' as u_rv %}{% url 'team:prep' as u_prep %}
 <nav class="tabbar" aria-label="เมนูทีมงาน">
   <a href="{{ u_home }}"{% if request.path == u_home %} class="on"{% endif %}><svg class="i"><use href="#i-home"/></svg>หน้าหลัก</a>

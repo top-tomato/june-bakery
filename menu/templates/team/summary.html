@@ -7,8 +7,8 @@
 <div class="box">
   <div class="ps-eq">
     <div class="ps-t"><small>ขายได้</small><b>{{ piles.sold|floatformat:0|intcomma }}</b></div>
-    <div class="ps-t"><small>หุ้นส่วนลงเงิน</small><b>+{{ piles.invested|floatformat:0|intcomma }}</b></div>
-    <div class="ps-t"><small>ใช้ไป</small><b>−{{ piles.used|floatformat:0|intcomma }}</b></div>
+    <div class="ps-t"><small>หุ้นส่วนลงเงิน</small><b>{% if piles.invested %}+{% endif %}{{ piles.invested|floatformat:0|intcomma }}</b></div>
+    <div class="ps-t"><small>ใช้ไป</small><b>{% if piles.used %}−{% endif %}{{ piles.used|floatformat:0|intcomma }}</b></div>
     {% if piles.shared %}<div class="ps-t wide"><small>แบ่งกำไรไปแล้ว</small><b>−{{ piles.shared|floatformat:0|intcomma }}</b></div>{% endif %}
     <div class="ps-t res"><small>เหลือในร้าน</small><b>{{ piles.have|floatformat:0|intcomma }} บาท</b></div>
   </div>
