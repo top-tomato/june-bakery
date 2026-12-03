@@ -672,7 +672,11 @@ class PartnerSummaryTests(TestCase):
             rep.reset_mock()
             self.post(self.said("Bot  Card"))
             card = rep.call_args.args[1]
-            self.assertEqual(card["template"]["actions"][0]["uri"], "https://liff.line.me/123-abc/summary/")
+            self.assertEqual(card["type"], "flex")
+            body = card["contents"]["body"]["contents"]
+            uris = [b["action"]["uri"] for b in body if b.get("action")]
+            self.assertEqual(uris, ["https://liff.line.me/123-abc/summary/", "https://liff.line.me/123-abc/summary/?at=spend",
+                                    "https://liff.line.me/123-abc/summary/?at=moves"])
             rep.reset_mock()
             self.post(self.said("bot", group=None), self.said("ยอด"), self.said("bot ช่วยด้วย"))  # 1:1 chat and other words: quiet
             rep.assert_not_called()

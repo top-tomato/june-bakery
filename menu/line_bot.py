@@ -2,7 +2,7 @@
 
 - นักบัญชีพิมพ์ "ลงทะเบียนกลุ่ม" ในกลุ่ม = bot จำกลุ่มนี้
 - ใครในกลุ่มที่ลงทะเบียนแล้วพิมพ์ "bot" (ตัวเล็กตัวใหญ่ก็ได้) = bot ตอบข้อความบรรทัดเดียว + ปุ่มลัดเหนือแป้นพิมพ์ เปิดหน้า สรุปหุ้นส่วน (LIFF /team/summary/)
-- พิมพ์ "bot card" = bot ตอบเป็น card ปุ่ม "เปิดดูยอดร้าน" ไว้กดค้างแล้วปักหมุด (ประกาศ) บนสุดของกลุ่ม
+- พิมพ์ "bot card" = bot ตอบเป็น card สีร้าน 3 แถว (ยอดร้าน รายจ่าย โอนให้กัน) ไว้กดค้างแล้วปักหมุด (ประกาศ) บนสุดของกลุ่ม
 - bot ออกจากกลุ่ม = ลืมกลุ่มนั้น
 - ใครพิมพ์ในกลุ่มที่ลงทะเบียน = จำชื่อและรูป LINE ไว้ (LinePerson) นักบัญชีเลือกผูกเข้าทีมที่หน้าทีมงานได้ ไม่ต้องส่งลิงก์
 - แชต 1:1 กับลูกค้าไม่ยุ่ง ปล่อยให้ตอบในแชต OA ตามเดิม
@@ -66,14 +66,39 @@ def summary_prompt() -> dict:
     return text("กดปุ่มข้างล่างเพื่อดูยอดร้าน รายจ่าย และสลิป")
 
 
+GREEN, CREAM, PAPER, INK, MUTED, LINE = "#3E5D58", "#FFF6E6", "#FFFBF3", "#2F4A45", "#6b7f7a", "#e6dccb"
+CARD_ROWS = [("ยอดร้าน · เงิน 3 กอง", "pie", ""), ("รายจ่าย + ใบเสร็จ", "rcpt", "spend"), ("โอนให้กัน + สลิป", "swap", "moves")]
+
+
+def _row(label: str, icon: str, at: str) -> dict:
+    return {"type": "box", "layout": "horizontal", "spacing": "md", "paddingTop": "10px", "paddingBottom": "10px",
+            "alignItems": "center", "action": {"type": "uri", "label": label[:20], "uri": summary_url(at)},
+            "contents": [
+                {"type": "image", "url": _abs(static(f"linebot/{icon}.png")), "size": "30px", "flex": 0},
+                {"type": "text", "text": label, "size": "sm", "color": INK, "flex": 1, "wrap": True},
+                {"type": "text", "text": "›", "size": "lg", "color": MUTED, "flex": 0, "align": "end"}]}
+
+
 def summary_card() -> dict:
-    """For pinning: a card with one button that opens the summary page."""
-    return {
-        "type": "template",
-        "altText": "ดูยอดร้าน รายจ่าย และสลิปทั้งหมด",
-        "template": {"type": "buttons", "text": "ดูยอดร้าน รายจ่าย และสลิปทั้งหมด",
-                     "actions": [{"type": "uri", "label": "เปิดดูยอดร้าน", "uri": summary_url()}]},
-    }
+    """For pinning: the shop's green/cream card, each row opens the summary page at its section (mock/bot-card-design.html A)."""
+    rows: list[dict] = []
+    for i, r in enumerate(CARD_ROWS):
+        if i:
+            rows.append({"type": "separator", "color": LINE})
+        rows.append(_row(*r))
+    rows.append({"type": "text", "text": "ดูอย่างเดียว · อัปเดตทุกครั้งที่เปิด", "size": "xxs", "color": MUTED,
+                 "align": "center", "margin": "md"})
+    logo = {"type": "box", "layout": "vertical", "width": "40px", "height": "40px", "cornerRadius": "20px",
+            "backgroundColor": CREAM, "justifyContent": "center", "flex": 0,
+            "contents": [{"type": "text", "text": "June", "size": "xs", "weight": "bold", "color": GREEN, "align": "center"}]}
+    head = {"type": "box", "layout": "horizontal", "backgroundColor": GREEN, "paddingAll": "16px", "alignItems": "center",
+            "contents": [{"type": "box", "layout": "vertical", "flex": 1, "contents": [
+                {"type": "text", "text": "JUNE BAKERY · หุ้นส่วน", "size": "xxs", "color": CREAM},
+                {"type": "text", "text": "สรุปร้าน", "size": "xl", "weight": "bold", "color": CREAM}]}, logo]}
+    return {"type": "flex", "altText": "สรุปร้าน: ยอดร้าน รายจ่าย และสลิป",
+            "contents": {"type": "bubble", "size": "kilo", "header": head,
+                         "body": {"type": "box", "layout": "vertical", "backgroundColor": PAPER, "paddingAll": "14px",
+                                  "paddingTop": "6px", "contents": rows}}}
 
 
 def text(t: str) -> dict:
