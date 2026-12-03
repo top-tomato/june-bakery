@@ -38,6 +38,18 @@
 {% empty %}<p class="note" style="margin:0">ยังไม่มีหุ้นส่วน</p>{% endfor %}
 </div>
 
+<div class="sec" id="income">รายรับ <small>แตะรูปเพื่อดูสลิปลูกค้า</small></div>
+<div class="box">
+{% for m in sales %}
+  <div class="ps-mon"><span>{{ m.label }}</span><span>{{ m.total|intcomma }}</span></div>
+  {% for o in m.rows %}
+  <div class="ps-e">{% if o.slip %}<a href="{% url 'team:order_slip' o.pk %}" target="_blank" rel="noopener"><img class="ps-th" src="{% url 'team:order_slip' o.pk %}" alt="สลิป" loading="lazy"></a>{% else %}<span class="ps-th none">{% if o.payment == "cash" %}เงินสด{% else %}ไม่มี{% endif %}</span>{% endif %}
+    <div><b>{{ o.product_name }} × {{ o.qty }}</b><small>{{ o.created_at|date:"j M" }}{% if o.who %} · {{ o.who }}{% endif %} · {{ o.get_channel_display }} · {{ o.get_payment_display }}</small></div>
+    <span class="a in">+{{ o.total|intcomma }}</span></div>
+  {% endfor %}
+{% empty %}<p class="note" style="margin:0">ยังไม่มีรายรับ</p>{% endfor %}
+</div>
+
 <div class="sec" id="spend">รายจ่าย <small>แตะรูปเพื่อดูใบเสร็จ</small></div>
 <div class="box">
 {% for m in months %}
@@ -63,7 +75,7 @@
 </div>
 {% endblock %}
 {% block js %}<script>
-// ปุ่มลัดใต้ข้อความ bot ในกลุ่ม LINE เปิด ?at=spend / ?at=moves = เลื่อนไปหัวข้อนั้น
+// ปุ่มลัดใต้ข้อความ bot ในกลุ่ม LINE เปิด ?at=income / ?at=spend = เลื่อนไปหัวข้อนั้น
 const at = new URLSearchParams(location.search).get('at'), el = at && document.getElementById(at)
 if (el) el.scrollIntoView()
 </script>{% endblock %}

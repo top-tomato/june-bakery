@@ -2,7 +2,7 @@
 
 - นักบัญชีพิมพ์ "ลงทะเบียนกลุ่ม" ในกลุ่ม = bot จำกลุ่มนี้
 - ใครในกลุ่มที่ลงทะเบียนแล้วพิมพ์ "bot" (ตัวเล็กตัวใหญ่ก็ได้) = bot ตอบข้อความบรรทัดเดียว + ปุ่มลัดเหนือแป้นพิมพ์ เปิดหน้า สรุปหุ้นส่วน (LIFF /team/summary/)
-- พิมพ์ "bot card" = bot ตอบเป็น card สีร้าน 3 แถว (ยอดร้าน รายจ่าย โอนให้กัน) ไว้กดค้างแล้วปักหมุด (ประกาศ) บนสุดของกลุ่ม
+- พิมพ์ "bot card" = bot ตอบเป็น card สีร้าน 3 แถว (ยอดร้าน รายรับ รายจ่าย) ไว้กดค้างแล้วปักหมุด (ประกาศ) บนสุดของกลุ่ม
 - bot ออกจากกลุ่ม = ลืมกลุ่มนั้น
 - ใครพิมพ์ในกลุ่มที่ลงทะเบียน = จำชื่อและรูป LINE ไว้ (LinePerson) นักบัญชีเลือกผูกเข้าทีมที่หน้าทีมงานได้ ไม่ต้องส่งลิงก์
 - แชต 1:1 กับลูกค้าไม่ยุ่ง ปล่อยให้ตอบในแชต OA ตามเดิม
@@ -49,7 +49,7 @@ def summary_url(at: str = "") -> str:
 
 
 # the row of small buttons above the keyboard, on every message the bot sends: each opens the page at its section
-SHORTCUTS = [("ยอดร้าน", "pie", ""), ("รายจ่าย", "rcpt", "spend"), ("โอนให้กัน", "swap", "moves")]
+SHORTCUTS = [("ยอดร้าน", "pie", ""), ("รายรับ", "in", "income"), ("รายจ่าย", "rcpt", "spend")]
 
 
 def _abs(path: str) -> str:
@@ -63,11 +63,11 @@ def quick_reply() -> dict:
 
 def summary_prompt() -> dict:
     """No card: one line of text, the shortcuts (quick reply) do the opening."""
-    return text("กดปุ่มข้างล่างเพื่อดูยอดร้าน รายจ่าย และสลิป")
+    return text("กดปุ่มข้างล่างเพื่อดูยอดร้าน รายรับ และรายจ่าย")
 
 
 GREEN, CREAM, PAPER, INK, MUTED, LINE = "#3E5D58", "#FFF6E6", "#FFFBF3", "#2F4A45", "#6b7f7a", "#e6dccb"
-CARD_ROWS = [("ยอดร้าน · เงิน 3 กอง", "pie", ""), ("รายจ่าย + ใบเสร็จ", "rcpt", "spend"), ("โอนให้กัน + สลิป", "swap", "moves")]
+CARD_ROWS = SHORTCUTS
 
 
 def _row(label: str, icon: str, at: str) -> dict:
@@ -95,7 +95,7 @@ def summary_card() -> dict:
             "contents": [{"type": "box", "layout": "vertical", "flex": 1, "contents": [
                 {"type": "text", "text": "JUNE BAKERY · หุ้นส่วน", "size": "xxs", "color": CREAM},
                 {"type": "text", "text": "สรุปร้าน", "size": "xl", "weight": "bold", "color": CREAM}]}, logo]}
-    return {"type": "flex", "altText": "สรุปร้าน: ยอดร้าน รายจ่าย และสลิป",
+    return {"type": "flex", "altText": "สรุปร้าน: ยอดร้าน รายรับ รายจ่าย",
             "contents": {"type": "bubble", "size": "kilo", "header": head,
                          "body": {"type": "box", "layout": "vertical", "backgroundColor": PAPER, "paddingAll": "14px",
                                   "paddingTop": "6px", "contents": rows}}}

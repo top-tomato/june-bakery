@@ -640,6 +640,26 @@ class PartnerSummaryTests(TestCase):
         self.client.force_login(self.mer.user)
         self.assertEqual(self.client.get(url).status_code, 403)
 
+    @override_settings(MEDIA_ROOT=MEDIA)
+    def test_sale_with_customer_slip_shows_on_the_summary(self) -> None:
+        p = make_product()
+        self.client.force_login(self.mer.user)
+        r = self.client.post(reverse("team:income"), {"kind": "now", "product": p.pk, "qty": "2", "unit_price": "350", "channel": "line",
+                                                      "payment": "transfer", "slip": SimpleUploadedFile("s.gif", TINY_GIF, content_type="image/gif")})
+        self.assertEqual(r.status_code, 302)
+        o = Order.objects.get()
+        self.assertTrue(o.slip.name.startswith("private/orders/"))
+        slip = reverse("team:order_slip", args=[o.pk])
+        self.assertEqual(self.client.get(slip).status_code, 200)  # the one who wrote it
+        self.client.force_login(self.james.user)
+        r = self.client.get(reverse("team:summary") + "?at=income")
+        self.assertContains(r, 'id="income"')
+        self.assertContains(r, slip)
+        self.assertContains(r, "+700")
+        self.assertEqual(self.client.get(slip).status_code, 200)
+        self.client.force_login(member("อื่น", can_income=True).user)
+        self.assertEqual(self.client.get(slip).status_code, 404)
+
     def post(self, *events: dict, secret: str = "s3cret") -> object:
         body = json.dumps({"events": list(events)}).encode()
         sig = base64.b64encode(hmac.new(secret.encode(), body, hashlib.sha256).digest()).decode()
@@ -666,8 +686,8 @@ class PartnerSummaryTests(TestCase):
             self.assertEqual(msg["type"], "text")  # no card
             self.assertEqual(line_bot.quick_reply()["items"][0]["action"]["uri"], "https://liff.line.me/123-abc/summary/")
             qr = line_bot.quick_reply()["items"]
-            self.assertEqual([i["action"]["label"] for i in qr], ["ยอดร้าน", "รายจ่าย", "โอนให้กัน"])
-            self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/?at=spend")
+            self.assertEqual([i["action"]["label"] for i in qr], ["ยอดร้าน", "รายรับ", "รายจ่าย"])
+            self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/?at=income")
             self.assertTrue(all(i["imageUrl"].startswith("https://") and i["imageUrl"].endswith(".png") for i in qr))
             rep.reset_mock()
             self.post(self.said("Bot  Card"))
@@ -675,8 +695,8 @@ class PartnerSummaryTests(TestCase):
             self.assertEqual(card["type"], "flex")
             body = card["contents"]["body"]["contents"]
             uris = [b["action"]["uri"] for b in body if b.get("action")]
-            self.assertEqual(uris, ["https://liff.line.me/123-abc/summary/", "https://liff.line.me/123-abc/summary/?at=spend",
-                                    "https://liff.line.me/123-abc/summary/?at=moves"])
+            self.assertEqual(uris, ["https://liff.line.me/123-abc/summary/", "https://liff.line.me/123-abc/summary/?at=income",
+                                    "https://liff.line.me/123-abc/summary/?at=spend"])
             rep.reset_mock()
             self.post(self.said("bot", group=None), self.said("ยอด"), self.said("bot ช่วยด้วย"))  # 1:1 chat and other words: quiet
             rep.assert_not_called()

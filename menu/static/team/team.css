@@ -327,6 +327,7 @@ a.plain{color:inherit;text-decoration:none}
 .ps-e b{font-weight:600;display:block;line-height:1.35}
 .ps-e small{color:var(--muted);font-size:.76rem}
 .ps-e .a{font-weight:600;white-space:nowrap}
+.ps-e .a.in{color:var(--good)}
 .ps-th{width:36px;height:46px;border-radius:6px;object-fit:cover;display:block;border:1px solid var(--line);background:#eef2ef}
 .ps-th.none{display:grid;place-items:center;font-size:.62rem;color:var(--muted)}
 .ps-foot{font-size:.74rem;color:var(--muted);text-align:center;margin-top:16px}

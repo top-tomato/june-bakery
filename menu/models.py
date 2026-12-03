@@ -388,6 +388,8 @@ class Order(models.Model):
     reviewed_at = models.DateTimeField("ตรวจแล้วเมื่อ", null=True, blank=True)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+")
     query = models.CharField("นักบัญชีถาม", max_length=160, blank=True)
+    # private/ is never served directly; the customer's slip goes through team:order_slip which checks who asks
+    slip = models.ImageField("สลิปลูกค้า", upload_to=UniqueName("private/orders/"), blank=True)
 
     class Meta:
         ordering = ["-created_at"]

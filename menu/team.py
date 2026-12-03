@@ -236,6 +236,12 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
         except forms.ValidationError as e:
             messages.error(request, next(iter(e.messages), "ข้อมูลไม่ครบ"))
             return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+        slip = request.FILES.get("slip")
+        if slip:
+            if slip.size > 10 * 1024 * 1024:
+                messages.error(request, "รูปใหญ่เกิน 10MB")
+                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+            o.slip = slip
         o.reviewed_at = o.reviewed_by = None  # changed = check again
         o.query = ""
         o.save()
@@ -553,7 +559,7 @@ def capital(request: HttpRequest, tm: TeamMember) -> HttpResponse:
 @team_view()
 def summary(request: HttpRequest, tm: TeamMember) -> HttpResponse:
     """Read-only page for partners, opened from the LINE group ("ยอด"): money in the shop, 3 piles, who put in what,
-    every expense with its receipt and every transfer with its slip."""
+    every sale with the customer's slip, every expense with its receipt and every transfer with its slip."""
     if not (tm.is_partner or tm.is_accountant):
         return render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
     money = books.shop_money()
@@ -563,9 +569,25 @@ def summary(request: HttpRequest, tm: TeamMember) -> HttpResponse:
         m["total"] += e.amount
         who = _name(e.payer) if e.paid_from in ("own", "invest") else "เงินร้าน"
         m["rows"].append({"e": e, "who": who})
+    sales: dict[date, dict[str, Any]] = {}
+    for o in Order.objects.order_by("-created_at", "-pk")[:200]:
+        d = timezone.localtime(o.created_at).date()
+        m = sales.setdefault(books.month_of(d), {"label": books.month_label(d), "total": 0, "rows": []})
+        m["total"] += o.total
+        m["rows"].append(o)
     moves = CapitalMove.objects.filter(void_at__isnull=True).select_related("sender", "receiver")[:50]
     return render(request, "team/summary.html", ctx(request, tm, "สรุปหุ้นส่วน", "team:home", plain=True, money=money, piles=books.piles(money),
-                                                    months=months.values(), moves=moves, now=timezone.localtime()))
+                                                    months=months.values(), sales=sales.values(), moves=moves, now=timezone.localtime()))
+
+
+@team_view()
+def order_slip(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
+    o = get_object_or_404(Order, pk=pk)
+    if not o.slip or not (tm.is_accountant or tm.is_partner or tm.user_id == o.created_by_id):
+        raise Http404
+    r = FileResponse(o.slip.open("rb"))
+    r["Cache-Control"] = "private, max-age=3600"
+    return r
 
 
 @team_view()
