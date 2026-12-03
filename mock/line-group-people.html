@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · คนในกลุ่ม LINE (ผูกโดยไม่ต้องส่งลิงก์)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* หน้าทีมงาน /team/members/ เพิ่มกล่อง "คนในกลุ่ม LINE": bot จำคนที่พิมพ์ในกลุ่มหุ้นส่วน นักบัญชีกดผูกเข้าทีมได้เลย */
+*{box-sizing:border-box;margin:0}
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b;--warn:#9a6a12;--lg:#06C755}
+body{font-family:Anuphan,sans-serif;background:#efe9dc;color:var(--ink);padding:24px 16px 48px}
+.wrap{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.cap{font:500 15px Mitr,sans-serif;margin:0 0 10px;text-align:center}
+.phone{width:375px;min-height:760px;border-radius:34px;border:10px solid #1c1c1e;overflow:hidden;background:var(--paper)}
+.hd{background:var(--green);color:var(--cream);padding:14px 16px 16px}
+.hd small{opacity:.75;font-size:.78rem;display:block}
+.hd h1{font:600 1.15rem/1.3 Mitr,sans-serif}
+.bd{padding:12px 14px 24px}
+.sec{font:600 .92rem Mitr,sans-serif;margin:16px 2px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec small{font:400 .74rem Anuphan,sans-serif;color:var(--muted)}
+.sec:first-child{margin-top:2px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.note{font-size:.76rem;color:var(--muted);line-height:1.5;margin-top:8px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 1rem Mitr,sans-serif;color:#fff;flex:none}
+.pic{width:40px;height:40px;border-radius:50%;flex:none;background:linear-gradient(140deg,#d8c3a5,#a7896a)}
+.pic.b{background:linear-gradient(140deg,#a9c2d6,#6d8aa3)}
+.pic.c{background:linear-gradient(140deg,#c9d7b9,#8aa375)}
+.chip{display:inline-block;font-size:.68rem;border-radius:99px;padding:0 7px;background:#efe7d8;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.chip.w{background:#fdf0d5;color:var(--warn)}.chip.g{background:#e3f1e8;color:var(--good)}
+.btn{display:inline-block;border:0;border-radius:999px;background:var(--ink);color:var(--cream);font:500 .8rem Mitr,sans-serif;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.tm{display:grid;grid-template-columns:40px 1fr;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px}
+.tm.off{opacity:.55}
+.tm b{font-size:.98rem}
+.perms{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.perm{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:.76rem;color:var(--muted)}
+.perm.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.meta{font-size:.74rem;color:var(--muted);margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* คนในกลุ่ม LINE */
+.gp{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.gp:last-child{border-bottom:0}
+.gp b{font-size:.95rem}
+.gp .s{font-size:.74rem;color:var(--muted);display:block}
+.gp .do{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
+select{font:inherit;font-size:.82rem;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:#fff;color:var(--ink)}
+.done{font-size:.8rem;color:var(--good)}
+.hl{outline:3px solid #f3a18f;outline-offset:3px;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div>
+  <p class="cap">1. หน้าทีมงาน: กล่องใหม่ "คนในกลุ่ม LINE"</p>
+  <div class="phone">
+    <div class="hd"><small>ท๊อป · นักบัญชี</small><h1>ทีมงาน</h1></div>
+    <div class="bd">
+      <div class="sec">คนในกลุ่ม LINE <small>คนที่เคยพิมพ์ในกลุ่มหุ้นส่วน</small></div>
+      <div class="box hl">
+        <div class="gp"><div class="pic"></div><div><b>Jame</b><span class="s">ชื่อใน LINE · พิมพ์ล่าสุด วันนี้ 18:40</span>
+          <div class="do"><select><option>เป็นใครในทีม…</option><option selected>เจมส์</option><option>จูน</option><option>น้องเมร์</option></select><button class="btn">ผูกเลย</button><button class="btn ghost">เพิ่มเป็นคนใหม่</button></div></div></div>
+        <div class="gp"><div class="pic b"></div><div><b>June Thanyaporn</b><span class="s">ชื่อใน LINE · พิมพ์ล่าสุด วันนี้ 17:02</span>
+          <div class="do"><select><option selected>เป็นใครในทีม…</option><option>เจมส์</option><option>จูน</option><option>น้องเมร์</option></select><button class="btn">ผูกเลย</button><button class="btn ghost">เพิ่มเป็นคนใหม่</button></div></div></div>
+        <div class="gp"><div class="pic c"></div><div><b>Top</b><span class="s">ชื่อใน LINE</span>
+          <div class="do"><span class="done">ผูกกับ ท๊อป แล้ว</span></div></div></div>
+        <p class="note">ไม่เห็นชื่อ? ให้คนนั้นพิมพ์อะไรก็ได้ในกลุ่ม 1 ข้อความ แล้วรีเฟรชหน้านี้ · ผูกได้เฉพาะนักบัญชี</p>
+      </div>
+
+      <div class="sec">ทีมงาน</div>
+      <div class="tm"><span class="av" style="background:#3E5D58">ท</span><div><b>ท๊อป</b> <span class="chip">หุ้น 20%</span>
+        <div class="perms"><span class="perm on">รายรับ</span><span class="perm on">รายจ่าย</span><span class="perm on">หุ้นส่วน</span><span class="perm on">นักบัญชี</span></div>
+        <div class="meta"><span class="chip g" style="margin:0">ผูก LINE แล้ว</span></div></div></div>
+      <div class="tm"><span class="av" style="background:#d99a87">จ</span><div><b>จูน</b> <span class="chip">หุ้น 40%</span>
+        <div class="perms"><span class="perm">รายรับ</span><span class="perm">รายจ่าย</span><span class="perm on">หุ้นส่วน</span><span class="perm">นักบัญชี</span></div>
+        <div class="meta"><span class="chip w" style="margin:0">ยังไม่ผูก LINE</span></div></div></div>
+      <div class="tm off"><span class="av" style="background:#c9a96a">จ</span><div><b>เจมส์</b> <span class="chip">หุ้น 40%</span>
+        <div class="perms"><span class="perm">รายรับ</span><span class="perm">รายจ่าย</span><span class="perm on">หุ้นส่วน</span><span class="perm">นักบัญชี</span></div>
+        <div class="meta"><span class="chip" style="margin:0">ออกจากทีมแล้ว</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <p class="cap">2. กด "ผูกเลย" กับเจมส์ แล้ว</p>
+  <div class="phone">
+    <div class="hd"><small>ท๊อป · นักบัญชี</small><h1>ทีมงาน</h1></div>
+    <div class="bd">
+      <p style="background:#e3f1e8;color:var(--good);border-radius:12px;padding:9px 12px;font-size:.88rem;margin-bottom:6px">ผูก LINE "Jame" กับ เจมส์ แล้ว เข้าเว็บได้เลย</p>
+      <div class="sec">คนในกลุ่ม LINE <small>คนที่เคยพิมพ์ในกลุ่มหุ้นส่วน</small></div>
+      <div class="box">
+        <div class="gp"><div class="pic"></div><div><b>Jame</b><span class="s">ชื่อใน LINE</span><div class="do"><span class="done">ผูกกับ เจมส์ แล้ว</span></div></div></div>
+        <div class="gp"><div class="pic b"></div><div><b>June Thanyaporn</b><span class="s">ชื่อใน LINE · พิมพ์ล่าสุด วันนี้ 17:02</span>
+          <div class="do"><select><option selected>เป็นใครในทีม…</option><option>จูน</option><option>น้องเมร์</option></select><button class="btn">ผูกเลย</button><button class="btn ghost">เพิ่มเป็นคนใหม่</button></div></div></div>
+        <div class="gp"><div class="pic c"></div><div><b>Top</b><span class="s">ชื่อใน LINE</span><div class="do"><span class="done">ผูกกับ ท๊อป แล้ว</span></div></div></div>
+      </div>
+
+      <div class="sec">ทีมงาน</div>
+      <div class="tm hl"><span class="av" style="background:#c9a96a">จ</span><div><b>เจมส์</b> <span class="chip">หุ้น 40%</span>
+        <div class="perms"><span class="perm">รายรับ</span><span class="perm">รายจ่าย</span><span class="perm on">หุ้นส่วน</span><span class="perm">นักบัญชี</span></div>
+        <div class="meta"><span class="chip g" style="margin:0">ผูก LINE แล้ว</span></div></div></div>
+      <p class="note">เงินลงทุน 9,000 สลิป และรายจ่ายของเจมส์อยู่ครบ เพราะผูกกับคนเดิม · "เพิ่มเป็นคนใหม่" = สร้างคนในทีมใหม่ ยังไม่มีสิทธิ์อะไร ไปกดเปิดสิทธิ์เอง</p>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
