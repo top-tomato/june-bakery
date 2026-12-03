@@ -38,7 +38,7 @@
 {% empty %}<p class="note" style="margin:0">ยังไม่มีหุ้นส่วน</p>{% endfor %}
 </div>
 
-<div class="sec">รายจ่าย <small>แตะรูปเพื่อดูใบเสร็จ</small></div>
+<div class="sec" id="spend">รายจ่าย <small>แตะรูปเพื่อดูใบเสร็จ</small></div>
 <div class="box">
 {% for m in months %}
   <div class="ps-mon"><span>{{ m.label }}</span><span>{{ m.total|floatformat:0|intcomma }}</span></div>
@@ -50,7 +50,7 @@
 {% empty %}<p class="note" style="margin:0">ยังไม่มีรายจ่าย</p>{% endfor %}
 </div>
 
-<div class="sec">โอนให้กัน <small>แตะรูปเพื่อดูสลิป</small></div>
+<div class="sec" id="moves">โอนให้กัน <small>แตะรูปเพื่อดูสลิป</small></div>
 <div class="box">
 {% for h in moves %}
   <div class="ps-e">{% if h.slip %}<a href="{% url 'team:capital_slip' h.pk %}" target="_blank" rel="noopener"><img class="ps-th" src="{% url 'team:capital_slip' h.pk %}" alt="สลิป" loading="lazy"></a>{% else %}<span class="ps-th none">ไม่มี</span>{% endif %}
@@ -62,3 +62,8 @@
 <p class="ps-foot">ดูอย่างเดียว · แก้ไขได้ที่หน้านักบัญชี</p>
 </div>
 {% endblock %}
+{% block js %}<script>
+// ปุ่มลัดใต้ข้อความ bot ในกลุ่ม LINE เปิด ?at=spend / ?at=moves = เลื่อนไปหัวข้อนั้น
+const at = new URLSearchParams(location.search).get('at'), el = at && document.getElementById(at)
+if (el) el.scrollIntoView()
+</script>{% endblock %}

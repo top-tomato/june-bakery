@@ -16,6 +16,7 @@ import json
 import logging
 
 from django.conf import settings
+from django.templatetags.static import static
 from django.http import HttpRequest, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -38,8 +39,21 @@ def signed(body: bytes, sig: str) -> bool:
     return bool(sig) and hmac.compare_digest(base64.b64encode(mac).decode(), sig)
 
 
-def summary_url() -> str:
-    return f"https://liff.line.me/{settings.LIFF_ID}/summary/"
+def summary_url(at: str = "") -> str:
+    return f"https://liff.line.me/{settings.LIFF_ID}/summary/" + (f"?at={at}" if at else "")
+
+
+# the row of small buttons above the keyboard, on every message the bot sends: each opens the page at its section
+SHORTCUTS = [("ยอดร้าน", "pie", ""), ("รายจ่าย", "rcpt", "spend"), ("โอนให้กัน", "swap", "moves")]
+
+
+def _abs(path: str) -> str:
+    return f"https://{settings.CANONICAL_HOST or 'junedessert.com'}{path}"
+
+
+def quick_reply() -> dict:
+    return {"items": [{"type": "action", "imageUrl": _abs(static(f"linebot/{icon}.png")),
+                       "action": {"type": "uri", "label": label, "uri": summary_url(at)}} for label, icon, at in SHORTCUTS]}
 
 
 def summary_button() -> dict:
@@ -56,7 +70,9 @@ def text(t: str) -> dict:
 
 
 def reply(token: str, *messages: dict) -> None:
-    body = json.dumps({"replyToken": token, "messages": list(messages)}).encode()
+    msgs = [dict(m) for m in messages]
+    msgs[-1]["quickReply"] = quick_reply()
+    body = json.dumps({"replyToken": token, "messages": msgs}).encode()
     try:
         richmenu._call("POST", REPLY_URL, body)
     except richmenu.LineError as e:  # a missed reply must not make LINE retry the whole webhook

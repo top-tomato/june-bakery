@@ -620,7 +620,8 @@ class PartnerSummaryTests(TestCase):
     def test_page_is_for_partners_only(self) -> None:
         url = reverse("team:summary")
         self.client.force_login(self.james.user)
-        r = self.client.get(url)
+        r = self.client.get(url + "?at=spend")
+        self.assertContains(r, 'id="spend"')
         self.assertContains(r, "เงินร้าน 3 กอง")
         self.assertContains(r, "9,200")
         self.assertContains(r, "22,500")
@@ -651,6 +652,10 @@ class PartnerSummaryTests(TestCase):
             self.post(self.said(" ยอด "))
             msg = rep.call_args.args[1]
             self.assertEqual(msg["template"]["actions"][0]["uri"], "https://liff.line.me/123-abc/summary/")
+            qr = line_bot.quick_reply()["items"]
+            self.assertEqual([i["action"]["label"] for i in qr], ["ยอดร้าน", "รายจ่าย", "โอนให้กัน"])
+            self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/?at=spend")
+            self.assertTrue(all(i["imageUrl"].startswith("https://") and i["imageUrl"].endswith(".png") for i in qr))
             rep.reset_mock()
             self.post(self.said("ยอด", group=None), self.said("ยอดขายวันนี้"))  # 1:1 chat and other words: quiet
             rep.assert_not_called()
