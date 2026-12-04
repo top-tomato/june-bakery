@@ -132,6 +132,19 @@ def remember(gid: str, uid: str) -> None:
     p.save()
 
 
+def in_group(uid: str) -> bool:
+    """Is this LINE user in one of the registered partner groups right now? (asks LINE; a 404 = not a member)"""
+    if not enabled() or not uid.startswith("U"):
+        return False
+    for gid in LineGroup.objects.values_list("group_id", flat=True):
+        try:
+            richmenu._call("GET", f"https://api.line.me/v2/bot/group/{gid}/member/{uid}")
+            return True
+        except richmenu.LineError:
+            continue
+    return False
+
+
 def handle(ev: dict) -> None:
     src = ev.get("source") or {}
     gid = src.get("groupId")

@@ -27,10 +27,11 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from menu import books, line_auth, richmenu
+from menu import books, line_auth, line_bot, richmenu
 from menu.models import AgentLog, AgentToken, CapitalMove, LinePerson, ClosedDay, Expense, ExpenseItem, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
 
 INVITE_HOURS = 24
+VIEWER, VIEWER_HOURS = "group_viewer", 12  # someone in the partners' LINE group, not bound yet: summary pages only
 TH_DAYS_LONG = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
 TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 
@@ -73,6 +74,24 @@ def team_view(perm: str | None = None) -> Callable:
         return wrapped
 
     return deco
+
+
+def group_viewer(request: HttpRequest) -> bool:
+    v = request.session.get(VIEWER)
+    return isinstance(v, dict) and float(v.get("until", 0)) > timezone.now().timestamp()
+
+
+def slip_view(view: Callable) -> Callable:
+    """team_view, plus a group_viewer (not bound yet) sees receipts and slips like a partner: they are on the summary pages."""
+    team = team_view()(view)
+
+    @wraps(view)
+    def wrapped(request: HttpRequest, *a: Any, **kw: Any) -> HttpResponse:
+        if not member_of(request) and group_viewer(request):
+            return view(request, TeamMember(name="กลุ่มหุ้นส่วน", is_partner=True), *a, **kw)
+        return team(request, *a, **kw)
+
+    return wrapped
 
 
 def liff_target(request: HttpRequest) -> str | None:
@@ -132,6 +151,9 @@ def auth_line(request: HttpRequest) -> JsonResponse:
         lp.picture = str(claims.get("picture") or lp.picture)[:500]
         lp.seen_at = lp.fetched_at = now
         lp.save()
+        if line_bot.in_group(sub):  # in the partners' group: may look at the summary pages before being bound
+            request.session[VIEWER] = {"sub": sub, "until": (now + timedelta(hours=VIEWER_HOURS)).timestamp()}
+            return JsonResponse({"ok": True})
         return JsonResponse({"ok": False, "error": "ยังไม่ได้เปิดสิทธิ์ ส่งชื่อ LINE ให้นักบัญชีแล้ว รอเปิดสิทธิ์แล้วกดใหม่อีกครั้ง"}, status=403)
     richmenu.sync_member(tm)  # keeps the menu right even for people linked before menus existed
     login(request, tm.user, backend="django.contrib.auth.backends.ModelBackend")
@@ -401,7 +423,7 @@ def expense_detail(request: HttpRequest, tm: TeamMember, pk: int) -> HttpRespons
                                                          matches=not items or shop == e.amount))
 
 
-@team_view()
+@slip_view
 def receipt(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
     e = get_object_or_404(Expense, pk=pk)
     if not e.receipt or not (tm.is_accountant or tm.is_partner or tm.user_id in (e.created_by_id, e.paid_by_id)):
@@ -569,11 +591,17 @@ def capital(request: HttpRequest, tm: TeamMember) -> HttpResponse:
 SUMMARY_PAGES = {"": "ยอดร้าน", "income": "รายรับ", "spend": "รายจ่าย"}
 
 
-@team_view()
-def summary(request: HttpRequest, tm: TeamMember, page: str = "") -> HttpResponse:
+def summary(request: HttpRequest, page: str = "") -> HttpResponse:
     """Read-only pages for partners, opened from the LINE group bot: ยอดร้าน (money, 3 piles, shares, transfers with slips),
-    รายรับ (every sale with the customer's slip) and รายจ่าย (every expense with its receipt)."""
-    if not (tm.is_partner or tm.is_accountant):
+    รายรับ (every sale with the customer's slip) and รายจ่าย (every expense with its receipt).
+    Also open to anyone in the registered partners' group who isn't bound yet (group_viewer, 12 hours, then LINE checks again)."""
+    go = liff_target(request)
+    if go:
+        return redirect(go)
+    tm = member_of(request)
+    if not ((tm and (tm.is_partner or tm.is_accountant)) or group_viewer(request)):
+        if not request.user.is_authenticated:
+            return render(request, "team/login.html", {"liff": line_auth.enabled(), "liff_id": settings.LIFF_ID, "next": request.get_full_path(), "title": "เข้าสู่ระบบ"}, status=401)
         return render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
     if page not in SUMMARY_PAGES:
         raise Http404
@@ -604,7 +632,7 @@ def summary(request: HttpRequest, tm: TeamMember, page: str = "") -> HttpRespons
     return render(request, "team/summary.html", c)
 
 
-@team_view()
+@slip_view
 def order_slip(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
     o = get_object_or_404(Order, pk=pk)
     if not o.slip or not (tm.is_accountant or tm.is_partner or tm.user_id == o.created_by_id):
@@ -614,7 +642,7 @@ def order_slip(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
     return r
 
 
-@team_view()
+@slip_view
 def capital_slip(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
     mv = get_object_or_404(CapitalMove, pk=pk)
     if not mv.slip or not (tm.is_accountant or tm.is_partner):

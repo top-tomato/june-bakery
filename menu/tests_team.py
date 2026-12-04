@@ -667,6 +667,23 @@ class PartnerSummaryTests(TestCase):
         self.client.force_login(member("อื่น", can_income=True).user)
         self.assertEqual(self.client.get(slip).status_code, 404)
 
+    @override_settings(MEDIA_ROOT=MEDIA, LINE_CHANNEL_SECRET="s3cret", LINE_CHANNEL_ACCESS_TOKEN="tok", LIFF_ID="123-abc")
+    def test_someone_in_the_group_sees_the_summary_before_being_bound(self) -> None:
+        LineGroup.objects.create(group_id="Cg", by=self.top)
+        o = Order.objects.create(product_name="บราวนี่", qty=1, unit_price=100, slip=SimpleUploadedFile("s.gif", TINY_GIF, content_type="image/gif"))
+        url = reverse("team:summary")
+        self.assertEqual(self.client.get(url).status_code, 401)  # LINE login first
+        member_api = mock.patch("menu.richmenu._call", side_effect=line_bot.richmenu.LineError("404"))
+        with mock.patch("menu.line_auth.id_token_claims", return_value={"sub": "Ustranger", "name": "X"}), member_api:
+            self.assertEqual(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).status_code, 403)  # not in the group
+        self.assertEqual(self.client.get(url).status_code, 401)
+        with mock.patch("menu.line_auth.id_token_claims", return_value={"sub": "Ujames", "name": "Jame"}), mock.patch("menu.richmenu._call", return_value={}):
+            self.assertTrue(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).json()["ok"])
+        self.assertContains(self.client.get(url), "เงินร้าน 3 กอง")
+        self.assertEqual(self.client.get(reverse("team:order_slip", args=[o.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("team:home")).status_code, 401)  # summary pages only
+        self.assertTrue(LinePerson.objects.filter(line_user_id="Ujames", name="Jame").exists())  # still shows up to bind
+
     def post(self, *events: dict, secret: str = "s3cret") -> object:
         body = json.dumps({"events": list(events)}).encode()
         sig = base64.b64encode(hmac.new(secret.encode(), body, hashlib.sha256).digest()).decode()
