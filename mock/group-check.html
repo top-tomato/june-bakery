@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: เช็กว่าอยู่ในกลุ่มยังไง</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b}
+body{margin:0;background:#2b2b2d;font-family:Anuphan,sans-serif;color:#eee;padding:24px}
+h1{font:600 18px Mitr;text-align:center;margin:0 0 20px}
+.flow{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
+.st{width:210px}.st h2{font-size:13px;margin:0 0 8px;color:#ccc}
+.ph{background:var(--paper);color:var(--ink);border-radius:18px;height:300px;overflow:hidden;display:flex;flex-direction:column}
+.bar{background:var(--green);color:var(--cream);padding:10px 12px;font-weight:600;font-size:13px}
+.in{flex:1;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:center;text-align:center}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;width:100%;overflow:hidden;text-align:left}
+.card b{display:block;background:var(--green);color:var(--cream);padding:8px 10px;font:600 14px Mitr}
+.card div{padding:6px 10px;border-top:1px solid var(--line)}
+.tap{outline:3px solid #f2c94c;outline-offset:2px;border-radius:12px}
+.arrow{font-size:26px;color:#888}
+.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;width:100%}
+.ok{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%}
+.two{display:flex;flex-direction:column;gap:14px}
+.res .ph{height:143px}
+</style></head><body>
+<h1>จูนกด card ในกลุ่ม แล้วเกิดอะไรขึ้น</h1>
+<div class="flow">
+  <div class="st"><h2>1. จูนกด card ในกลุ่ม</h2><div class="ph"><div class="bar">กลุ่ม หุ้นส่วน June</div><div class="in">
+    <div class="card tap"><b>สรุปร้าน</b><div>ยอดร้าน</div><div>รายรับ</div><div>รายจ่าย</div></div></div></div></div>
+  <div class="arrow">›</div>
+  <div class="st"><h2>2. LINE บอกเว็บว่า "คนกดคือ จูน"</h2><div class="ph"><div class="bar">June ทีมงาน</div><div class="in">
+    <div class="spin"></div>กำลังเข้าสู่ระบบด้วย LINE<br><small style="color:var(--muted)">อัตโนมัติ ไม่ต้องกดอะไร</small></div></div></div>
+  <div class="arrow">›</div>
+  <div class="st"><h2>3. เว็บถาม LINE</h2><div class="ph"><div class="bar">เว็บ ถาม LINE</div><div class="in">
+    <div class="q">"จูน อยู่ในกลุ่ม หุ้นส่วน June ไหม?"</div><div class="arrow" style="font-size:18px">↓</div>
+    <div class="q">LINE ตอบ: <span class="ok">อยู่</span> หรือ <span class="no">ไม่อยู่</span></div></div></div></div>
+  <div class="arrow">›</div>
+  <div class="st two res">
+    <div><h2>อยู่ในกลุ่ม</h2><div class="ph"><div class="bar">ยอดร้าน</div><div class="in"><span class="ok">เปิดหน้าสรุปให้ดูเลย</span>ชื่อจูนขึ้นที่หน้าทีมงาน ให้ท๊อปกดผูกทีหลัง</div></div></div>
+    <div><h2>ไม่อยู่ในกลุ่ม</h2><div class="ph"><div class="bar">June ทีมงาน</div><div class="in"><span class="no">เปิดไม่ได้</span>ยังไม่ได้เปิดสิทธิ์</div></div></div>
+  </div>
+</div>
+</body></html>
