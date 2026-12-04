@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: แยกหน้า ยอดร้าน / รายรับ / รายจ่าย</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f}
+body{margin:0;background:#2b2b2d;font-family:Anuphan,sans-serif;display:flex;gap:24px;justify-content:center;padding:24px;flex-wrap:wrap;color:#eee}
+.col{width:300px}h2{font-size:14px;margin:0 0 10px}
+.ph{background:var(--paper);color:var(--ink);border-radius:20px;overflow:hidden;height:560px}
+.hd{background:var(--green);color:var(--cream);padding:14px 16px}.hd small{font-size:11px;opacity:.8}.hd b{display:block;font:600 19px Mitr}
+.bd{padding:12px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;font-size:13px}
+.t{display:flex;justify-content:space-between;padding:4px 0}.t b{font-weight:600}
+.big{font:600 22px Mitr;margin-top:2px}
+.mon{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:4px}
+.e{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.e:last-child{border:0}.th{width:30px;height:38px;border-radius:5px;background:#dfe8e3;border:1px solid var(--line)}
+.e small{display:block;color:var(--muted);font-size:11px}.g{color:var(--good);font-weight:600}.r{font-weight:600}
+.note{font-size:12px;color:#ccc;margin-top:10px;line-height:1.5}
+</style></head><body>
+<div class="col"><h2>กด "ยอดร้าน"</h2><div class="ph">
+<div class="hd"><small>สรุปร้าน</small><b>ยอดร้าน</b></div><div class="bd">
+<div class="box"><div class="t"><span>ขายได้</span><b>4,350</b></div><div class="t"><span>หุ้นส่วนลงเงิน</span><b>+22,500</b></div><div class="t"><span>ใช้ไป</span><b>−22,500</b></div><div class="t"><span>เหลือในร้าน</span><b>4,350</b></div></div>
+<div class="box"><b>เงินร้าน 3 กอง</b><div class="t"><span>สำรอง</span><span>435</span></div><div class="t"><span>หมุนร้าน</span><span>3,915</span></div><div class="t"><span>กำไรรอแบ่ง</span><span>0</span></div></div>
+<div class="box"><b>ลงเงินตามหุ้น</b><div class="t"><span>จูน 40%</span><span>9,000</span></div><div class="t"><span>เจมส์ 40%</span><span>9,000</span></div><div class="t"><span>ท๊อป 20%</span><span>4,500</span></div></div>
+<div class="box"><b>โอนให้กัน</b><div class="e"><span class="th"></span><div>จูน → ท๊อป<small>2 ธ.ค.</small></div><span class="r">1,000</span></div></div>
+</div></div><p class="note">ตัวเลขหลัก 3 กอง หุ้น และโอนให้กัน</p></div>
+
+<div class="col"><h2>กด "รายรับ"</h2><div class="ph">
+<div class="hd"><small>สรุปร้าน</small><b>รายรับ</b></div><div class="bd">
+<div class="box"><div class="mon"><span>ธันวาคม 2569</span><span>4,350</span></div>
+<div class="e"><span class="th"></span><div>บราวนี่ × 3<small>3 ธ.ค. · LINE · โอน</small></div><span class="g">+1,050</span></div>
+<div class="e"><span class="th"></span><div>ชีสเค้ก × 2<small>2 ธ.ค. · เงินสด</small></div><span class="g">+900</span></div>
+<div class="e"><span class="th"></span><div>ขนมกล่อง × 20<small>1 ธ.ค. · LINE · โอน</small></div><span class="g">+2,400</span></div></div>
+</div></div><p class="note">มีแต่รายรับ + สลิปลูกค้า</p></div>
+
+<div class="col"><h2>กด "รายจ่าย"</h2><div class="ph">
+<div class="hd"><small>สรุปร้าน</small><b>รายจ่าย</b></div><div class="bd">
+<div class="box"><div class="mon"><span>ธันวาคม 2569</span><span>22,500</span></div>
+<div class="e"><span class="th"></span><div>แป้ง เนย<small>1 ธ.ค. · จูนจ่าย (ลงทุน)</small></div><span class="r">2,500</span></div>
+<div class="e"><span class="th"></span><div>เตาอบ<small>1 ธ.ค. · เจมส์จ่าย (ลงทุน)</small></div><span class="r">20,000</span></div></div>
+</div></div><p class="note">มีแต่รายจ่าย + ใบเสร็จ</p></div>
+</body></html>

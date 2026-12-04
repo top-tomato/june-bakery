@@ -45,10 +45,10 @@ def signed(body: bytes, sig: str) -> bool:
 
 
 def summary_url(at: str = "") -> str:
-    return f"https://liff.line.me/{settings.LIFF_ID}/summary/" + (f"?at={at}" if at else "")
+    return f"https://liff.line.me/{settings.LIFF_ID}/summary/" + (f"{at}/" if at else "")
 
 
-# the row of small buttons above the keyboard, on every message the bot sends: each opens the page at its section
+# the row of small buttons above the keyboard, on every message the bot sends: each opens its own page
 SHORTCUTS = [("ยอดร้าน", "pie", ""), ("รายรับ", "in", "income"), ("รายจ่าย", "rcpt", "spend")]
 
 

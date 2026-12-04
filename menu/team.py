@@ -556,28 +556,42 @@ def capital(request: HttpRequest, tm: TeamMember) -> HttpResponse:
     return render(request, "team/capital.html", ctx(request, tm, "เงินลงทุน", "team:home", money=money, log=log, now=now))
 
 
+SUMMARY_PAGES = {"": "ยอดร้าน", "income": "รายรับ", "spend": "รายจ่าย"}
+
+
 @team_view()
-def summary(request: HttpRequest, tm: TeamMember) -> HttpResponse:
-    """Read-only page for partners, opened from the LINE group ("ยอด"): money in the shop, 3 piles, who put in what,
-    every sale with the customer's slip, every expense with its receipt and every transfer with its slip."""
+def summary(request: HttpRequest, tm: TeamMember, page: str = "") -> HttpResponse:
+    """Read-only pages for partners, opened from the LINE group bot: ยอดร้าน (money, 3 piles, shares, transfers with slips),
+    รายรับ (every sale with the customer's slip) and รายจ่าย (every expense with its receipt)."""
     if not (tm.is_partner or tm.is_accountant):
         return render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
-    money = books.shop_money()
-    months: dict[date, dict[str, Any]] = {}
-    for e in Expense.objects.select_related("paid_by__team", "created_by__team").order_by("-date", "-pk")[:200]:
-        m = months.setdefault(books.month_of(e.date), {"label": books.month_label(e.date), "total": Decimal(0), "rows": []})
-        m["total"] += e.amount
-        who = _name(e.payer) if e.paid_from in ("own", "invest") else "เงินร้าน"
-        m["rows"].append({"e": e, "who": who})
-    sales: dict[date, dict[str, Any]] = {}
-    for o in Order.objects.order_by("-created_at", "-pk")[:200]:
-        d = timezone.localtime(o.created_at).date()
-        m = sales.setdefault(books.month_of(d), {"label": books.month_label(d), "total": 0, "rows": []})
-        m["total"] += o.total
-        m["rows"].append(o)
-    moves = CapitalMove.objects.filter(void_at__isnull=True).select_related("sender", "receiver")[:50]
-    return render(request, "team/summary.html", ctx(request, tm, "สรุปหุ้นส่วน", "team:home", plain=True, money=money, piles=books.piles(money),
-                                                    months=months.values(), sales=sales.values(), moves=moves, now=timezone.localtime()))
+    if page not in SUMMARY_PAGES:
+        raise Http404
+    at = request.GET.get("at", "")
+    if not page and at in ("income", "spend"):  # cards pinned before the pages were split
+        return redirect("team:summary_page", page=at)
+    c = ctx(request, tm, SUMMARY_PAGES[page], "team:home", plain=True, page=page or "main", now=timezone.localtime())
+    if page == "spend":
+        months: dict[date, dict[str, Any]] = {}
+        for e in Expense.objects.select_related("paid_by__team", "created_by__team").order_by("-date", "-pk")[:200]:
+            m = months.setdefault(books.month_of(e.date), {"label": books.month_label(e.date), "total": Decimal(0), "rows": []})
+            m["total"] += e.amount
+            who = _name(e.payer) if e.paid_from in ("own", "invest") else "เงินร้าน"
+            m["rows"].append({"e": e, "who": who})
+        c["months"] = months.values()
+    elif page == "income":
+        sales: dict[date, dict[str, Any]] = {}
+        for o in Order.objects.order_by("-created_at", "-pk")[:200]:
+            d = timezone.localtime(o.created_at).date()
+            m = sales.setdefault(books.month_of(d), {"label": books.month_label(d), "total": 0, "rows": []})
+            m["total"] += o.total
+            m["rows"].append(o)
+        c["sales"] = sales.values()
+    else:
+        c["money"] = money = books.shop_money()
+        c["piles"] = books.piles(money)
+        c["moves"] = CapitalMove.objects.filter(void_at__isnull=True).select_related("sender", "receiver")[:50]
+    return render(request, "team/summary.html", c)
 
 
 @team_view()

@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-04
+
+### Changed
+- หน้าสรุปหุ้นส่วนแยกเป็น 3 หน้า (mock/summary-pages.html): ยอดร้าน `/team/summary/` (ตัวเลขหลัก 3 กอง หุ้น โอนให้กัน) · รายรับ `/team/summary/income/` · รายจ่าย `/team/summary/spend/` ปุ่มใน card และปุ่มลัดของ bot เปิดแต่ละหน้าตรง ๆ ลิงก์เก่า `?at=income` / `?at=spend` ใน card ที่ปักไว้พาไปหน้าใหม่
+
 ## [0.27.0] - 2026-12-04
 
 ### Added

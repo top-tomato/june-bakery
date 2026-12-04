@@ -3,6 +3,7 @@
 {% block content %}
 <div class="ps">
 <p class="ps-sub">อัปเดตล่าสุด {{ now|date:"j M Y · H:i" }} · ดูอย่างเดียว</p>
+{% if page == "main" %}
 
 <div class="box">
   <div class="ps-eq">
@@ -38,6 +39,16 @@
 {% empty %}<p class="note" style="margin:0">ยังไม่มีหุ้นส่วน</p>{% endfor %}
 </div>
 
+<div class="sec" id="moves">โอนให้กัน <small>แตะรูปเพื่อดูสลิป</small></div>
+<div class="box">
+{% for h in moves %}
+  <div class="ps-e">{% if h.slip %}<a href="{% url 'team:capital_slip' h.pk %}" target="_blank" rel="noopener"><img class="ps-th" src="{% url 'team:capital_slip' h.pk %}" alt="สลิป" loading="lazy"></a>{% else %}<span class="ps-th none">ไม่มี</span>{% endif %}
+    <div><b>{{ h.sender.name }} <svg class="i" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-arrow"/></svg> {{ h.receiver.name }}</b><small>{{ h.sent_at|default:h.at|date:"j M · H:i" }}</small></div>
+    <span class="a">{{ h.amount|floatformat:0|intcomma }}</span></div>
+{% empty %}<p class="note" style="margin:0">ยังไม่มีการโอน</p>{% endfor %}
+</div>
+
+{% elif page == "income" %}
 <div class="sec" id="income">รายรับ <small>แตะรูปเพื่อดูสลิปลูกค้า</small></div>
 <div class="box">
 {% for m in sales %}
@@ -50,6 +61,7 @@
 {% empty %}<p class="note" style="margin:0">ยังไม่มีรายรับ</p>{% endfor %}
 </div>
 
+{% else %}
 <div class="sec" id="spend">รายจ่าย <small>แตะรูปเพื่อดูใบเสร็จ</small></div>
 <div class="box">
 {% for m in months %}
@@ -62,20 +74,7 @@
 {% empty %}<p class="note" style="margin:0">ยังไม่มีรายจ่าย</p>{% endfor %}
 </div>
 
-<div class="sec" id="moves">โอนให้กัน <small>แตะรูปเพื่อดูสลิป</small></div>
-<div class="box">
-{% for h in moves %}
-  <div class="ps-e">{% if h.slip %}<a href="{% url 'team:capital_slip' h.pk %}" target="_blank" rel="noopener"><img class="ps-th" src="{% url 'team:capital_slip' h.pk %}" alt="สลิป" loading="lazy"></a>{% else %}<span class="ps-th none">ไม่มี</span>{% endif %}
-    <div><b>{{ h.sender.name }} <svg class="i" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-arrow"/></svg> {{ h.receiver.name }}</b><small>{{ h.sent_at|default:h.at|date:"j M · H:i" }}</small></div>
-    <span class="a">{{ h.amount|floatformat:0|intcomma }}</span></div>
-{% empty %}<p class="note" style="margin:0">ยังไม่มีการโอน</p>{% endfor %}
-</div>
-
+{% endif %}
 <p class="ps-foot">ดูอย่างเดียว · แก้ไขได้ที่หน้านักบัญชี</p>
 </div>
 {% endblock %}
-{% block js %}<script>
-// ปุ่มลัดใต้ข้อความ bot ในกลุ่ม LINE เปิด ?at=income / ?at=spend = เลื่อนไปหัวข้อนั้น
-const at = new URLSearchParams(location.search).get('at'), el = at && document.getElementById(at)
-if (el) el.scrollIntoView()
-</script>{% endblock %}

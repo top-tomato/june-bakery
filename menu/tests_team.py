@@ -632,11 +632,16 @@ class PartnerSummaryTests(TestCase):
     def test_page_is_for_partners_only(self) -> None:
         url = reverse("team:summary")
         self.client.force_login(self.james.user)
-        r = self.client.get(url + "?at=spend")
-        self.assertContains(r, 'id="spend"')
+        r = self.client.get(url)
         self.assertContains(r, "เงินร้าน 3 กอง")
         self.assertContains(r, "9,200")
+        self.assertNotContains(r, 'id="spend"')
+        r = self.client.get(reverse("team:summary_page", args=["spend"]))
+        self.assertContains(r, 'id="spend"')
         self.assertContains(r, "22,500")
+        self.assertNotContains(r, "เงินร้าน 3 กอง")
+        self.assertRedirects(self.client.get(url + "?at=spend"), reverse("team:summary_page", args=["spend"]))  # old pinned card
+        self.assertEqual(self.client.get(reverse("team:summary_page", args=["nope"])).status_code, 404)
         self.client.force_login(self.mer.user)
         self.assertEqual(self.client.get(url).status_code, 403)
 
@@ -652,7 +657,7 @@ class PartnerSummaryTests(TestCase):
         slip = reverse("team:order_slip", args=[o.pk])
         self.assertEqual(self.client.get(slip).status_code, 200)  # the one who wrote it
         self.client.force_login(self.james.user)
-        r = self.client.get(reverse("team:summary") + "?at=income")
+        r = self.client.get(reverse("team:summary_page", args=["income"]))
         self.assertContains(r, 'id="income"')
         self.assertContains(r, slip)
         self.assertContains(r, "+700")
@@ -687,7 +692,7 @@ class PartnerSummaryTests(TestCase):
             self.assertEqual(line_bot.quick_reply()["items"][0]["action"]["uri"], "https://liff.line.me/123-abc/summary/")
             qr = line_bot.quick_reply()["items"]
             self.assertEqual([i["action"]["label"] for i in qr], ["ยอดร้าน", "รายรับ", "รายจ่าย"])
-            self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/?at=income")
+            self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/income/")
             self.assertTrue(all(i["imageUrl"].startswith("https://") and i["imageUrl"].endswith(".png") for i in qr))
             rep.reset_mock()
             self.post(self.said("Bot  Card"))
@@ -695,8 +700,8 @@ class PartnerSummaryTests(TestCase):
             self.assertEqual(card["type"], "flex")
             body = card["contents"]["body"]["contents"]
             uris = [b["action"]["uri"] for b in body if b.get("action")]
-            self.assertEqual(uris, ["https://liff.line.me/123-abc/summary/", "https://liff.line.me/123-abc/summary/?at=income",
-                                    "https://liff.line.me/123-abc/summary/?at=spend"])
+            self.assertEqual(uris, ["https://liff.line.me/123-abc/summary/", "https://liff.line.me/123-abc/summary/income/",
+                                    "https://liff.line.me/123-abc/summary/spend/"])
             rep.reset_mock()
             self.post(self.said("bot", group=None), self.said("ยอด"), self.said("bot ช่วยด้วย"))  # 1:1 chat and other words: quiet
             rep.assert_not_called()
