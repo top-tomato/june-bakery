@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: หน้ารายรับรายจ่าย (หน้าเดียว)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* สีและขนาดตาม menu/static/team/team.css (หน้าสรุปหุ้นส่วน .ps-*) */
+:root{--ink:#2F4A45;--muted:#6b7f7a;--cream:#FFF6E6;--paper:#FFFBF3;--peach:#F3A18F;--green:#3E5D58;--line:#e6dccb;--good:#2e7d4f;--bad:#b4412b}
+*{box-sizing:border-box;margin:0}
+body{background:#2b2b2d;font-family:Anuphan,system-ui,sans-serif;color:#eee;padding:24px 16px 48px}
+.top{max-width:1100px;margin:0 auto 20px}
+.top h1{font:600 20px Mitr,sans-serif;margin-bottom:6px}
+.top p{font-size:14px;color:#c9c9c9;line-height:1.6;max-width:720px}
+.row{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+.col{width:360px;max-width:100%}
+.col h2{font:600 15px Mitr,sans-serif;margin-bottom:4px}
+.col h2 span{background:#f2c94c;color:#2b2b2d;border-radius:6px;padding:0 7px;margin-right:6px}
+.col .why{font-size:13px;color:#c9c9c9;line-height:1.55;margin-bottom:12px;min-height:42px}
+.note{font-size:13px;color:#c9c9c9;line-height:1.6;margin-top:12px}
+.note b{color:#eee;font-weight:600}
+
+/* จอมือถือ */
+.ph{background:var(--paper);color:var(--ink);border-radius:22px;overflow:hidden;height:700px;display:flex;flex-direction:column;font-size:16px}
+.ph .scr{overflow-y:auto;flex:1}
+.hd{background:var(--green);color:var(--cream);padding:14px 16px 16px}
+.hd small{opacity:.75;font-size:.78rem;display:block}
+.hd h3{font:600 1.15rem/1.3 Mitr,sans-serif}
+.bd{padding:12px 14px 24px}
+.sub{font-size:.78rem;color:var(--muted);margin:0 2px 10px}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.sec{font:600 .92rem Mitr,sans-serif;margin:18px 2px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec small{font:400 .74rem Anuphan,sans-serif;color:var(--muted)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* เลือกเดือน */
+.mo{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mo b{font:600 1rem Mitr,sans-serif}
+.mo button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.mo button:disabled{opacity:.3;cursor:default}
+.mo button:focus-visible,.segm button:focus-visible{outline:2px solid var(--peach);outline-offset:2px}
+
+/* ตัวเลขบนสุด */
+.eq{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.t{background:#faf6ee;border-radius:12px;padding:9px 4px;text-align:center}
+.t small{display:block;font-size:.72rem;color:var(--muted)}
+.t b{display:block;font:600 1.15rem Anuphan,sans-serif;font-variant-numeric:tabular-nums}
+.t.in b{color:var(--good)}
+.t.res{grid-column:1/-1;background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;text-align:left}
+.t.res small{color:#d7e3df;font-size:.8rem}
+.t.res b{font-size:1.3rem}
+.why2{font-size:.8rem;color:var(--muted);margin-top:8px;line-height:1.55}
+
+/* ปุ่มกรอง */
+.segm{display:flex;background:#efe7d8;border-radius:99px;padding:3px;margin:12px 0 10px}
+.segm button{flex:1;border:0;background:none;font:inherit;font-size:.85rem;color:var(--ink);padding:9px 6px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.segm button.on{background:#fff;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.segm button small{color:var(--muted);font-size:.72rem;font-weight:400}
+
+/* รายการ */
+.day{font-size:.76rem;color:var(--muted);margin:10px 2px 4px;display:flex;justify-content:space-between}
+.day:first-child{margin-top:0}
+.e{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+.e:last-child,.e.end{border-bottom:0}
+.e b{font-weight:600;display:block;line-height:1.35}
+.e small{color:var(--muted);font-size:.76rem}
+.e .a{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.e .a.in{color:var(--good)}
+.th{width:36px;height:46px;border-radius:6px;border:1px solid var(--line);background:#eef2ef;display:grid;place-items:center;color:#8aa39c;position:relative}
+.th svg{width:18px;height:18px}
+.th.none{font-size:.62rem;color:var(--muted);background:#f6f2ea}
+.kd{position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid #fff;box-sizing:content-box}
+.kd svg{width:11px;height:11px;stroke-width:3}
+.kd.in{background:var(--good)}.kd.out{background:var(--bad)}
+.empty{font-size:.86rem;color:var(--muted);padding:6px 0}
+
+/* จ่ายไปกับอะไร */
+.cat{display:grid;grid-template-columns:80px 1fr auto;gap:10px;align-items:center;font-size:.84rem;padding:5px 0}
+.cat span:last-child{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:#e9e1d1;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--green)}
+.foot{font-size:.74rem;color:var(--muted);text-align:center;margin-top:16px}
+
+.ask{max-width:748px;margin:32px auto 0;background:#1e1e1f;border-radius:16px;padding:16px 18px}
+.ask h2{font:600 15px Mitr,sans-serif;margin-bottom:8px}
+.ask ol{padding-left:20px;font-size:14px;line-height:1.75;color:#d6d6d6}
+.ask b{color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-rcpt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</svg>
+
+<div class="top">
+  <h1>mock: หน้ารายรับรายจ่าย</h1>
+  <p>ตอนนี้รายรับกับรายจ่ายอยู่คนละหน้า ต้องเปิดสองหน้าแล้วลบเลขเอง หน้านี้รวมไว้ที่เดียว เลือกเดือนได้ เห็นทันทีว่าเดือนนั้นรับเท่าไร จ่ายเท่าไร เหลือเท่าไร กดปุ่มในจอได้จริง ตัวเลขเป็นตัวอย่าง</p>
+</div>
+
+<div class="row">
+  <div class="col">
+    <h2><span>A</span>รวมเป็นเส้นเดียว เรียงตามวัน</h2>
+    <p class="why">รับกับจ่ายปนกันตามวันที่เกิด เหมือนสมุดบัญชีธนาคาร มีปุ่มกรองดูเฉพาะรับหรือเฉพาะจ่าย</p>
+    <div class="ph" id="A"></div>
+  </div>
+  <div class="col">
+    <h2><span>B</span>หน้าเดียว แยกสองกล่อง</h2>
+    <p class="why">ตัวเลขรวมอยู่บน ข้างล่างเป็นกล่องรายรับ แล้วต่อด้วยกล่องรายจ่าย หน้าตาแต่ละกล่องเหมือนหน้าที่ใช้อยู่</p>
+    <div class="ph" id="B"></div>
+  </div>
+</div>
+
+<div class="ask">
+  <h2>ขอให้ Top เลือก</h2>
+  <ol>
+    <li><b>แบบ A หรือ B</b> ผมแนะนำ A เพราะเห็นลำดับเงินเข้าออกจริงในแต่ละวัน และปุ่มกรองทำให้ได้มุมแบบ B อยู่แล้ว</li>
+    <li><b>เปิดจากไหน</b> card ในกลุ่ม LINE ตอนนี้มี 3 แถว ยอดร้าน / รายรับ / รายจ่าย จะ (ก) รวมสองแถวหลังเป็นแถวเดียว "รายรับรายจ่าย" หรือ (ข) เก็บ 3 แถวเดิมแล้วเพิ่มแถวที่ 4</li>
+    <li><b>กล่อง "จ่ายไปกับอะไร"</b> (รวมตามหมวด) เอาไว้ไหม หรือตัดออกให้หน้าสั้นลง</li>
+  </ol>
+</div>
+
+<script>
+// ตัวเลขตัวอย่าง ธ.ค. ตรงกับ mock/summary-pages.html
+const MONTHS = [
+  {label: "พฤศจิกายน 2569", short: "พ.ย.", rows: [
+    {d: 28, k: "out", name: "กล่องขนม 100 ใบ", meta: "เงินร้าน", cat: "กล่อง/ถุง", amt: 850, pic: 1},
+    {d: 25, k: "in", name: "คุกกี้ × 4", meta: "LINE · โอน", amt: 600, pic: 1},
+    {d: 25, k: "out", name: "ไข่ นม", meta: "ท๊อปจ่าย (ร้านคืนให้)", cat: "วัตถุดิบ", amt: 420, pic: 1},
+    {d: 20, k: "in", name: "บราวนี่ × 2", meta: "หน้าร้าน · เงินสด", amt: 700, pic: 0, cash: 1},
+  ]},
+  {label: "ธันวาคม 2569", short: "ธ.ค.", rows: [
+    {d: 3, k: "in", name: "บราวนี่ × 3", meta: "LINE · โอน", amt: 1050, pic: 1},
+    {d: 2, k: "in", name: "ชีสเค้ก × 2", meta: "หน้าร้าน · เงินสด", amt: 900, pic: 0, cash: 1},
+    {d: 1, k: "in", name: "ขนมกล่อง × 20", meta: "LINE · โอน", amt: 2400, pic: 1},
+    {d: 1, k: "out", name: "เตาอบ", meta: "เจมส์จ่าย (ลงทุน)", cat: "อื่น ๆ", amt: 20000, pic: 1, invest: 1},
+    {d: 1, k: "out", name: "แป้ง เนย", meta: "จูนจ่าย (ลงทุน)", cat: "วัตถุดิบ", amt: 2500, pic: 1, invest: 1},
+  ]},
+];
+const n = v => v.toLocaleString("en-US");
+const sum = (rows, k) => rows.filter(r => r.k === k).reduce((s, r) => s + r.amt, 0);
+const icon = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+function thumb(r, badge) {
+  const b = badge ? `<span class="kd ${r.k}">${icon(r.k === "in" ? "i-in" : "i-out")}</span>` : "";
+  return r.pic ? `<span class="th">${icon("i-rcpt")}${b}</span>` : `<span class="th none">${r.cash ? "เงินสด" : "ไม่มี"}${b}</span>`;
+}
+function entry(r, m, o = {}) {
+  const amt = r.k === "in" ? `<span class="a in">+${n(r.amt)}</span>` : `<span class="a">−${n(r.amt)}</span>`;
+  const day = o.day ? `${r.d} ${m.short} · ` : "";
+  return `<div class="e${o.end ? " end" : ""}">${thumb(r, o.badge)}<div><b>${r.name}</b><small>${day}${r.meta}</small></div>${amt}</div>`;
+}
+function head(m, i) {
+  const inn = sum(m.rows, "in"), out = sum(m.rows, "out"), net = inn - out;
+  const invest = m.rows.filter(r => r.invest).reduce((s, r) => s + r.amt, 0);
+  const why = invest ? `<p class="why2">รายจ่าย ${n(invest)} บาทเป็นเงินที่หุ้นส่วนออกเอง (ลงทุน) ไม่ได้ออกจากเงินร้าน</p>` : "";
+  return `<div class="mo"><button data-go="-1" aria-label="เดือนก่อน"${i === 0 ? " disabled" : ""}>${icon("i-prev")}</button><b>${m.label}</b><button data-go="1" aria-label="เดือนถัดไป"${i === MONTHS.length - 1 ? " disabled" : ""}>${icon("i-next")}</button></div>
+  <div class="box"><div class="eq">
+    <div class="t in"><small>รายรับ</small><b>+${n(inn)}</b></div>
+    <div class="t"><small>รายจ่าย</small><b>−${n(out)}</b></div>
+    <div class="t res"><small>${net >= 0 ? "รับมากกว่าจ่าย" : "จ่ายมากกว่ารับ"}</small><b>${n(Math.abs(net))} บาท</b></div>
+  </div>${why}</div>`;
+}
+function cats(m) {
+  const by = {};
+  m.rows.filter(r => r.k === "out").forEach(r => by[r.cat] = (by[r.cat] || 0) + r.amt);
+  const list = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  if (!list.length) return "";
+  const max = list[0][1];
+  return `<div class="sec">จ่ายไปกับอะไร</div><div class="box">${list.map(([c, v]) => `<div class="cat"><span>${c}</span><div class="bar"><i style="width:${Math.round(v / max * 100)}%"></i></div><span>${n(v)}</span></div>`).join("")}</div>`;
+}
+function listA(m, f) {
+  const rows = m.rows.filter(r => f === "all" || r.k === f);
+  if (!rows.length) return `<p class="empty">ไม่มีรายการ</p>`;
+  let html = "", last = null;
+  rows.forEach((r, j) => {
+    if (r.d !== last) {
+      const same = rows.filter(x => x.d === r.d);
+      const net = sum(same, "in") - sum(same, "out");
+      html += `<div class="day"><span>${r.d} ${m.short}</span><span>${net > 0 ? "+" : net < 0 ? "−" : ""}${n(Math.abs(net))}</span></div>`;
+      last = r.d;
+    }
+    const next = rows[j + 1];
+    html += entry(r, m, {badge: f === "all", end: !next || next.d !== r.d});
+  });
+  return html;
+}
+function listB(m, k) {
+  const rows = m.rows.filter(r => r.k === k);
+  return rows.length ? rows.map(r => entry(r, m, {day: true})).join("") : `<p class="empty">ไม่มีรายการ</p>`;
+}
+
+function mount(id, variant) {
+  const el = document.getElementById(id);
+  const st = {i: MONTHS.length - 1, f: "all"};
+  function draw() {
+    const m = MONTHS[st.i];
+    const cin = m.rows.filter(r => r.k === "in").length, cout = m.rows.length - cin;
+    let body = head(m, st.i);
+    if (variant === "A") {
+      const tab = (f, label, c) => `<button data-f="${f}" class="${st.f === f ? "on" : ""}" aria-pressed="${st.f === f}">${label} <small>${c}</small></button>`;
+      body += `<div class="segm">${tab("all", "ทั้งหมด", m.rows.length)}${tab("in", "รายรับ", cin)}${tab("out", "รายจ่าย", cout)}</div>
+        <div class="box">${listA(m, st.f)}</div>${st.f === "in" ? "" : cats(m)}`;
+    } else {
+      body += `<div class="sec">รายรับ <small>${cin} รายการ · +${n(sum(m.rows, "in"))}</small></div><div class="box">${listB(m, "in")}</div>
+        <div class="sec">รายจ่าย <small>${cout} รายการ · −${n(sum(m.rows, "out"))}</small></div><div class="box">${listB(m, "out")}</div>${cats(m)}`;
+    }
+    el.innerHTML = `<div class="hd"><small>สรุปร้าน</small><h3>รายรับรายจ่าย</h3></div>
+      <div class="scr"><div class="bd"><p class="sub">อัปเดตล่าสุด 4 ธ.ค. 2569 · 14:20 · ดูอย่างเดียว · แตะรูปเพื่อดูสลิปหรือใบเสร็จ</p>${body}
+      <p class="foot">ดูอย่างเดียว · แก้ไขได้ที่หน้านักบัญชี</p></div></div>`;
+  }
+  el.addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.go) st.i = Math.max(0, Math.min(MONTHS.length - 1, st.i + Number(b.dataset.go)));
+    if (b.dataset.f) st.f = b.dataset.f;
+    draw();
+  });
+  draw();
+}
+mount("A", "A");
+mount("B", "B");
+</script>
+</body>
+</html>
