@@ -21,6 +21,11 @@ def enabled() -> bool:
 
 def verify_id_token(id_token: str) -> str | None:
     """LINE user id for a genuine ID token issued to our LINE Login channel, else None."""
+    return (id_token_claims(id_token) or {}).get("sub")
+
+
+def id_token_claims(id_token: str) -> dict | None:
+    """The verified ID token (sub, name, picture), else None."""
     if not enabled() or not id_token:
         return None
     body = urllib.parse.urlencode({"id_token": id_token, "client_id": settings.LINE_LOGIN_CHANNEL_ID}).encode()
@@ -29,5 +34,5 @@ def verify_id_token(id_token: str) -> str | None:
             data = json.load(r)
     except (urllib.error.URLError, TimeoutError, ValueError):
         return None
-    sub = data.get("sub")
-    return sub if isinstance(sub, str) and sub.startswith("U") else None
+    sub = data.get("sub") if isinstance(data, dict) else None
+    return data if isinstance(sub, str) and sub.startswith("U") else None

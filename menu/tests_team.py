@@ -250,7 +250,7 @@ class TeamMembersAndLineTests(TestCase):
         token = __import__("menu.team", fromlist=["new_invite"]).new_invite(mer)
         url = reverse("team:link", args=[token])
         self.assertContains(self.client.get(url), "คุณคือ เมร์ ใช่ไหม")
-        with mock.patch("menu.line_auth.verify_id_token", return_value="U" + "a" * 32):
+        with mock.patch("menu.line_auth.id_token_claims", return_value={"sub": "U" + "a" * 32}):
             r = self.client.post(url, {"id_token": "t"})
             self.assertTrue(r.json()["ok"])
             mer.refresh_from_db()
@@ -259,9 +259,11 @@ class TeamMembersAndLineTests(TestCase):
             self.client.logout()
             self.assertTrue(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).json()["ok"])
             self.assertEqual(self.client.get(reverse("team:home")).status_code, 200)
-        with mock.patch("menu.line_auth.verify_id_token", return_value="U" + "b" * 32):
+        with mock.patch("menu.line_auth.id_token_claims", return_value={"sub": "U" + "b" * 32, "name": "Jame", "picture": "https://p/x"}):
             self.client.logout()
             self.assertEqual(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).status_code, 403)
+        lp = LinePerson.objects.get(line_user_id="U" + "b" * 32)  # not in the team: the accountant sees the name to bind
+        self.assertEqual((lp.name, lp.picture), ("Jame", "https://p/x"))
 
     def test_rich_menu_buttons_land_on_their_page(self) -> None:
         home = reverse("team:home")
@@ -347,7 +349,7 @@ class TeamRichMenuTests(TestCase):
 
         jem = member("เจม", is_partner=True, can_expense=True)
         token = new_invite(jem)
-        with mock.patch("menu.line_auth.verify_id_token", return_value="U" + "c" * 32):
+        with mock.patch("menu.line_auth.id_token_claims", return_value={"sub": "U" + "c" * 32}):
             self.assertTrue(self.client.post(reverse("team:link", args=[token]), {"id_token": "t"}).json()["ok"])
         self.assertTrue(any(c[1].startswith(f"/user/{'U' + 'c' * 32}/richmenu/") for c in self.calls))
         with mock.patch("menu.richmenu._call", side_effect=richmenu.LineError("down")):
@@ -359,7 +361,7 @@ class TeamRichMenuTests(TestCase):
         self.assertIn(("POST", f"/user/{self.top.line_user_id}/richmenu/richmenu-1"), self.calls)
         self.calls.clear()
         self.client.logout()
-        with mock.patch("menu.line_auth.verify_id_token", return_value=self.top.line_user_id):
+        with mock.patch("menu.line_auth.id_token_claims", return_value={"sub": self.top.line_user_id}):
             self.assertTrue(self.client.post(reverse("team:auth-line"), {"id_token": "t"}).json()["ok"])
         self.assertEqual(self.calls, [("POST", f"/user/{self.top.line_user_id}/richmenu/richmenu-1")])
 

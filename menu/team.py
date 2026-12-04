@@ -119,10 +119,20 @@ def _dec(v: str | None) -> Decimal | None:
 
 @require_POST
 def auth_line(request: HttpRequest) -> JsonResponse:
-    sub = line_auth.verify_id_token(request.POST.get("id_token", ""))
+    claims = line_auth.id_token_claims(request.POST.get("id_token", "")) or {}
+    sub = claims.get("sub")
     tm = TeamMember.objects.filter(line_user_id=sub, user__is_active=True).select_related("user").first() if sub else None
     if not tm:
-        return JsonResponse({"ok": False, "error": "LINE นี้ยังไม่ได้ผูกกับทีมร้าน ขอลิงก์ผูกบัญชีจากนักบัญชี"}, status=403)
+        if not sub:
+            return JsonResponse({"ok": False, "error": "เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่"}, status=403)
+        # not in the team yet: note the name so the accountant can bind them on the team page (no invite link)
+        now = timezone.now()
+        lp, _ = LinePerson.objects.get_or_create(line_user_id=sub)
+        lp.name = str(claims.get("name") or lp.name)[:100]
+        lp.picture = str(claims.get("picture") or lp.picture)[:500]
+        lp.seen_at = lp.fetched_at = now
+        lp.save()
+        return JsonResponse({"ok": False, "error": "ยังไม่ได้เปิดสิทธิ์ ส่งชื่อ LINE ให้นักบัญชีแล้ว รอเปิดสิทธิ์แล้วกดใหม่อีกครั้ง"}, status=403)
     richmenu.sync_member(tm)  # keeps the menu right even for people linked before menus existed
     login(request, tm.user, backend="django.contrib.auth.backends.ModelBackend")
     return JsonResponse({"ok": True})

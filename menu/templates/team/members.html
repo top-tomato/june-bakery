@@ -7,16 +7,16 @@
 {% if not has_acct %}<p class="msg error" style="margin:0 0 10px">ยังไม่มีใครเป็นนักบัญชี · ต้องมีอย่างน้อย 1 คน</p>{% endif %}
 <div class="cols">
 <div>
-{% if group_people %}<div class="sec" style="margin-top:2px">คนในกลุ่ม LINE <small>คนที่เคยพิมพ์ในกลุ่มหุ้นส่วน</small></div>
+{% if group_people %}<div class="sec" style="margin-top:2px">คนในกลุ่ม LINE <small>คนที่พิมพ์ในกลุ่มหุ้นส่วน หรือกด card สรุปร้าน</small></div>
 <div class="box gpl">
 {% for lp, who in group_people %}<div class="gp">{% if lp.picture %}<img class="pic" src="{{ lp.picture }}" alt="" referrerpolicy="no-referrer" loading="lazy">{% else %}<span class="pic"></span>{% endif %}<div>
-  <b>{{ lp.name|default:"(ไม่รู้ชื่อ)" }}</b><small class="s">ชื่อใน LINE{% if not who %} · พิมพ์ล่าสุด {{ lp.seen_at|date:"j M H:i" }}{% endif %}</small>
+  <b>{{ lp.name|default:"(ไม่รู้ชื่อ)" }}</b><small class="s">ชื่อใน LINE{% if not who %} · ล่าสุด {{ lp.seen_at|date:"j M H:i" }}{% endif %}</small>
   {% if who %}<div class="do"><span class="done">ผูกกับ {{ who.name }} แล้ว</span></div>
   {% else %}<form method="post" class="do">{% csrf_token %}<input type="hidden" name="lp" value="{{ lp.pk }}">
     <select name="pk" aria-label="เป็นใครในทีม"><option value="">เป็นใครในทีม…</option>{% for p in unbound %}<option value="{{ p.pk }}">{{ p.name }}</option>{% endfor %}</select>
     <button class="btn sm" name="act" value="bind">ผูกเลย</button><button class="btn ghost sm" name="act" value="bind_new">เพิ่มเป็นคนใหม่</button></form>{% endif %}
 </div></div>{% endfor %}
-<p class="note">ไม่เห็นชื่อ? ให้คนนั้นพิมพ์อะไรก็ได้ในกลุ่ม 1 ข้อความ แล้วรีเฟรชหน้านี้</p>
+<p class="note">ไม่เห็นชื่อ? ให้คนนั้นกด card "สรุปร้าน" ที่ปักไว้ในกลุ่ม หรือพิมพ์อะไรก็ได้ในกลุ่ม แล้วรีเฟรชหน้านี้</p>
 </div>
 <div class="sec">ทีมงาน</div>
 {% endif %}
