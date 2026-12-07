@@ -41,9 +41,13 @@
   </form>
 </div>
 <div>
-  <div class="sec">ใบเสร็จ {% if e.receipt %}<small><a href="{% url 'team:receipt' e.pk %}" target="_blank">เปิดเต็มจอ</a></small>{% endif %}</div>
+  <div class="sec">ใบเสร็จ {% if e.receipt %}<small>{% if photos %}{{ photos|length|add:1 }} รูป · {% endif %}แตะเพื่อเปิดเต็มจอ</small>{% endif %}</div>
   {% if e.receipt %}<a href="{% url 'team:receipt' e.pk %}" target="_blank"><img class="slip" src="{% url 'team:receipt' e.pk %}" alt="ใบเสร็จ"></a>
-  {% else %}<div class="box note" style="margin:0">ไม่มีใบเสร็จ{% if can_fix %} · <a href="{% url 'team:expense-edit' e.pk %}">แนบรูป</a>{% endif %}</div>{% endif %}
+  {% elif not can_lines %}<div class="box note" style="margin:0">ไม่มีใบเสร็จ</div>{% endif %}
+  {% for p in photos %}<div class="slip-more"><a href="{% url 'team:receipt_photo' p.pk %}" target="_blank"><img class="slip" src="{% url 'team:receipt_photo' p.pk %}" alt="รูปที่ {{ forloop.counter|add:1 }}" loading="lazy"></a>
+    {% if can_lines %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="photo_del"><input type="hidden" name="photo" value="{{ p.pk }}"><button class="btn ghost sm">ลบรูปนี้</button></form>{% endif %}</div>{% endfor %}
+  {% if can_lines %}<form method="post" enctype="multipart/form-data" class="add-photo">{% csrf_token %}<input type="hidden" name="act" value="photo">
+    <label class="photo"><input type="file" name="photo" accept="image/*" onchange="this.form.submit()"><span>+ {% if e.receipt %}เพิ่มรูป (สลิป / ใบเสร็จอีกใบ){% else %}แนบรูปใบเสร็จ{% endif %}</span></label></form>{% endif %}
 </div>
 </div>
 {% endblock %}

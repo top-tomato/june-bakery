@@ -541,6 +541,32 @@ class ExpenseDetailTests(TestCase):
         self.client.force_login(self.mer.user)
         self.assertEqual(self.client.get(url).status_code, 404)  # staff only see their own
 
+    @override_settings(MEDIA_ROOT=MEDIA)
+    def test_more_than_one_picture(self) -> None:
+        self.client.force_login(self.top.user)
+        url = reverse("team:expense-detail", args=[self.e.pk])
+        pic = lambda n: SimpleUploadedFile(n, TINY_GIF, content_type="image/gif")
+        self.client.post(url, {"act": "photo", "photo": pic("order.gif")})
+        self.e.refresh_from_db()
+        self.assertTrue(self.e.receipt)  # the first picture is the receipt
+        self.assertEqual(self.e.photos.count(), 0)
+        self.client.post(url, {"act": "photo", "photo": pic("slip.gif")})
+        ph = self.e.photos.get()
+        page = self.client.get(url)
+        self.assertContains(page, "2 รูป")
+        self.assertContains(page, reverse("team:receipt_photo", args=[ph.pk]))
+        self.assertEqual(self.client.get(reverse("team:receipt_photo", args=[ph.pk])).status_code, 200)
+        allp = self.client.get(reverse("team:receipts", args=[self.e.pk]))
+        self.assertContains(allp, "2 รูป")
+        spend = self.client.get(reverse("team:summary_page", args=["spend"]))
+        self.assertContains(spend, reverse("team:receipts", args=[self.e.pk]))
+        self.client.force_login(self.mer.user)
+        self.assertEqual(self.client.get(reverse("team:receipt_photo", args=[ph.pk])).status_code, 404)
+        self.client.force_login(self.top.user)
+        self.client.post(url, {"act": "photo_del", "photo": ph.pk})
+        self.assertEqual(self.e.photos.count(), 0)
+        self.assertTrue(Expense.objects.get(pk=self.e.pk).receipt)  # the first one stays
+
 
 @override_settings(MEDIA_ROOT=MEDIA)
 class McpTests(TestCase):
@@ -588,11 +614,13 @@ class McpTests(TestCase):
         e = Expense.objects.get(note="Makro")
         self.assertEqual((e.amount, e.paid_from, e.paid_by, e.agent, e.reviewed_at, e.items.count(), bool(e.receipt)),
                          (1892, "invest", self.june.user, self.rw, None, 3, True))
+        more = self.call("k-write-0123456789", "attach_receipt", {"expense_id": e.pk, "receipt_base64": jpg})
+        self.assertEqual(more["structuredContent"]["updated"]["pictures"], 2)  # a second picture, the first stays
         wrong = self.call("k-write-0123456789", "add_expense", {"amount": 100, "category": "ingredients", "items": [{"name": "x", "amount": 90}]})
         self.assertIn("add up", wrong["content"][0]["text"])
         money = self.call("k-read-0123456789", "shop_money", {})["structuredContent"]
         self.assertEqual(money["invested"], 1892)
-        self.assertEqual(self.ro.logs.count() + self.rw.logs.count(), 4)
+        self.assertEqual(self.ro.logs.count() + self.rw.logs.count(), 5)
 
 
 class McpSlashTests(TestCase):

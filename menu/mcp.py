@@ -22,7 +22,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from menu import books
-from menu.models import AgentLog, AgentToken, Expense, ExpenseItem, MonthClose, TeamMember
+from menu.models import AgentLog, AgentToken, Expense, ExpenseItem, ExpensePhoto, MonthClose, TeamMember
 
 PROTOCOL = "2025-06-18"
 MAX_IMAGE = 10 * 1024 * 1024
@@ -49,7 +49,7 @@ def _month(s: str | None) -> date:
 def _expense_json(e: Expense) -> dict[str, Any]:
     return {"id": e.pk, "date": e.date.isoformat(), "note": e.note, "amount": _n(e.amount), "category": e.category, "category_th": e.get_category_display(),
             "paid_from": e.paid_from, "payer": (e.payer.team.name if e.payer and hasattr(e.payer, "team") else None) if e.paid_from in ("own", "invest") else "shop",
-            "has_receipt": bool(e.receipt), "reviewed": bool(e.reviewed_at), "by_agent": e.agent.name if e.agent else None,
+            "has_receipt": bool(e.receipt), "pictures": (1 if e.receipt else 0) + e.photos.count(), "reviewed": bool(e.reviewed_at), "by_agent": e.agent.name if e.agent else None,
             "items": [{"name": i.name, "amount": _n(i.amount), "category": i.category, "not_shop": i.not_shop} for i in e.items.all()]}
 
 
@@ -170,9 +170,12 @@ def t_attach_receipt(tok: AgentToken, a: dict) -> dict:
     img = _image(a.get("receipt_base64"), a.get("receipt_filename"))
     if not img:
         raise ToolError("receipt_base64 is required")
-    e.receipt.save(img.name, img, save=False)
-    e.bought_at = ""
-    e.save(update_fields=["receipt", "bought_at"])
+    if e.receipt:  # already has one: this is one more picture (a slip next to the receipt)
+        ExpensePhoto(expense=e).image.save(img.name, img, save=True)
+    else:
+        e.receipt.save(img.name, img, save=False)
+        e.bought_at = ""
+        e.save(update_fields=["receipt", "bought_at"])
     return {"updated": _expense_json(e)}
 
 
@@ -194,7 +197,7 @@ TOOLS: dict[str, tuple[Any, bool, str, dict]] = {
                      "bought_at": {"type": "string", "description": "where, when there is no receipt image"},
                      "receipt_base64": {"type": "string", "description": "JPEG/PNG/WebP, max 10MB"}, "receipt_filename": {"type": "string"},
                      "items": {"type": "array", "items": _item}}),
-    "attach_receipt": (t_attach_receipt, True, "Attach a receipt image to an expense this key added (until it is reviewed).",
+    "attach_receipt": (t_attach_receipt, True, "Attach a receipt image to an expense this key added (until it is reviewed). If it already has one, this adds another picture.",
                        {"expense_id": {"type": "integer"}, "receipt_base64": {"type": "string"}, "receipt_filename": {"type": "string"}}),
 }
 REQUIRED = {"add_expense": ["amount", "category"], "attach_receipt": ["expense_id", "receipt_base64"]}

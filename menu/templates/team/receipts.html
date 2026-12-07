@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ใบเสร็จ · {{ e.note|default:e.get_category_display }}</title>
+<style>body{margin:0;background:#1e1e1f;color:#eee;font-family:sans-serif;padding:12px}h1{font-size:15px;font-weight:600;margin:4px 2px 12px}
+img{display:block;width:100%;max-width:720px;margin:0 auto 12px;border-radius:10px}small{display:block;text-align:center;color:#aaa;margin:-6px 0 14px}</style></head>
+<body><h1>{{ e.note|default:e.get_category_display }} · {{ urls|length }} รูป</h1>
+{% for u in urls %}<a href="{{ u }}"><img src="{{ u }}" alt="รูปที่ {{ forloop.counter }}"></a><small>รูปที่ {{ forloop.counter }}</small>{% endfor %}
+</body></html>

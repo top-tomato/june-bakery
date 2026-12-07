@@ -460,6 +460,20 @@ class Expense(models.Model):
         return self.paid_by or self.created_by
 
 
+class ExpensePhoto(models.Model):
+    """More pictures for one expense (a slip next to the order screen, a second receipt); the first stays Expense.receipt."""
+
+    expense = models.ForeignKey(Expense, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField("รูป", upload_to=UniqueName("private/receipts/"))
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+")
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        verbose_name = "รูปเพิ่มของรายจ่าย"
+        verbose_name_plural = "รูปเพิ่มของรายจ่าย"
+
+
 class ClosedDay(models.Model):
     """วันที่ร้านหยุด (ขึ้นบนหน้าเว็บด้วย)"""
 

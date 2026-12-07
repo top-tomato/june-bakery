@@ -344,3 +344,10 @@ body.plain{padding-bottom:env(safe-area-inset-bottom)}
 .gp .do{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
 .gp select{font:inherit;font-size:.82rem;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:#fff;color:var(--ink);max-width:100%}
 .gp .done{font-size:.8rem;color:var(--good)}
+/* more than one picture per expense */
+.slip-more{margin-top:10px}
+.slip-more form{margin-top:6px;text-align:right}
+.add-photo{margin-top:10px}
+.add-photo .photo{border-color:var(--green,#3E5D58);color:var(--green,#3E5D58);font-weight:600;padding:12px}
+.ps-tw{position:relative;display:block}
+.ps-n{position:absolute;right:-6px;bottom:-6px;background:#3E5D58;color:#fff;font:600 .62rem/1 inherit;font-style:normal;border-radius:9px;padding:3px 5px}

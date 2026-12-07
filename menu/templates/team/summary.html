@@ -67,7 +67,7 @@
 {% for m in months %}
   <div class="ps-mon"><span>{{ m.label }}</span><span>{{ m.total|floatformat:0|intcomma }}</span></div>
   {% for r in m.rows %}
-  <div class="ps-e">{% if r.e.receipt %}<a href="{% url 'team:receipt' r.e.pk %}" target="_blank" rel="noopener"><img class="ps-th" src="{% url 'team:receipt' r.e.pk %}" alt="ใบเสร็จ" loading="lazy"></a>{% else %}<span class="ps-th none">ไม่มี</span>{% endif %}
+  <div class="ps-e">{% if r.e.receipt %}<a class="ps-tw" href="{% if r.e.n_more %}{% url 'team:receipts' r.e.pk %}{% else %}{% url 'team:receipt' r.e.pk %}{% endif %}" target="_blank" rel="noopener"><img class="ps-th" src="{% url 'team:receipt' r.e.pk %}" alt="ใบเสร็จ" loading="lazy">{% if r.e.n_more %}<i class="ps-n">{{ r.e.n_more|add:1 }}</i>{% endif %}</a>{% else %}<span class="ps-th none">ไม่มี</span>{% endif %}
     <div><b>{{ r.e.note|default:r.e.get_category_display }}</b><small>{{ r.e.date|date:"j M" }} · {{ r.who }}{% if r.e.paid_from == "invest" %}จ่าย (ลงทุน){% elif r.e.paid_from == "own" %}จ่าย (ร้านคืนให้){% endif %}</small></div>
     <span class="a">{{ r.e.amount|floatformat:0|intcomma }}</span></div>
   {% endfor %}

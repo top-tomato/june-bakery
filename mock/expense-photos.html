@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: รายจ่ายมีได้หลายรูป</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#2F4A45;--muted:#6b7f7a;--paper:#FFFBF3;--green:#3E5D58;--line:#e6dccb}
+  body{margin:0;background:#2b2b2d;font-family:Anuphan,sans-serif;display:flex;gap:32px;justify-content:center;padding:24px;flex-wrap:wrap;color:#eee}
+  .col{width:340px}
+  h2{font-size:15px;margin:0 0 12px}
+  .pg{background:var(--paper);color:var(--ink);border-radius:18px;padding:14px}
+  .sec{font:600 15px Mitr;margin:4px 2px 8px}
+  .sec small{font:400 12px Anuphan;color:var(--muted);margin-left:6px}
+  .shot{border:1px solid var(--line);border-radius:10px;height:150px;display:grid;place-items:center;font-size:13px;color:var(--muted);margin-bottom:8px;position:relative}
+  .shot.a{background:linear-gradient(#fff3ea,#fde0cc)}
+  .shot.b{background:linear-gradient(#e8f0ec,#cfdcd5)}
+  .shot .x{position:absolute;right:8px;top:8px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;color:#b4513f}
+  .add{border:1.5px dashed var(--green);border-radius:10px;padding:12px;text-align:center;color:var(--green);font-weight:600;background:#f3f7f4;font-size:14px}
+  .e{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 0;font-size:14px}
+  .th{width:36px;height:46px;border-radius:6px;border:1px solid var(--line);background:linear-gradient(#fff3ea,#fde0cc);position:relative}
+  .th i{position:absolute;right:-6px;bottom:-6px;background:var(--green);color:#fff;font:600 10px Anuphan;font-style:normal;border-radius:9px;padding:1px 5px}
+  .e small{display:block;color:var(--muted);font-size:12px}
+  .note{font-size:12px;color:#ccc;margin-top:12px;line-height:1.55}
+</style>
+</head>
+<body>
+<div class="col">
+  <h2>1. หน้ารายละเอียดรายจ่าย (เตาอบ 2,808)</h2>
+  <div class="pg">
+    <div class="sec">ใบเสร็จ <small>2 รูป · แตะเพื่อเปิดเต็มจอ</small></div>
+    <div class="shot a">รูปที่ 1: หน้าจอสั่งของ Shopee</div>
+    <div class="shot b">รูปที่ 2: สลิปโอน 3,321<span class="x">ลบ</span></div>
+    <div class="add">+ เพิ่มรูป (สลิป / ใบเสร็จอีกใบ)</div>
+  </div>
+  <p class="note">รูปเดิมยังอยู่ กด "+ เพิ่มรูป" ใส่ได้อีก รูปที่เพิ่มทีหลังลบได้</p>
+</div>
+<div class="col">
+  <h2>2. หน้าสรุป · รายจ่าย</h2>
+  <div class="pg">
+    <div class="e"><span class="th"><i>2</i></span><div><b>เตาอบ OTTO 60 ลิตร</b><small>2 ธ.ค. · จูนจ่าย (ลงทุน)</small></div><span>2,808</span></div>
+  </div>
+  <p class="note">รูปเล็กมีเลขบอกว่ามีกี่รูป แตะแล้วเปิดหน้ารูปทั้งหมด</p>
+</div>
+</body>
+</html>

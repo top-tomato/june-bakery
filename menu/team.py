@@ -19,6 +19,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.db import transaction
+from django.db.models import Count
 from django.db.models.functions import Coalesce
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -28,7 +29,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from menu import books, line_auth, line_bot, richmenu
-from menu.models import AgentLog, AgentToken, CapitalMove, LinePerson, ClosedDay, Expense, ExpenseItem, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
+from menu.models import AgentLog, AgentToken, CapitalMove, LinePerson, ClosedDay, Expense, ExpenseItem, ExpensePhoto, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
 
 INVITE_HOURS = 24
 VIEWER, VIEWER_HOURS = "group_viewer", 12  # someone in the partners' LINE group, not bound yet: summary pages only
@@ -407,6 +408,25 @@ def expense_detail(request: HttpRequest, tm: TeamMember, pk: int) -> HttpRespons
                 e.items.all().delete()
                 ExpenseItem.objects.bulk_create(keep)
             messages.success(request, f"บันทึกของในใบเสร็จ {len(keep)} บรรทัด")
+        elif act == "photo" and can_lines:
+            f = request.FILES.get("photo")
+            if not f:
+                messages.error(request, "เลือกรูปก่อน")
+            elif f.size > 10 * 1024 * 1024:
+                messages.error(request, "รูปใหญ่เกิน 10MB")
+            elif not e.receipt:  # the first picture is the receipt itself
+                e.receipt = f
+                e.save(update_fields=["receipt"])
+                messages.success(request, "แนบรูปแล้ว")
+            else:
+                ExpensePhoto.objects.create(expense=e, image=f, created_by=request.user)
+                messages.success(request, "เพิ่มรูปแล้ว")
+        elif act == "photo_del" and can_lines:
+            ph = ExpensePhoto.objects.filter(expense=e, pk=request.POST.get("photo", "")).first() if request.POST.get("photo", "").isdigit() else None
+            if ph:
+                ph.image.delete(save=False)
+                ph.delete()
+                messages.success(request, "ลบรูปแล้ว")
         return redirect("team:expense-detail", e.pk)
     items = list(e.items.all())
     shop = sum((i.amount for i in items if not i.not_shop), Decimal(0))
@@ -420,7 +440,7 @@ def expense_detail(request: HttpRequest, tm: TeamMember, pk: int) -> HttpRespons
                                                          e=e, items=items, shop=shop, not_shop=not_shop, by=sorted(by.items(), key=lambda x: -x[1]),
                                                          how=how, day=f"{th_day(e.date)} {e.date.year + 543}", payer=_name(e.payer) if e.paid_from in ("own", "invest") else "ร้าน",
                                                          can_lines=can_lines, can_fix=can_edit(tm, e), cats=Expense.CATEGORIES,
-                                                         matches=not items or shop == e.amount))
+                                                         matches=not items or shop == e.amount, photos=list(e.photos.all())))
 
 
 @slip_view
@@ -431,6 +451,28 @@ def receipt(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
     r = FileResponse(e.receipt.open("rb"))
     r["Cache-Control"] = "private, max-age=3600"
     return r
+
+
+@slip_view
+def receipt_photo(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
+    """One of the extra pictures of an expense: same people as its receipt."""
+    ph = get_object_or_404(ExpensePhoto.objects.select_related("expense"), pk=pk)
+    e = ph.expense
+    if not (tm.is_accountant or tm.is_partner or tm.user_id in (e.created_by_id, e.paid_by_id)):
+        raise Http404
+    r = FileResponse(ph.image.open("rb"))
+    r["Cache-Control"] = "private, max-age=3600"
+    return r
+
+
+@slip_view
+def receipts(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse:
+    """All pictures of one expense on one page (the summary's thumbnail opens this when there is more than one)."""
+    e = get_object_or_404(Expense, pk=pk)
+    if not e.receipt or not (tm.is_accountant or tm.is_partner or tm.user_id in (e.created_by_id, e.paid_by_id)):
+        raise Http404
+    urls = [reverse("team:receipt", args=[e.pk])] + [reverse("team:receipt_photo", args=[p.pk]) for p in e.photos.all()]
+    return render(request, "team/receipts.html", {"e": e, "urls": urls})
 
 
 @team_view()
@@ -611,7 +653,7 @@ def summary(request: HttpRequest, page: str = "") -> HttpResponse:
     c = ctx(request, tm, SUMMARY_PAGES[page], "team:home", plain=True, page=page or "main", now=timezone.localtime())
     if page == "spend":
         months: dict[date, dict[str, Any]] = {}
-        for e in Expense.objects.select_related("paid_by__team", "created_by__team").order_by("-date", "-pk")[:200]:
+        for e in Expense.objects.select_related("paid_by__team", "created_by__team").annotate(n_more=Count("photos")).order_by("-date", "-pk")[:200]:
             m = months.setdefault(books.month_of(e.date), {"label": books.month_label(e.date), "total": Decimal(0), "rows": []})
             m["total"] += e.amount
             who = _name(e.payer) if e.paid_from in ("own", "invest") else "เงินร้าน"
