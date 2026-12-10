@@ -541,6 +541,16 @@ class ExpenseDetailTests(TestCase):
         self.client.force_login(self.mer.user)
         self.assertEqual(self.client.get(url).status_code, 404)  # staff only see their own
 
+    def test_edit_page_shows_the_saved_date_and_payer(self) -> None:
+        self.e.date = timezone.localdate() - timedelta(days=1)
+        self.e.save()
+        self.client.force_login(self.top.user)
+        form = self.client.get(reverse("team:expense-edit", args=[self.e.pk])).context["form"]
+        self.assertEqual(form["date"].value(), self.e.date)  # not today
+        self.assertEqual(form["paid_from"].value(), "invest")  # not the shop account
+        blank = self.client.get(reverse("team:expense")).context["form"]
+        self.assertEqual((blank["date"].value(), blank["paid_from"].value()), (timezone.localdate(), "bank"))
+
     @override_settings(MEDIA_ROOT=MEDIA)
     def test_more_than_one_picture(self) -> None:
         self.client.force_login(self.top.user)

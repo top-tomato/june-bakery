@@ -373,7 +373,8 @@ def expense(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> Http
             return redirect("team:mine")
         messages.error(request, next(iter(sum(form.errors.values(), [])), "ข้อมูลไม่ครบ"))
     else:
-        form = ExpenseForm(instance=e, initial={"date": timezone.localdate(), "paid_from": "bank"})
+        # defaults are for a new expense only: an edit shows what was saved
+        form = ExpenseForm(instance=e) if e else ExpenseForm(initial={"date": timezone.localdate(), "paid_from": "bank"})
     # partners' own money is capital unless they say the shop pays it back
     invest = (request.POST.get("own_kind") == "invest") if request.method == "POST" else (e.paid_from == "invest" if e else True)
     return render(request, "team/expense.html", ctx(request, tm, "แก้รายจ่าย" if e else "+ รายจ่าย", "team:mine" if e else "team:home", form=form, e=e, cats=Expense.CATEGORIES, froms=Expense.FORM_FROM,
