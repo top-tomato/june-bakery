@@ -12,7 +12,7 @@
   <div class="bill"><div>{{ d.bill.name }}
     {% if d.paid %}<span class="tag inv" style="background:#e3f1e8;color:var(--good)">จ่ายแล้ว {{ d.paid.date|date:"j M" }}</span>{% elif d.due < today %}<span class="tag no">เลยวันจ่าย</span>{% elif d.due == today %}<span class="tag w">วันนี้</span>{% else %}<span class="tag w">วันที่ {{ d.due.day }}</span>{% endif %}
     <small class="s">ทุกวันที่ {{ d.bill.day }} · {{ d.bill.get_category_display }}</small></div>
-    <div class="money-mid">{{ d.bill.amount|floatformat:0|intcomma }}</div>
+    <div class="money-mid">{{ d.bill.amount|floatformat:"-2"|intcomma }}</div>
     <div>{% if d.paid %}<a class="btn ghost sm" href="{% url 'team:expense-edit' d.paid.pk %}">{% if d.paid.receipt %}ดู{% else %}แนบสลิป{% endif %}</a>
     {% elif tm.is_accountant or tm.is_partner and tm.can_expense %}<form method="post" action="{% url 'team:bill-pay' d.bill.pk %}">{% csrf_token %}<button class="btn out sm">จ่ายแล้ว</button></form>{% endif %}</div>
   </div>{% endfor %}
@@ -24,10 +24,10 @@
 {% if mb %}
 <div class="sec">ร้าน{{ mb.label }}</div>
 <div class="tiles">
-  <div class="tile"><small>เงินเข้า</small><strong class="in-c">{{ mb.income|floatformat:0|intcomma }}</strong></div>
-  <div class="tile"><small>เงินออก</small><strong class="out-c">{{ mb.spend|floatformat:0|intcomma }}</strong></div>
-  {% if tm.is_partner and my_share %}<a class="tile dark" href="{% url 'team:shop' %}"><small>เงินของฉัน (หุ้น {{ my_share.pct|floatformat:"-2" }}%){% if not mb.closed %} · ยังไม่ปิดยอด{% endif %}</small><strong>{{ my_share.total|floatformat:0|intcomma }} บาท</strong></a>
-  {% else %}<div class="tile dark"><small>กำไร</small><strong>{{ mb.profit|floatformat:0|intcomma }} บาท</strong></div>{% endif %}
+  <div class="tile"><small>เงินเข้า</small><strong class="in-c">{{ mb.income|floatformat:"-2"|intcomma }}</strong></div>
+  <div class="tile"><small>เงินออก</small><strong class="out-c">{{ mb.spend|floatformat:"-2"|intcomma }}</strong></div>
+  {% if tm.is_partner and my_share %}<a class="tile dark" href="{% url 'team:shop' %}"><small>เงินของฉัน (หุ้น {{ my_share.pct|floatformat:"-2" }}%){% if not mb.closed %} · ยังไม่ปิดยอด{% endif %}</small><strong>{{ my_share.total|floatformat:"-2"|intcomma }} บาท</strong></a>
+  {% else %}<div class="tile dark"><small>กำไร</small><strong>{{ mb.profit|floatformat:"-2"|intcomma }} บาท</strong></div>{% endif %}
 </div>
 {% endif %}
 

@@ -567,7 +567,7 @@ def bill_pay(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse:
         return redirect("team:expense-edit", due.paid.pk)
     e = Expense.objects.create(date=today, amount=b.amount, category=b.category, note=f"{b.name} {books.month_label(books.month_of(today))}",
                                paid_from="bank", bill=b, created_by=request.user)
-    messages.success(request, f"ลง{b.name} {b.amount:,.0f} บาทแล้ว · แนบสลิปแล้วกดบันทึก")
+    messages.success(request, f"ลง{b.name} {books.money_text(b.amount)} บาทแล้ว · แนบสลิปแล้วกดบันทึก")
     return redirect("team:expense-edit", e.pk)
 
 
@@ -615,13 +615,13 @@ def capital(request: HttpRequest, tm: TeamMember) -> HttpResponse:
             else:
                 mv.void_at, mv.void_by, mv.void_reason = timezone.now(), request.user, reason
                 mv.save(update_fields=["void_at", "void_by", "void_reason"])
-                messages.success(request, f"ยกเลิกแล้ว: {mv.sender.name} โอนให้ {mv.receiver.name} {mv.amount:,.0f} บาท")
+                messages.success(request, f"ยกเลิกแล้ว: {mv.sender.name} โอนให้ {mv.receiver.name} {books.money_text(mv.amount)} บาท")
             return redirect("team:capital")
         f = MoveForm(request.POST, request.FILES)
         if f.is_valid():
             d = f.cleaned_data
             CapitalMove.objects.create(sender=d["sender"], receiver=d["receiver"], amount=d["amount"], sent_at=d["sent_at"], slip=d["slip"], by=request.user)
-            messages.success(request, f"บันทึกแล้ว: {d['sender'].name} โอนให้ {d['receiver'].name} {d['amount']:,.0f} บาท")
+            messages.success(request, f"บันทึกแล้ว: {d['sender'].name} โอนให้ {d['receiver'].name} {books.money_text(d['amount'])} บาท")
         else:
             messages.error(request, " · ".join(e for errs in f.errors.values() for e in errs))
         return redirect("team:capital")

@@ -7,11 +7,11 @@
 <div class="sec">ทุกคนลงทุนตาม % หุ้น</div>
 <div class="box">
   <small class="s">เงินลงทุนรวม (ที่หุ้นส่วนจ่ายแล้วเลือก "ลงทุน")</small>
-  <div class="money-mid">{{ money.invested|floatformat:0|intcomma }} บาท</div>
+  <div class="money-mid">{{ money.invested|floatformat:"-2"|intcomma }} บาท</div>
   <table class="tbl">
     <thead><tr><th>คน</th><th>หุ้น</th><th>ควรลง</th><th>ลงแล้ว</th><th>ขาด / เกิน</th></tr></thead>
-    <tbody>{% for c in money.capital %}<tr><td>{{ c.member.name }}</td><td>{{ c.pct|floatformat:"-2" }}%</td><td>{{ c.should|floatformat:0|intcomma }}</td><td>{{ c.put|floatformat:0|intcomma }}</td>
-      <td>{% if c.gap <= -1 %}<span class="out-c">ขาด {{ c.short|floatformat:0|intcomma }}</span>{% elif c.gap >= 1 %}<span class="in-c">เกิน {{ c.gap|floatformat:0|intcomma }}</span>{% else %}<span class="chip g">ครบ</span>{% endif %}</td></tr>
+    <tbody>{% for c in money.capital %}<tr><td>{{ c.member.name }}</td><td>{{ c.pct|floatformat:"-2" }}%</td><td>{{ c.should|floatformat:"-2"|intcomma }}</td><td>{{ c.put|floatformat:"-2"|intcomma }}</td>
+      <td>{% if c.gap <= -1 %}<span class="out-c">ขาด {{ c.short|floatformat:"-2"|intcomma }}</span>{% elif c.gap >= 1 %}<span class="in-c">เกิน {{ c.gap|floatformat:"-2"|intcomma }}</span>{% else %}<span class="chip g">ครบ</span>{% endif %}</td></tr>
     {% empty %}<tr><td colspan="5">ยังไม่มีหุ้นส่วน · ตั้งที่หน้าทีมงาน</td></tr>{% endfor %}</tbody>
   </table>
 </div>
@@ -23,7 +23,7 @@
   <div class="mv">
     <div class="pay">
       <div><b>{{ m.sender.name }}</b> <svg class="i" style="width:16px;height:16px;vertical-align:-3px"><use href="#i-arrow"/></svg> <b>{{ m.receiver.name }}</b><small class="s">{{ m.sender.name }} โอนเข้าบัญชี {{ m.receiver.name }}</small></div>
-      <div class="money-mid">{{ m.amount|floatformat:0|intcomma }}</div>
+      <div class="money-mid">{{ m.amount|floatformat:"-2"|intcomma }}</div>
       <button type="button" class="btn sm mv-open">โอนแล้ว</button>
     </div>
     <form method="post" enctype="multipart/form-data" class="mvform" hidden>{% csrf_token %}
@@ -49,7 +49,7 @@
       <td class="who"><b>{{ h.sender.name }} <svg class="i" style="width:14px;height:14px;vertical-align:-2px"><use href="#i-arrow"/></svg> {{ h.receiver.name }}</b></td>
       <td class="when">{{ h.sent_at|default:h.at|date:"j M Y · H:i" }}</td>
       <td class="by"><small class="s">{{ h.by.team.name|default:h.by.username|default:"-" }} · {{ h.at|date:"j M H:i" }}{% if h.void_at %}<br>ยกเลิกโดย {{ h.void_by.team.name|default:h.void_by.username|default:"-" }} {{ h.void_at|date:"j M H:i" }} · "{{ h.void_reason }}"{% endif %}</small></td>
-      <td class="amt">{{ h.amount|floatformat:0|intcomma }}</td>
+      <td class="amt">{{ h.amount|floatformat:"-2"|intcomma }}</td>
       <td class="st">{% if h.void_at %}<span class="tag no">ยกเลิก</span>{% else %}<span class="tag rec">บันทึกแล้ว</span>
         {% if tm.is_accountant or h.by_id == request.user.pk %}<details class="vd"><summary>ยกเลิก</summary>
           <form method="post">{% csrf_token %}<input type="hidden" name="act" value="void"><input type="hidden" name="pk" value="{{ h.pk }}">

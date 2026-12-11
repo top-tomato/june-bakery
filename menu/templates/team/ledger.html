@@ -10,9 +10,9 @@
 </form>
 
 <div class="tiles">
-  <div class="tile"><small>เงินเข้า · {{ label }}</small><strong class="in-c">{{ totals.income|floatformat:0|intcomma }}</strong></div>
-  <div class="tile"><small>เงินออก</small><strong class="out-c">{{ totals.spend|floatformat:0|intcomma }}</strong></div>
-  {% if totals.deposits %}<div class="tile"><small>มัดจำ (ไม่นับเป็นเงินออก)</small><strong>{{ totals.deposits|floatformat:0|intcomma }}</strong></div>{% endif %}
+  <div class="tile"><small>เงินเข้า · {{ label }}</small><strong class="in-c">{{ totals.income|floatformat:"-2"|intcomma }}</strong></div>
+  <div class="tile"><small>เงินออก</small><strong class="out-c">{{ totals.spend|floatformat:"-2"|intcomma }}</strong></div>
+  {% if totals.deposits %}<div class="tile"><small>มัดจำ (ไม่นับเป็นเงินออก)</small><strong>{{ totals.deposits|floatformat:"-2"|intcomma }}</strong></div>{% endif %}
 </div>
 
 {% if rows %}
@@ -28,7 +28,7 @@
       <td class="who">{% if r.kind == 'in' %}<span class="dim">จดโดย</span> {% endif %}{{ r.who }}</td>
       <td class="how">{% if r.how_kind == 'invest' %}<span class="tag inv">{{ r.how }}</span>{% elif r.how_kind == 'own' %}<span class="tag own">{{ r.how }}</span>{% else %}{{ r.how }}{% endif %}</td>
       <td class="rcpt">{% if r.receipt %}<a href="{% url 'team:receipt' r.pk %}" target="_blank">ดูสลิป</a>{% elif r.kind == 'out' %}<span class="tag no">ไม่มี</span>{% endif %}</td>
-      <td class="num {% if r.kind == 'in' %}in-c{% else %}out-c{% endif %}">{% if r.kind == 'in' %}+{% else %}−{% endif %}{{ r.amount|floatformat:0|intcomma }}</td>
+      <td class="num {% if r.kind == 'in' %}in-c{% else %}out-c{% endif %}">{% if r.kind == 'in' %}+{% else %}−{% endif %}{{ r.amount|floatformat:"-2"|intcomma }}</td>
       <td class="ed"><a href="{% if r.kind == 'in' %}{% url 'team:income-edit' r.pk %}{% else %}{% url 'team:expense-edit' r.pk %}{% endif %}">แก้</a>{% if not r.o.reviewed_at %} <span class="tag w">รอตรวจ</span>{% endif %}</td>
     </tr>
   {% endfor %}

@@ -541,6 +541,17 @@ class ExpenseDetailTests(TestCase):
         self.client.force_login(self.mer.user)
         self.assertEqual(self.client.get(url).status_code, 404)  # staff only see their own
 
+    def test_satang_are_shown_not_rounded(self) -> None:
+        milk = Expense.objects.create(amount=Decimal("99.75"), category="ingredients", paid_from="invest", created_by=self.top.user, note="นม")
+        self.client.force_login(self.top.user)
+        page = self.client.get(reverse("team:expense-detail", args=[milk.pk]))
+        self.assertContains(page, "−99.75 บาท")
+        self.assertContains(self.client.get(reverse("team:expense-detail", args=[self.e.pk])), "−1,892 บาท")  # whole baht stay whole
+        self.assertContains(self.client.get(reverse("team:capital")), "1,991.75 บาท")
+        for name in ("home", "ledger", "review", "shop", "summary"):
+            self.assertEqual(self.client.get(reverse(f"team:{name}")).status_code, 200, name)
+        self.assertEqual([books.money_text(Decimal(x)) for x in ("1234.00", "1234.5")], ["1,234", "1,234.50"])
+
     def test_edit_page_shows_the_saved_date_and_payer(self) -> None:
         self.e.date = timezone.localdate() - timedelta(days=1)
         self.e.save()

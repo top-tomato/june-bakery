@@ -23,6 +23,11 @@ def baht(v: Decimal | int | float) -> Decimal:
     return Decimal(v).quantize(Decimal(1), rounding=ROUND_HALF_UP)
 
 
+def money_text(v: Decimal) -> str:
+    """1,234 or 99.75: the satang show only when there are any (templates use floatformat:"-2")."""
+    return f"{v:,.0f}" if v == v.to_integral_value() else f"{v:,.2f}"
+
+
 def month_of(d: date) -> date:
     return d.replace(day=1)
 

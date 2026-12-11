@@ -9,7 +9,7 @@
 </nav>
 {% for r in rows %}<div class="rv">
   <div>{{ r.title }}{% if r.issue %} <span class="chip {{ r.issue_kind }}">{{ r.issue }}</span>{% endif %}</div>
-  <div class="m {% if r.kind == 'in' %}in-c{% else %}out-c{% endif %}">{% if r.kind == 'in' %}+{% else %}−{% endif %}{{ r.amount|floatformat:0|intcomma }}</div>
+  <div class="m {% if r.kind == 'in' %}in-c{% else %}out-c{% endif %}">{% if r.kind == 'in' %}+{% else %}−{% endif %}{{ r.amount|floatformat:"-2"|intcomma }}</div>
   <div class="s">{{ r.who }} · {{ r.at|date:"j M H:i" }} · {{ r.sub }}{% if r.receipt %} · <a href="{% url 'team:receipt' r.pk %}" target="_blank">ดูใบเสร็จ</a>{% endif %}</div>
   <div class="b">
     <form method="post">{% csrf_token %}<input type="hidden" name="kind" value="{{ r.kind }}"><input type="hidden" name="pk" value="{{ r.pk }}"><input type="hidden" name="t" value="{{ tab }}"><input type="hidden" name="act" value="ask">
