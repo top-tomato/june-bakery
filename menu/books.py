@@ -23,6 +23,10 @@ def baht(v: Decimal | int | float) -> Decimal:
     return Decimal(v).quantize(Decimal(1), rounding=ROUND_HALF_UP)
 
 
+def satang(v: Decimal) -> Decimal:
+    return v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
 def money_text(v: Decimal) -> str:
     """1,234 or 99.75: the satang show only when there are any (templates use floatformat:"-2")."""
     return f"{v:,.0f}" if v == v.to_integral_value() else f"{v:,.2f}"
@@ -233,7 +237,7 @@ def settle(capital: list[Capital]) -> list[Move]:
     owed = sorted(([c.member, c.gap] for c in capital if c.gap >= 1), key=lambda x: -x[1])
     moves, i, j = [], 0, 0
     while i < len(owes) and j < len(owed):
-        amt = baht(min(owes[i][1], owed[j][1]))
+        amt = satang(min(owes[i][1], owed[j][1]))
         if amt >= 1:
             moves.append(Move(owes[i][0], owed[j][0], amt))
         owes[i][1] -= amt
@@ -261,7 +265,7 @@ def shop_money() -> ShopMoney:
     live = CapitalMove.objects.filter(void_at__isnull=True)
     sent = {k: Decimal(v) for k, v in live.values_list("sender").annotate(v=Sum("amount"))}
     got = {k: Decimal(v) for k, v in live.values_list("receiver").annotate(v=Sum("amount"))}
-    capital = [Capital(tm, tm.share_pct, baht(invested * tm.share_pct / 100), invest.get(tm.user_id, ZERO) + sent.get(tm.pk, ZERO) - got.get(tm.pk, ZERO))
+    capital = [Capital(tm, tm.share_pct, satang(invested * tm.share_pct / 100), invest.get(tm.user_id, ZERO) + sent.get(tm.pk, ZERO) - got.get(tm.pk, ZERO))
                for tm in people.values() if tm.is_partner]
     capital.sort(key=lambda c: (-c.pct, c.member.name))
     return ShopMoney(have, sorted(owe, key=lambda x: -x[1]), paid_of(exps.filter(category__in=Expense.NOT_SPEND)), invested, capital, settle(capital))

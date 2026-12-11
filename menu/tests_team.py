@@ -391,13 +391,13 @@ class TeamCapitalTests(TestCase):
         m = books.shop_money()
         self.assertEqual((m.have, m.owe_total, m.net, m.invested, m.deposits), (0, 0, 0, 20_608, 0))
         by = {c.member.name: c for c in m.capital}
-        self.assertEqual((by["ท๊อป"].should, by["จูน"].put, by["เจมส์"].short), (4_122, 19_608, 7_243))
-        self.assertEqual(sorted((x.sender.name, x.receiver.name, x.amount) for x in m.moves), [("ท๊อป", "จูน", 4_122), ("เจมส์", "จูน", 7_243)])
+        self.assertEqual((by["ท๊อป"].should, by["จูน"].put, by["เจมส์"].short), (Decimal("4121.60"), 19_608, Decimal("7243.20")))
+        self.assertEqual(sorted((x.sender.name, x.receiver.name, x.amount) for x in m.moves), [("ท๊อป", "จูน", Decimal("4121.60")), ("เจมส์", "จูน", Decimal("7243.20"))])
         self.assertEqual(books.split(books.month_books(timezone.localdate()))[0][1].reimburse, 0)  # capital is never paid back
         # pressing โอนแล้ว evens it out
         self.client.force_login(self.james.user)
         page = self.client.get(reverse("team:capital"))
-        self.assertContains(page, "7,243")
+        self.assertContains(page, "7,243.20")
         for x in m.moves:
             self.client.post(reverse("team:capital"), self.sent(x.sender, x.receiver, x.amount))
         self.assertEqual(books.shop_money().moves, [])
@@ -551,6 +551,14 @@ class ExpenseDetailTests(TestCase):
         for name in ("home", "ledger", "review", "shop", "summary"):
             self.assertEqual(self.client.get(reverse(f"team:{name}")).status_code, 200, name)
         self.assertEqual([books.money_text(Decimal(x)) for x in ("1234.00", "1234.5")], ["1,234", "1,234.50"])
+
+    def test_partners_transfers_are_exact_to_the_satang(self) -> None:
+        Expense.objects.create(amount=Decimal("99.75"), category="ingredients", paid_from="invest", created_by=self.top.user, paid_by=self.june.user)
+        money = books.shop_money()  # จูน put in 1,991.75; ท๊อป's 20% of it is 398.35
+        self.assertEqual([(m.sender.name, m.receiver.name, m.amount) for m in money.moves], [("ท๊อป", "จูน", Decimal("398.35"))])
+        self.client.force_login(self.top.user)
+        page = self.client.get(reverse("team:capital"))
+        self.assertContains(page, 'name="amount" value="398.35"')  # what โอนแล้ว records
 
     def test_edit_page_shows_the_saved_date_and_payer(self) -> None:
         self.e.date = timezone.localdate() - timedelta(days=1)
