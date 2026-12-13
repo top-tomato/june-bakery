@@ -19,7 +19,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, F
 from django.db.models.functions import Coalesce
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -318,7 +318,7 @@ def delivered(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse:
 class ExpenseForm(forms.ModelForm):
     class Meta:
         model = Expense
-        fields = ["amount", "note", "category", "paid_from", "date", "receipt", "bought_at"]
+        fields = ["amount", "note", "category", "paid_from", "date", "paid_time", "receipt", "bought_at"]
 
     def clean_amount(self) -> Decimal:
         v = self.cleaned_data["amount"]
@@ -520,7 +520,7 @@ def _row_out(e: Expense, tm: TeamMember | None = None) -> dict[str, Any]:
         sub[1] = ("ลงทุน · " + sub[1]) if e.paid_by_id else "ลงทุน"
     if no_rc:
         sub.append(f"ไม่มีใบเสร็จ{': ' + e.bought_at if e.bought_at else ''}")
-    at = timezone.make_aware(datetime.combine(e.date, timezone.localtime(e.created_at).time())) if e.created_at else timezone.now()
+    at = e.paid_at
     return {"kind": "out", "o": e, "pk": e.pk, "title": e.note or e.get_category_display(), "sub": " · ".join(sub), "amount": e.amount, "at": at,
             "who": _name(e.created_by), "edit": tm and can_edit(tm, e), "receipt": bool(e.receipt),
             "issue": e.query or ("ไม่มีใบเสร็จ" if no_rc else ""), "issue_kind": "r"}
@@ -654,7 +654,7 @@ def summary(request: HttpRequest, page: str = "") -> HttpResponse:
     c = ctx(request, tm, SUMMARY_PAGES[page], "team:home", plain=True, page=page or "main", now=timezone.localtime())
     if page == "spend":
         months: dict[date, dict[str, Any]] = {}
-        for e in Expense.objects.select_related("paid_by__team", "created_by__team").annotate(n_more=Count("photos")).order_by("-date", "-pk")[:200]:
+        for e in Expense.objects.select_related("paid_by__team", "created_by__team").annotate(n_more=Count("photos")).order_by("-date", F("paid_time").desc(nulls_last=True), "-created_at")[:200]:
             m = months.setdefault(books.month_of(e.date), {"label": books.month_label(e.date), "total": Decimal(0), "rows": []})
             m["total"] += e.amount
             who = _name(e.payer) if e.paid_from in ("own", "invest") else "เงินร้าน"
@@ -747,8 +747,7 @@ def _ledger_rows(a: date, b: date, typ: str, who: str) -> list[dict[str, Any]]:
         for e in (qs2.filter(payer_id=who) if who.isdigit() else qs2):
             how = {"bank": "บัญชีร้าน", "cash": "เงินสดร้าน", "own": "ร้านคืนให้", "invest": "ลงทุน (ไม่ต้องคืน)"}[e.paid_from]
             who_paid = _name(e.payer) if e.paid_from in ("own", "invest") else "ร้าน"
-            at = timezone.make_aware(datetime.combine(e.date, timezone.localtime(e.created_at).time())) if e.created_at else timezone.now()
-            rows.append({"kind": "out", "o": e, "pk": e.pk, "at": at, "day": e.date, "title": e.note or e.get_category_display(),
+            rows.append({"kind": "out", "o": e, "pk": e.pk, "at": e.paid_at, "day": e.date, "time": e.paid_time, "title": e.note or e.get_category_display(),
                          "cat": e.get_category_display(), "deposit": e.category in Expense.NOT_SPEND, "who": who_paid, "how": how, "how_kind": e.paid_from,
                          "receipt": bool(e.receipt), "no_receipt": e.bought_at if not e.receipt else "", "amount": e.amount, "by": _name(e.created_by)})
     rows.sort(key=lambda r: r["at"], reverse=True)

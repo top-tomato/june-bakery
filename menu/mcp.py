@@ -11,7 +11,7 @@ import base64
 import binascii
 import hashlib
 import json
-from datetime import date
+from datetime import date, time
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -47,7 +47,7 @@ def _month(s: str | None) -> date:
 
 
 def _expense_json(e: Expense) -> dict[str, Any]:
-    return {"id": e.pk, "date": e.date.isoformat(), "note": e.note, "amount": _n(e.amount), "category": e.category, "category_th": e.get_category_display(),
+    return {"id": e.pk, "date": e.date.isoformat(), "time": e.paid_time.strftime("%H:%M") if e.paid_time else None, "note": e.note, "amount": _n(e.amount), "category": e.category, "category_th": e.get_category_display(),
             "paid_from": e.paid_from, "payer": (e.payer.team.name if e.payer and hasattr(e.payer, "team") else None) if e.paid_from in ("own", "invest") else "shop",
             "has_receipt": bool(e.receipt), "pictures": (1 if e.receipt else 0) + e.photos.count(), "reviewed": bool(e.reviewed_at), "by_agent": e.agent.name if e.agent else None,
             "items": [{"name": i.name, "amount": _n(i.amount), "category": i.category, "not_shop": i.not_shop} for i in e.items.all()]}
@@ -123,8 +123,18 @@ def _items(rows: Any) -> list[ExpenseItem]:
     return out
 
 
+def _time(v: Any) -> time | None:
+    if v in (None, ""):
+        return None
+    try:
+        return time.fromisoformat(str(v).strip()).replace(second=0, microsecond=0)
+    except ValueError as e:
+        raise ToolError("time must be HH:MM") from e
+
+
 def t_add_expense(tok: AgentToken, a: dict) -> dict:
     amount = _dec(a.get("amount"), "amount")
+    paid_time = _time(a.get("time"))
     cat = a.get("category") or "ingredients"
     if cat not in CATS:
         raise ToolError(f"category must be one of {list(CATS)}")
@@ -152,7 +162,7 @@ def t_add_expense(tok: AgentToken, a: dict) -> dict:
         raise ToolError(f"items for the shop add up to {shop}, not amount {amount}")
     img = _image(a.get("receipt_base64"), a.get("receipt_filename"))
     with transaction.atomic():
-        e = Expense(date=d, amount=amount, category=cat, note=str(a.get("note") or "")[:160], paid_from=paid, created_by=tok.user,
+        e = Expense(date=d, paid_time=paid_time, amount=amount, category=cat, note=str(a.get("note") or "")[:160], paid_from=paid, created_by=tok.user,
                     paid_by=payer.user if payer and payer.user_id != tok.user_id else None, bought_at="" if img else str(a.get("bought_at") or "")[:120], agent=tok)
         if img:
             e.receipt.save(img.name, img, save=False)
@@ -179,6 +189,20 @@ def t_attach_receipt(tok: AgentToken, a: dict) -> dict:
     return {"updated": _expense_json(e)}
 
 
+def t_set_paid_time(tok: AgentToken, a: dict) -> dict:
+    """The time on the slip, for sorting. Only the accountant's key; it doesn't send the expense back to รอตรวจ."""
+    if not TeamMember.objects.filter(user=tok.user, is_accountant=True).exists():
+        raise ToolError("only the accountant's key can set the time")
+    e = Expense.objects.filter(pk=a.get("expense_id")).first()
+    if not e:
+        raise ToolError("no such expense")
+    if MonthClose.is_closed(e.date):
+        raise ToolError("that month is closed")
+    e.paid_time = _time(a.get("time"))
+    e.save(update_fields=["paid_time"])
+    return {"updated": _expense_json(e)}
+
+
 _month_arg = {"month": {"type": "string", "description": "YYYY-MM (default: this month)"}}
 _item = {"type": "object", "properties": {"name": {"type": "string"}, "amount": {"type": "number"}, "category": {"type": "string", "enum": list(CATS)},
                                           "not_shop": {"type": "boolean", "description": "crossed out / personal: not counted"}}, "required": ["name", "amount"]}
@@ -192,6 +216,7 @@ TOOLS: dict[str, tuple[Any, bool, str, dict]] = {
                     "Add one expense (one receipt = one expense). It waits in รอตรวจ for the accountant. Read every line of the receipt; "
                     "lines crossed out are not_shop and are left out of amount. paid_from own/invest needs payer.",
                     {"amount": {"type": "number", "description": "baht the shop spent (shop lines only)"}, "date": {"type": "string", "description": "YYYY-MM-DD"},
+                     "time": {"type": "string", "description": "HH:MM paid, from the slip"},
                      "note": {"type": "string"}, "category": {"type": "string", "enum": list(CATS)}, "paid_from": {"type": "string", "enum": list(PAID)},
                      "payer": {"type": "string", "description": "team member name when paid_from is own/invest"},
                      "bought_at": {"type": "string", "description": "where, when there is no receipt image"},
@@ -199,8 +224,10 @@ TOOLS: dict[str, tuple[Any, bool, str, dict]] = {
                      "items": {"type": "array", "items": _item}}),
     "attach_receipt": (t_attach_receipt, True, "Attach a receipt image to an expense this key added (until it is reviewed). If it already has one, this adds another picture.",
                        {"expense_id": {"type": "integer"}, "receipt_base64": {"type": "string"}, "receipt_filename": {"type": "string"}}),
+    "set_paid_time": (t_set_paid_time, True, "Set the time an expense was paid (HH:MM from its slip; empty clears it). Accountant's key only; it stays reviewed.",
+                      {"expense_id": {"type": "integer"}, "time": {"type": "string", "description": "HH:MM"}}),
 }
-REQUIRED = {"add_expense": ["amount", "category"], "attach_receipt": ["expense_id", "receipt_base64"]}
+REQUIRED = {"add_expense": ["amount", "category"], "attach_receipt": ["expense_id", "receipt_base64"], "set_paid_time": ["expense_id"]}
 
 
 def tools_for(tok: AgentToken) -> list[dict]:

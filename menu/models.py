@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, time
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -430,6 +430,7 @@ class Expense(models.Model):
     FORM_FROM = [("bank", "โอน / สแกนจากบัญชีร้าน"), ("cash", "เงินสดร้าน"), ("own", "เงินตัวเอง")]  # "own" splits into ลงทุน / ร้านคืนให้ for partners
 
     date = models.DateField("วันที่", default=timezone.localdate, db_index=True)
+    paid_time = models.TimeField("เวลาที่จ่าย", null=True, blank=True)  # from the slip; empty = the time it was written down
     category = models.CharField("หมวด", max_length=20, choices=CATEGORIES, default="ingredients")
     amount = models.DecimalField("จำนวนเงิน (บาท)", max_digits=10, decimal_places=2)
     note = models.CharField("จด", max_length=160, blank=True)
@@ -448,7 +449,7 @@ class Expense(models.Model):
     agent = models.ForeignKey("AgentToken", on_delete=models.SET_NULL, null=True, blank=True, related_name="expenses")  # written by an AI agent
 
     class Meta:
-        ordering = ["-date", "-created_at"]
+        ordering = ["-date", models.F("paid_time").desc(nulls_last=True), "-created_at"]
         verbose_name = "รายจ่าย"
         verbose_name_plural = "รายจ่าย"
 
@@ -458,6 +459,12 @@ class Expense(models.Model):
     @property
     def payer(self):  # noqa: ANN201
         return self.paid_by or self.created_by
+
+    @property
+    def paid_at(self) -> datetime:
+        """When the money went out: the day + the slip's time (or the time it was written down), for sorting."""
+        t = self.paid_time or (timezone.localtime(self.created_at).time() if self.created_at else time(0))
+        return timezone.make_aware(datetime.combine(self.date, t))
 
 
 class ExpensePhoto(models.Model):

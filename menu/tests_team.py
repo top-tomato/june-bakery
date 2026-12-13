@@ -652,6 +652,31 @@ class McpTests(TestCase):
         self.assertEqual(self.ro.logs.count() + self.rw.logs.count(), 5)
 
 
+    def test_paid_time_sorts_the_day_and_stays_reviewed(self) -> None:
+        d = (timezone.localdate() - timedelta(days=1)).isoformat()
+        early = self.call("k-write-0123456789", "add_expense", {"amount": 500, "category": "wages", "date": d, "time": "13:18", "note": "ค่าแรง"})
+        self.assertEqual(early["structuredContent"]["created"]["time"], "13:18")
+        late = Expense.objects.create(date=d, amount=185, category="other", note="ค่ารถ", created_by=self.top.user)  # written down later, no time yet
+        self.assertTrue(self.call("k-write-0123456789", "add_expense", {"amount": 1, "category": "other", "time": "25:00"})["isError"])
+        late.reviewed_at = timezone.now()
+        late.save()
+        r = self.call("k-write-0123456789", "set_paid_time", {"expense_id": late.pk, "time": "23:15"})
+        self.assertFalse(r["isError"], r)
+        late.refresh_from_db()
+        self.assertIsNotNone(late.reviewed_at)  # still reviewed
+        self.assertEqual([e.note for e in Expense.objects.filter(date=d)], ["ค่ารถ", "ค่าแรง"])  # 23:15 before 13:18, newest first
+        self.client.force_login(self.top.user)
+        page = self.client.get(reverse("team:ledger"))
+        self.assertLess(page.content.decode().index("ค่ารถ"), page.content.decode().index("ค่าแรง"))
+        self.assertContains(page, "23:15")
+        edit = self.client.get(reverse("team:expense-edit", args=[late.pk]))
+        self.assertContains(edit, 'name="paid_time" value="23:15"')
+        from menu.mcp import token_hash
+        from menu.models import AgentToken
+
+        AgentToken.objects.create(name="june", token_hash=token_hash("k-june-0123456789"), user=self.june.user, can_write=True)
+        self.assertTrue(self.call("k-june-0123456789", "set_paid_time", {"expense_id": late.pk, "time": "10:00"})["isError"])  # not the accountant
+
 class McpSlashTests(TestCase):
     def test_url_without_slash_works(self) -> None:
         self.assertEqual(self.client.post("/mcp", "{}", content_type="application/json").status_code, 401)  # not a 301

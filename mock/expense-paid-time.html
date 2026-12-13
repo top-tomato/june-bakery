@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock · เวลาที่จ่าย</title>
+<style>
+body{margin:0;font-family:system-ui,"Noto Sans Thai",sans-serif;background:#f6f1e7;color:#2b2a26;padding:24px}
+h2{font-size:1rem;margin:28px 0 10px}
+.box{background:#fff;border:1px solid #e6dfd0;border-radius:14px;padding:16px;max-width:760px}
+.f{display:block;font-size:.85rem;color:#6b665c;margin:10px 0 4px}
+.row{display:flex;gap:10px}
+input{font:inherit;padding:9px 10px;border:1px solid #d9d1bf;border-radius:10px;background:#fff}
+.new{outline:2px solid #2f5d4a;outline-offset:2px}
+.hint{font-size:.8rem;color:#6b665c;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td{padding:12px 8px;border-top:1px solid #eee6d6;vertical-align:top}
+td.d{width:78px}td.d small{display:block;color:#6b665c}
+.chip{background:#e7eef0;border-radius:99px;padding:2px 10px;font-size:.8rem;color:#3d5a66}
+.out{color:#b0442c;font-weight:700;text-align:right}
+.tag{font-size:.75rem;color:#2f5d4a;font-weight:700}
+</style></head><body>
+
+<h2>1. หน้าจดรายจ่าย: มีช่อง "เวลา" ต่อจากวันที่ (กรอบเขียว = ของใหม่)</h2>
+<div class="box">
+  <div class="row">
+    <div><label class="f">วันที่</label><input type="date" value="2026-12-12"></div>
+    <div><label class="f">เวลาที่จ่าย (ไม่ใส่ก็ได้)</label><input class="new" type="time" value="23:15"></div>
+  </div>
+  <p class="hint">ดูเวลาจากสลิป · ไม่ใส่ = ใช้เวลาที่กดบันทึก</p>
+</div>
+
+<h2>2. รายการทั้งหมด: วันเดียวกันเรียงตามเวลาที่จ่าย ใหม่สุดอยู่บน และโชว์เวลาใต้วันที่</h2>
+<div class="box"><table>
+  <tr><td class="d">13 ธ.ค.<small class="tag">13:04</small></td><td>ค่าแรง + OT น้องเมร์ วันที่ 12 ธ.ค.</td><td>ค่าจ้าง</td><td>ท๊อป</td><td><span class="chip">ลงทุน (ไม่ต้องคืน)</span></td><td class="out">−700</td></tr>
+  <tr><td class="d">12 ธ.ค.<small class="tag">23:15</small></td><td>ค่ารถน้องเมร์</td><td>อื่น ๆ</td><td>เจมส์</td><td><span class="chip">ลงทุน (ไม่ต้องคืน)</span></td><td class="out">−185</td></tr>
+  <tr><td class="d">12 ธ.ค.<small class="tag">13:18</small></td><td>ค่าแรงน้องเมร์ วันที่ 11 ธ.ค.</td><td>ค่าจ้าง</td><td>ท๊อป</td><td><span class="chip">ลงทุน (ไม่ต้องคืน)</span></td><td class="out">−500</td></tr>
+  <tr><td class="d">11 ธ.ค.<small class="tag">11:53</small></td><td>มาการีน + SP ผ่าน Grab</td><td>วัตถุดิบ</td><td>จูน</td><td><span class="chip">ลงทุน (ไม่ต้องคืน)</span></td><td class="out">−458</td></tr>
+</table></div>
+
+<h2>3. รายการเก่าที่จดไปแล้ว</h2>
+<div class="box"><p style="margin:0">ผมเปิดสลิปของแต่ละใบแล้วใส่เวลาให้ ใบไหนสลิปไม่มีเวลา จะใช้เวลาที่จดไว้แทน</p></div>
+</body></html>
