@@ -676,6 +676,9 @@ class McpTests(TestCase):
 
         AgentToken.objects.create(name="june", token_hash=token_hash("k-june-0123456789"), user=self.june.user, can_write=True)
         self.assertTrue(self.call("k-june-0123456789", "set_paid_time", {"expense_id": late.pk, "time": "10:00"})["isError"])  # not the accountant
+        owner = get_user_model().objects.create_superuser("owner", password="x-0123456789")  # the owner isn't in the team list, the pages still treat them as the accountant
+        AgentToken.objects.create(name="owner", token_hash=token_hash("k-owner-0123456789"), user=owner, can_write=True)
+        self.assertFalse(self.call("k-owner-0123456789", "set_paid_time", {"expense_id": late.pk, "time": "23:15"})["isError"])
 
 class McpSlashTests(TestCase):
     def test_url_without_slash_works(self) -> None:

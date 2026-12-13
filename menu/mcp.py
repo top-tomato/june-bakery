@@ -191,7 +191,7 @@ def t_attach_receipt(tok: AgentToken, a: dict) -> dict:
 
 def t_set_paid_time(tok: AgentToken, a: dict) -> dict:
     """The time on the slip, for sorting. Only the accountant's key; it doesn't send the expense back to รอตรวจ."""
-    if not TeamMember.objects.filter(user=tok.user, is_accountant=True).exists():
+    if not (tok.user.is_superuser or TeamMember.objects.filter(user=tok.user, is_accountant=True).exists()):  # same rule as the team pages
         raise ToolError("only the accountant's key can set the time")
     e = Expense.objects.filter(pk=a.get("expense_id")).first()
     if not e:
