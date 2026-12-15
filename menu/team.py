@@ -239,10 +239,27 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
             messages.error(request, "เดือนนี้ปิดยอดแล้ว จดเพิ่มไม่ได้")
             return redirect("team:home")
         o = o or Order(created_by=request.user)
-        prod = Product.objects.filter(pk=p.get("product")).first() or (products[0] if products else None)
+        other = p.get("product") == "other"
+        prod = None if other else Product.objects.filter(pk=p.get("product")).first() or (products[0] if products else None)
         o.kind = "pre" if p.get("kind") == "pre" else "now"
         o.product = prod
-        o.product_name = prod.full_name if prod else (o.product_name or "ขนม")
+        o.product_name = (p.get("product_name") or "").strip()[:120] if other else prod.full_name if prod else (o.product_name or "ขนม")
+        if other and not o.product_name:
+            messages.error(request, "พิมพ์ชื่อขนม")
+            return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+        got_today = p.get("got_date") == timezone.localdate().isoformat() and not p.get("got_time")
+        if tm.is_accountant and p.get("got_date") and not (got_today and not o.pk):  # the accountant writes down money that came in on an earlier day
+            try:
+                at = timezone.make_aware(datetime.combine(date.fromisoformat(p["got_date"]), time.fromisoformat(p.get("got_time") or "12:00")))
+            except ValueError:
+                at = None
+            if not at or at > timezone.now():
+                messages.error(request, "วันเวลาที่ได้เงินไม่ถูก")
+                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+            if MonthClose.is_closed(timezone.localtime(at).date()):
+                messages.error(request, "เดือนนั้นปิดยอดแล้ว")
+                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+            o.created_at = at
         try:
             o.qty = max(1, int(p.get("qty", "1")))
         except ValueError:

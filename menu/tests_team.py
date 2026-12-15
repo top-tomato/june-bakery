@@ -84,6 +84,36 @@ class TeamAccessTests(TestCase):
         r = self.client.post(reverse("team:income"), {"kind": "pre", "qty": "1", "unit_price": "120"})
         self.assertEqual(Order.objects.count(), 1)
 
+    def test_accountant_writes_an_earlier_day_and_a_cake_not_on_the_menu(self) -> None:
+        day = timezone.localdate() - timedelta(days=1)
+        base = {"kind": "now", "qty": "200", "unit_price": "20", "channel": "line", "payment": "transfer"}
+        TeamMember.objects.filter(pk=self.top.pk).update(can_income=True)
+        self.client.force_login(self.top.user)
+        page = self.client.get(reverse("team:income"))
+        self.assertContains(page, 'name="got_date"')
+        self.assertContains(page, 'value="other"')
+        self.client.post(reverse("team:income"), base | {"product": "other", "product_name": ""})
+        self.assertFalse(Order.objects.exists())  # "other" needs a name
+        r = self.client.post(reverse("team:income"), base | {"product": "other", "product_name": "บราวนี่", "got_date": day.isoformat(), "got_time": "17:53"})
+        self.assertRedirects(r, reverse("team:mine"))
+        o = Order.objects.get()
+        self.assertEqual((o.product, o.product_name, o.total), (None, "บราวนี่", 4000))
+        self.assertEqual(timezone.localtime(o.created_at).replace(tzinfo=None), datetime.combine(day, time(17, 53)))
+        page = self.client.get(reverse("team:income-edit", args=[o.pk]))
+        self.assertContains(page, 'value="บราวนี่"')
+        self.assertContains(page, 'value="17:53"')
+        # today with no time keeps "now"; the future is refused
+        before = timezone.now()
+        self.client.post(reverse("team:income"), base | {"product": self.product.pk, "got_date": timezone.localdate().isoformat(), "got_time": ""})
+        self.assertGreaterEqual(Order.objects.latest("pk").created_at, before)
+        self.client.post(reverse("team:income"), base | {"product": self.product.pk, "got_date": (timezone.localdate() + timedelta(days=1)).isoformat()})
+        self.assertEqual(Order.objects.count(), 2)
+        # staff cannot move the day
+        self.client.force_login(self.mer.user)
+        self.assertNotContains(self.client.get(reverse("team:income")), 'name="got_date"')
+        self.client.post(reverse("team:income"), base | {"product": self.product.pk, "got_date": day.isoformat(), "got_time": "09:00"})
+        self.assertEqual(timezone.localtime(Order.objects.latest("pk").created_at).date(), timezone.localdate())
+
     def test_staff_edit_only_their_own_entries_of_today(self) -> None:
         o = Order.objects.create(product_name="ชิฟฟ่อน", qty=1, unit_price=120, created_by=self.mer.user, created_at=timezone.now() - timedelta(days=1))
         self.client.force_login(self.mer.user)

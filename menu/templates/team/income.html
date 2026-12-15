@@ -13,8 +13,12 @@
       <div><label class="f" for="pt">เวลา</label><input id="pt" type="time" name="pickup_time" value="{% if o.pickup_at %}{{ o.pickup_at|time:'H:i' }}{% else %}{{ pickup.pickup_time|default:'10:00' }}{% endif %}"></div>
     </div>
   </div>
-  {% if products|length > 1 %}<label class="f">ขนม</label><div class="seg">{% for p in products %}<label><input type="radio" name="product" value="{{ p.pk }}" data-price="{{ p.price|default_if_none:'' }}" {% if o.product_id == p.pk or not o and forloop.first %}checked{% endif %}><span>{{ p.full_name }}</span></label>{% endfor %}</div>
-  {% elif products %}<input type="hidden" name="product" value="{{ products.0.pk }}"><p class="note" style="margin-top:12px">{{ products.0.full_name }}</p>{% endif %}
+  {% if tm.is_accountant %}<div class="two">
+    <div><label class="f" for="gd">วันที่ได้เงิน</label><input id="gd" type="date" name="got_date" max="{{ today|date:'Y-m-d' }}" value="{% if o %}{{ o.created_at|date:'Y-m-d' }}{% else %}{{ pickup.got_date|default:today|date:'Y-m-d' }}{% endif %}"></div>
+    <div><label class="f" for="gt">เวลา <small class="s" style="display:inline">ดูจากสลิป</small></label><input id="gt" type="time" name="got_time" value="{% if o %}{{ o.created_at|time:'H:i' }}{% else %}{{ pickup.got_time|default:'' }}{% endif %}"></div>
+  </div>{% endif %}
+  <label class="f">ขนม</label><div class="seg">{% for p in products %}<label><input type="radio" name="product" value="{{ p.pk }}" data-price="{{ p.price|default_if_none:'' }}" {% if o.product_id == p.pk or not o and forloop.first %}checked{% endif %}><span>{{ p.full_name }}</span></label>{% endfor %}<label><input type="radio" name="product" value="other" {% if o and not o.product_id or not products %}checked{% endif %}><span>อื่น ๆ</span></label></div>
+  <div id="pn" {% if products and not o or o.product_id %}hidden{% endif %}><label class="f" for="pname">ชื่อขนม</label><input id="pname" name="product_name" maxlength="120" value="{% if o and not o.product_id %}{{ o.product_name }}{% endif %}" placeholder="เช่น บราวนี่"></div>
   <div class="two">
     <div><label class="f">จำนวนกล่อง</label><div class="step"><button type="button" data-q="-1" aria-label="ลด">−</button><input name="qty" id="qty" inputmode="numeric" value="{{ o.qty|default:1 }}"><button type="button" data-q="1" aria-label="เพิ่ม">+</button></div></div>
     <div><label class="f" for="up">ราคาต่อกล่อง</label><input id="up" name="unit_price" inputmode="numeric" value="{% if o %}{{ o.unit_price }}{% else %}{{ products.0.price|default_if_none:'' }}{% endif %}"></div>
@@ -47,6 +51,7 @@ f.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { q.value = Math.m
 q.oninput = up.oninput = sum
 f.addEventListener('change', e => {
   if (e.target.name === 'kind') document.getElementById('pre').hidden = e.target.value !== 'pre'
+  if (e.target.name === 'product') document.getElementById('pn').hidden = e.target.value !== 'other'
   if (e.target.name === 'product' && e.target.dataset.price) { up.value = e.target.dataset.price; sum() }
 })
 document.getElementById('slipIn').onchange = e => { if (e.target.files[0]) document.getElementById('slipTxt').textContent = 'แนบแล้ว: ' + e.target.files[0].name }
