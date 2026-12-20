@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: รายการทั้งหมด มีเลข #id และวันที่บรรทัดเดียว</title>
+<style>
+body{font-family:Anuphan,system-ui,sans-serif;background:#fffbf3;color:#2f4a45;margin:24px;max-width:1100px}
+h2{font:600 1rem Mitr,sans-serif;margin:28px 0 6px}
+p.n{color:#6b7f7a;font-size:.85rem;margin:0 0 8px}
+.ltbl{background:#fff;border:1px solid #e6dccb;border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:600;font-size:.74rem;color:#6b7f7a;padding:10px 12px;border-bottom:1px solid #e6dccb;background:#fcf8f0;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #f0e8da;vertical-align:middle}
+tr.month td{background:#faf5ea;font:600 .8rem Mitr,sans-serif;color:#6b7f7a;padding:7px 12px}
+.r{text-align:right}
+td.num{font-weight:600;white-space:nowrap;text-align:right;color:#a5452b}
+td.when{white-space:nowrap}
+td.when small{display:block;color:#6b7f7a;font-size:.78rem}
+.id{color:#6b7f7a;font-size:.78rem}
+.tag{background:#e8eef0;border-radius:99px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
+a{color:#2f4a45}
+</style>
+</head>
+<body>
+<h2>ตอนนี้</h2>
+<p class="n">วันที่ตัดเป็น 2 บรรทัด ("20" / "ธ.ค.12:25") ไม่มีเลขรายการ</p>
+<div class="ltbl"><table>
+<thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / ช่องทาง</th><th>ใครออกเงิน</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th class="r">จำนวน</th><th></th></tr></thead>
+<tbody><tr class="month"><td colspan="8">ธันวาคม 2569</td></tr>
+<tr><td style="width:60px">20 ธ.ค.12:25</td><td>ค่าแรงน้องเมร์ วันที่ 19 ธ.ค. (จ่าย 20 ธ.ค. 12:25 ให้สุณิสา แสเพ็ชร)</td><td>ค่าจ้าง</td><td>ท๊อป</td><td><span class="tag">ลงทุน (ไม่ต้องคืน)</span></td><td><a href="#">ดูสลิป</a></td><td class="num">−500</td><td><a href="#">แก้</a></td></tr>
+</tbody></table></div>
+
+<h2>ใหม่</h2>
+<p class="n">วันที่กับเวลาอยู่บรรทัดเดียว ไม่ตัด · ใต้วันที่มีเลขรายการ #43 (เลขเดียวกับที่ผมใช้คุยในแชต) · รายรับใช้เลขแยกของมันเอง ขึ้นต้น "รับ" กันสับสน</p>
+<div class="ltbl"><table>
+<thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / ช่องทาง</th><th>ใครออกเงิน</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th class="r">จำนวน</th><th></th></tr></thead>
+<tbody><tr class="month"><td colspan="8">ธันวาคม 2569</td></tr>
+<tr><td class="when">20 ธ.ค. 12:25<small>#43</small></td><td>ค่าแรงน้องเมร์ วันที่ 19 ธ.ค. (จ่าย 20 ธ.ค. 12:25 ให้สุณิสา แสเพ็ชร)</td><td>ค่าจ้าง</td><td>ท๊อป</td><td><span class="tag">ลงทุน (ไม่ต้องคืน)</span></td><td><a href="#">ดูสลิป</a></td><td class="num">−500</td><td><a href="#">แก้</a></td></tr>
+<tr><td class="when">19 ธ.ค. 14:20<small>#42</small></td><td>ค่าแรงน้องเมร์ วันที่ 18 ธ.ค. (จ่าย 19 ธ.ค. 14:20 ให้สุณิสา แสเพ็ชร)</td><td>ค่าจ้าง</td><td>ท๊อป</td><td><span class="tag">ลงทุน (ไม่ต้องคืน)</span></td><td><a href="#">ดูสลิป</a></td><td class="num">−500</td><td><a href="#">แก้</a></td></tr>
+<tr><td class="when">13 ธ.ค. 17:53<small>รับ #1</small></td><td>Chocolate butter cream × 200</td><td>LINE</td><td></td><td><span class="tag">โอน</span></td><td><a href="#">ดูสลิป</a></td><td class="num" style="color:#3e5d58">+4,000</td><td><a href="#">แก้</a></td></tr>
+</tbody></table></div>
+<p class="n" style="margin-top:12px">บนมือถือ: เลข #43 ต่อท้ายวันที่ในบรรทัดเล็กใต้ชื่อรายการ</p>
+</body>
+</html>

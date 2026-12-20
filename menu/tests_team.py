@@ -699,6 +699,7 @@ class McpTests(TestCase):
         page = self.client.get(reverse("team:ledger"))
         self.assertLess(page.content.decode().index("ค่ารถ"), page.content.decode().index("ค่าแรง"))
         self.assertContains(page, "23:15")
+        self.assertContains(page, f'<small class="lid">#{late.pk}</small>')  # the number we use in chat
         edit = self.client.get(reverse("team:expense-edit", args=[late.pk]))
         self.assertContains(edit, 'name="paid_time" value="23:15"')
         from menu.mcp import token_hash
