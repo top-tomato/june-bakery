@@ -384,6 +384,8 @@ class Order(models.Model):
     payment = models.CharField("จ่ายด้วย", max_length=10, choices=PAYMENTS, default="transfer")
     note = models.CharField("จด", max_length=160, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False)
+    # who the customer paid: empty = the shop's account (บัญชีร้าน); a team member = paid to them by hand
+    got_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="รับเงินโดย")
     delivered_at = models.DateTimeField("ส่งแล้วเมื่อ", null=True, blank=True)
     reviewed_at = models.DateTimeField("ตรวจแล้วเมื่อ", null=True, blank=True)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+")

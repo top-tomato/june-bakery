@@ -84,6 +84,28 @@ class TeamAccessTests(TestCase):
         r = self.client.post(reverse("team:income"), {"kind": "pre", "qty": "1", "unit_price": "120"})
         self.assertEqual(Order.objects.count(), 1)
 
+    @override_settings(MEDIA_ROOT=MEDIA)
+    def test_income_says_who_got_the_money_and_its_slip_opens_from_the_ledger(self) -> None:
+        base = {"kind": "now", "product": self.product.pk, "qty": "1", "unit_price": "120", "channel": "line", "payment": "transfer"}
+        self.client.force_login(self.june.user)
+        self.assertContains(self.client.get(reverse("team:income")), "รับเงินโดย")
+        self.client.post(reverse("team:income"), base | {"got_by": "", "slip": SimpleUploadedFile("s.gif", TINY_GIF, content_type="image/gif")})
+        self.client.post(reverse("team:income"), base | {"unit_price": "450", "payment": "cash", "got_by": str(self.mer.user_id)})
+        self.client.post(reverse("team:income"), base | {"unit_price": "99", "got_by": "999999"})  # not in the team = บัญชีร้าน
+        shop, cash, odd = Order.objects.order_by("pk")
+        self.assertEqual((shop.got_by, cash.got_by, odd.got_by), (None, self.mer.user, None))
+        self.client.force_login(self.top.user)
+        page = self.client.get(reverse("team:ledger")).content.decode()
+        self.assertIn("รับ / จ่ายโดย", page)
+        self.assertNotIn("จดโดย", page)
+        self.assertIn("บัญชีร้าน", page)
+        self.assertIn(reverse("team:order_slip", args=[shop.pk]), page)  # the customer's slip opens
+        self.assertNotIn(reverse("team:order_slip", args=[cash.pk]), page)  # no slip, no link
+        self.assertEqual(self.client.get(reverse("team:order_slip", args=[shop.pk])).status_code, 200)
+        by_mer = self.client.get(reverse("team:ledger") + f"?u={self.mer.user_id}&t=in").content.decode()
+        self.assertIn("+450", by_mer)
+        self.assertNotIn("+120", by_mer)
+
     def test_accountant_writes_an_earlier_day_and_a_cake_not_on_the_menu(self) -> None:
         day = timezone.localdate() - timedelta(days=1)
         base = {"kind": "now", "qty": "200", "unit_price": "20", "channel": "line", "payment": "transfer"}
@@ -541,7 +563,7 @@ class TeamBillsAndLedgerTests(TestCase):
         self.assertIn("ค่า lalamove", one)
         self.assertNotIn("มัดจำจองร้าน", one)
         csv_ = self.client.get(reverse("team:ledger") + "?m=all&csv=1").content.decode()
-        self.assertIn("ใครออกเงิน", csv_)
+        self.assertIn("รับ / จ่ายโดย", csv_)
 
 
 @override_settings(MEDIA_ROOT=MEDIA)

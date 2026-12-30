@@ -233,6 +233,7 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
         messages.error(request, "แก้รายการนี้ไม่ได้แล้ว (เลยวันที่จด หรือปิดยอดเดือนแล้ว) บอกนักบัญชี")
         return redirect("team:mine")
     products = list(Product.objects.filter(is_active=True))
+    people = list(TeamMember.objects.all())  # for "รับเงินโดย"
     if request.method == "POST":
         p = request.POST
         if MonthClose.is_closed(timezone.localdate()) and not o:
@@ -246,7 +247,7 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
         o.product_name = (p.get("product_name") or "").strip()[:120] if other else prod.full_name if prod else (o.product_name or "ขนม")
         if other and not o.product_name:
             messages.error(request, "พิมพ์ชื่อขนม")
-            return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+            return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
         got_today = p.get("got_date") == timezone.localdate().isoformat() and not p.get("got_time")
         if tm.is_accountant and p.get("got_date") and not (got_today and not o.pk):  # the accountant writes down money that came in on an earlier day
             try:
@@ -255,10 +256,10 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
                 at = None
             if not at or at > timezone.now():
                 messages.error(request, "วันเวลาที่ได้เงินไม่ถูก")
-                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
             if MonthClose.is_closed(timezone.localtime(at).date()):
                 messages.error(request, "เดือนนั้นปิดยอดแล้ว")
-                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
             o.created_at = at
         try:
             o.qty = max(1, int(p.get("qty", "1")))
@@ -269,6 +270,8 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
         o.channel = p.get("channel") if p.get("channel") in dict(Order.CHANNELS) else "line"
         o.payment = p.get("payment") if p.get("payment") in dict(Order.PAYMENTS) else "transfer"
         o.who = (p.get("who") or "").strip()[:120]
+        got = p.get("got_by", "")  # empty = บัญชีร้าน
+        o.got_by_id = got_m.user_id if got.isdigit() and (got_m := TeamMember.objects.filter(user_id=got).first()) else None
         o.note = (p.get("note") or "").strip()[:160]
         o.pickup_at = None
         if o.kind == "pre":
@@ -280,24 +283,24 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
                 pass
             if o.pickup_at and ClosedDay.objects.filter(date=timezone.localtime(o.pickup_at).date()).exists():
                 messages.error(request, "วันนั้นร้านหยุด เลือกวันอื่นนะ")
-                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
         try:
             o.full_clean(exclude=["product", "created_by", "reviewed_by"])
         except forms.ValidationError as e:
             messages.error(request, next(iter(e.messages), "ข้อมูลไม่ครบ"))
-            return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+            return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
         slip = request.FILES.get("slip")
         if slip:
             if slip.size > 10 * 1024 * 1024:
                 messages.error(request, "รูปใหญ่เกิน 10MB")
-                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, pickup=p))
+                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
             o.slip = slip
         o.reviewed_at = o.reviewed_by = None  # changed = check again
         o.query = ""
         o.save()
         messages.success(request, "บันทึกรายรับแล้ว · รอนักบัญชีตรวจ")
         return redirect("team:mine")
-    return render(request, "team/income.html", ctx(request, tm, "แก้รายรับ" if o else "+ รายรับ", "team:mine" if o else "team:home", o=o, products=products, pickup={}))
+    return render(request, "team/income.html", ctx(request, tm, "แก้รายรับ" if o else "+ รายรับ", "team:mine" if o else "team:home", o=o, products=products, people=people, pickup={}))
 
 
 def _prep_qs(a: date, b: date | None):  # noqa: ANN202
@@ -753,12 +756,12 @@ def _ledger_rows(a: date, b: date, typ: str, who: str) -> list[dict[str, Any]]:
     """One row per order / expense for the table: plain words per column."""
     rows: list[dict[str, Any]] = []
     if typ in ("all", "in"):
-        qs = books.orders_between(a, b).select_related("created_by__team")
-        for o in (qs.filter(created_by_id=who) if who.isdigit() else qs):
+        qs = books.orders_between(a, b).select_related("created_by__team", "got_by__team")
+        for o in (qs.filter(got_by_id=who) if who.isdigit() else qs):
             title = f"{o.product_name} {o.qty} กล่อง" + (f" · {o.who}" if o.who else "")
             rows.append({"kind": "in", "o": o, "pk": o.pk, "at": o.created_at, "day": timezone.localtime(o.created_at).date(), "title": title,
-                         "cat": o.get_channel_display(), "who": _name(o.created_by), "how": o.get_payment_display(), "how_kind": "",
-                         "receipt": False, "amount": o.total})
+                         "cat": o.get_channel_display(), "who": _name(o.got_by) if o.got_by_id else "บัญชีร้าน", "how": o.get_payment_display(), "how_kind": "",
+                         "receipt": bool(o.slip), "amount": o.total, "by": _name(o.created_by)})
     if typ in ("all", "out"):
         qs2 = books.expenses_between(a, b).select_related("created_by__team", "paid_by__team").annotate(payer_id=Coalesce("paid_by", "created_by"))
         for e in (qs2.filter(payer_id=who) if who.isdigit() else qs2):
@@ -795,7 +798,7 @@ def ledger(request: HttpRequest, tm: TeamMember) -> HttpResponse:
         resp["Content-Disposition"] = f'attachment; filename="june-{fname}.csv"'
         resp.write("\ufeff")  # Excel opens Thai text correctly with a BOM
         w = csv.writer(resp)
-        w.writerow(["วันที่", "ประเภท", "รายการ", "หมวด", "ใครออกเงิน", "จ่ายแบบ", "เงินเข้า", "เงินออก", "คนจด", "ใบเสร็จ", "ตรวจแล้ว"])
+        w.writerow(["วันที่", "ประเภท", "รายการ", "หมวด", "รับ / จ่ายโดย", "จ่ายแบบ", "เงินเข้า", "เงินออก", "คนจด", "ใบเสร็จ", "ตรวจแล้ว"])
         for r in sorted(rows, key=lambda r: r["at"]):
             w.writerow([f"{r['day']:%Y-%m-%d}", "รายรับ" if r["kind"] == "in" else "รายจ่าย", r["title"], r["cat"], r["who"], r["how"],
                         r["amount"] if r["kind"] == "in" else "", r["amount"] if r["kind"] == "out" else "", r.get("by", r["who"]),

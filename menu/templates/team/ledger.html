@@ -17,7 +17,7 @@
 
 {% if rows %}
 <div class="ltbl"><table>
-  <thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / ช่องทาง</th><th>ใครออกเงิน</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th class="r">จำนวน</th><th></th></tr></thead>
+  <thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / ช่องทาง</th><th>รับ / จ่ายโดย</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th class="r">จำนวน</th><th></th></tr></thead>
   <tbody>
   {% for r in rows %}
     {% if all_months and r.new_month %}<tr class="month"><td colspan="8">{{ r.new_month }}</td></tr>{% endif %}
@@ -25,9 +25,9 @@
       <td class="when">{{ r.day|date:"j M" }}{% if r.time %} {{ r.time|time:"H:i" }}{% endif %}<small class="lid">{% if r.kind == 'in' %}รับ {% endif %}#{{ r.pk }}</small></td>
       <td class="what">{% if r.kind == 'out' %}<a href="{% url 'team:expense-detail' r.pk %}" class="plain">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}</td>
       <td class="lcat">{% if r.deposit %}<span class="tag dep">มัดจำ</span>{% else %}{{ r.cat }}{% endif %}</td>
-      <td class="who">{% if r.kind == 'in' %}<span class="dim">จดโดย</span> {% endif %}{{ r.who }}</td>
+      <td class="who">{{ r.who }}</td>
       <td class="how">{% if r.how_kind == 'invest' %}<span class="tag inv">{{ r.how }}</span>{% elif r.how_kind == 'own' %}<span class="tag own">{{ r.how }}</span>{% else %}{{ r.how }}{% endif %}</td>
-      <td class="rcpt">{% if r.receipt %}<a href="{% url 'team:receipt' r.pk %}" target="_blank">ดูสลิป</a>{% elif r.kind == 'out' %}<span class="tag no">ไม่มี</span>{% endif %}</td>
+      <td class="rcpt">{% if r.receipt %}<a href="{% if r.kind == 'in' %}{% url 'team:order_slip' r.pk %}{% else %}{% url 'team:receipt' r.pk %}{% endif %}" target="_blank">ดูสลิป</a>{% elif r.kind == 'out' %}<span class="tag no">ไม่มี</span>{% endif %}</td>
       <td class="num {% if r.kind == 'in' %}in-c{% else %}out-c{% endif %}">{% if r.kind == 'in' %}+{% else %}−{% endif %}{{ r.amount|floatformat:"-2"|intcomma }}</td>
       <td class="ed"><a href="{% if r.kind == 'in' %}{% url 'team:income-edit' r.pk %}{% else %}{% url 'team:expense-edit' r.pk %}{% endif %}">แก้</a>{% if not r.o.reviewed_at %} <span class="tag w">รอตรวจ</span>{% endif %}</td>
     </tr>

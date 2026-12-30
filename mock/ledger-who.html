@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: ช่อง "รับ / จ่ายโดย" เหมือนกันทั้งรับและจ่าย</title>
+<style>
+body{font-family:Anuphan,system-ui,sans-serif;background:#fffbf3;color:#2f4a45;margin:24px;max-width:1100px}
+h2{font:600 1rem Mitr,sans-serif;margin:28px 0 6px}
+p.n{color:#6b7f7a;font-size:.85rem;margin:0 0 8px}
+.ltbl{background:#fff;border:1px solid #e6dccb;border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:600;font-size:.74rem;color:#6b7f7a;padding:10px 12px;border-bottom:1px solid #e6dccb;background:#fcf8f0;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #f0e8da;vertical-align:middle}
+tr.month td{background:#faf5ea;font:600 .8rem Mitr,sans-serif;color:#6b7f7a;padding:7px 12px}
+.r{text-align:right}
+td.num{font-weight:600;white-space:nowrap;text-align:right;color:#a5452b}
+td.num.in{color:#3e5d58}
+td.when{white-space:nowrap}
+td.when small{display:block;color:#6b7f7a;font-size:.78rem}
+.dim{color:#6b7f7a;font-size:.8rem}
+.tag{background:#e8eef0;border-radius:99px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
+.tag.inv{background:#efe6d3}
+.hl{background:#fff4d6}
+a{color:#2f4a45}
+.card{background:#fff;border:1px solid #e6dccb;border-radius:16px;padding:16px;max-width:420px}
+label.f{display:block;font-size:.85rem;font-weight:600;margin:12px 0 6px}
+label.f small{font-weight:400;color:#6b7f7a}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips span{border:1px solid #d9cfbd;border-radius:99px;padding:6px 14px;font-size:.9rem;background:#fff}
+.chips span.on{background:#2f4a45;color:#fff;border-color:#2f4a45}
+.inp{border:1px solid #d9cfbd;border-radius:10px;padding:8px 10px;color:#9aa8a4;font-size:.9rem}
+.new{outline:2px dashed #d9a441;outline-offset:6px;border-radius:12px;padding:2px}
+</style>
+</head>
+<body>
+
+<h2>ตอนนี้</h2>
+<p class="n">หัวช่องเขียนว่า "ใครออกเงิน" แต่รายรับโชว์ "จดโดย admintop" (ชื่อบัญชีที่ลงข้อมูล) ส่วนรายจ่ายโชว์คนจ่าย · ความหมายไม่เหมือนกัน</p>
+<div class="ltbl"><table>
+<thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / ช่องทาง</th><th>ใครออกเงิน</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th class="r">จำนวน</th><th></th></tr></thead>
+<tbody><tr class="month"><td colspan="8">ธันวาคม 2569</td></tr>
+<tr><td class="when">29 ธ.ค. 13:52<small>รับ #13</small></td><td>set คุกกี้ cranberry 1 กล่อง · ลูกค้าพี่จูน</td><td>อื่น ๆ</td><td class="hl"><span class="dim">จดโดย</span> admintop</td><td>โอน</td><td><a href="#">ดูสลิป</a></td><td class="num in">+1,190</td><td><a href="#">แก้</a></td></tr>
+<tr><td class="when">28 ธ.ค. 15:43<small>#67</small></td><td>แป้งข้าวเจ้า 500g ×2 · นนท์ผักสด</td><td>วัตถุดิบ</td><td>จูน</td><td><span class="tag inv">ลงทุน (ไม่ต้องคืน)</span></td><td><a href="#">ดูสลิป</a></td><td class="num">−119</td><td><a href="#">แก้</a></td></tr>
+<tr><td class="when">25 ธ.ค. 15:30<small>รับ #5</small></td><td>บราวนี่ 1 กล่อง · พี่ฝน</td><td>อื่น ๆ</td><td class="hl"><span class="dim">จดโดย</span> admintop</td><td>เงินสด</td><td><a href="#">ดูสลิป</a></td><td class="num in">+450</td><td><a href="#">แก้</a></td></tr>
+<tr><td class="when">25 ธ.ค. 13:27<small>#60</small></td><td>ค่าผลไม้ · Tops daily</td><td>วัตถุดิบ</td><td>เจมส์</td><td><span class="tag inv">ลงทุน (ไม่ต้องคืน)</span></td><td><a href="#">ดูสลิป</a></td><td class="num">−233</td><td><a href="#">แก้</a></td></tr>
+</tbody></table></div>
+
+<h2>ใหม่</h2>
+<p class="n">หัวช่องเปลี่ยนเป็น "รับ / จ่ายโดย" · รายรับ = เงินเข้าบัญชีร้าน หรือชื่อคนที่ลูกค้าจ่ายให้ · รายจ่าย = คนที่ควักจ่าย (เหมือนเดิม) · ไม่มี "จดโดย" ไม่มี admintop</p>
+<div class="ltbl"><table>
+<thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / ช่องทาง</th><th>รับ / จ่ายโดย</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th class="r">จำนวน</th><th></th></tr></thead>
+<tbody><tr class="month"><td colspan="8">ธันวาคม 2569</td></tr>
+<tr><td class="when">29 ธ.ค. 13:52<small>รับ #13</small></td><td>set คุกกี้ cranberry 1 กล่อง · ลูกค้าพี่จูน</td><td>อื่น ๆ</td><td class="hl">บัญชีร้าน</td><td>โอน</td><td><a href="#">ดูสลิป</a></td><td class="num in">+1,190</td><td><a href="#">แก้</a></td></tr>
+<tr><td class="when">28 ธ.ค. 15:43<small>#67</small></td><td>แป้งข้าวเจ้า 500g ×2 · นนท์ผักสด</td><td>วัตถุดิบ</td><td>จูน</td><td><span class="tag inv">ลงทุน (ไม่ต้องคืน)</span></td><td><a href="#">ดูสลิป</a></td><td class="num">−119</td><td><a href="#">แก้</a></td></tr>
+<tr><td class="when">25 ธ.ค. 15:30<small>รับ #5</small></td><td>บราวนี่ 1 กล่อง · พี่ฝน</td><td>อื่น ๆ</td><td class="hl">เจมส์</td><td>เงินสด</td><td><a href="#">ดูสลิป</a></td><td class="num in">+450</td><td><a href="#">แก้</a></td></tr>
+<tr><td class="when">25 ธ.ค. 13:27<small>#60</small></td><td>ค่าผลไม้ · Tops daily</td><td>วัตถุดิบ</td><td>เจมส์</td><td><span class="tag inv">ลงทุน (ไม่ต้องคืน)</span></td><td><a href="#">ดูสลิป</a></td><td class="num">−233</td><td><a href="#">แก้</a></td></tr>
+</tbody></table></div>
+<p class="n" style="margin-top:8px">ตัวอย่าง รับ #5: ลูกค้าจ่ายเงินสดให้เจมส์ ช่องนี้เลยขึ้นเจมส์ · ดูแล้วรู้เลยว่าเงินก้อนนี้อยู่ที่ใคร</p>
+
+<h2>ฟอร์มลงรายรับ: เพิ่มช่องเดียว</h2>
+<p class="n">ค่าตั้งต้นเป็น "บัญชีร้าน" (เหมือนรายจ่ายที่จ่ายจากเงินร้านขึ้นว่า "ร้าน") ถ้าลูกค้าจ่ายให้คนในทีมเองก็แตะชื่อคนนั้น · รายรับเก่า #1–#13 ตั้งเป็นบัญชีร้าน</p>
+<div class="card">
+  <label class="f">วันที่ได้เงิน</label>
+  <div class="inp">29/12/2569 · 13:52</div>
+  <div class="new">
+    <label class="f">เงินเข้าใคร <small>ใครได้รับเงินก้อนนี้</small></label>
+    <div class="chips"><span class="on">บัญชีร้าน</span><span>จูน</span><span>ท๊อป</span><span>เจมส์</span><span>น้องเมร์</span></div>
+  </div>
+  <label class="f">จ่ายแบบ</label>
+  <div class="chips"><span class="on">โอน</span><span>เงินสด</span></div>
+</div>
+
+</body>
+</html>

@@ -35,6 +35,11 @@
     <label><input type="radio" name="payment" value="transfer" {% if not o or o.payment == 'transfer' %}checked{% endif %}><span>โอนเข้าบัญชีร้าน</span></label>
     <label><input type="radio" name="payment" value="cash" {% if o.payment == 'cash' %}checked{% endif %}><span>เงินสด</span></label>
   </div>
+  <label class="f">รับเงินโดย</label>
+  <div class="seg">
+    <label><input type="radio" name="got_by" value="" {% if not o.got_by_id %}checked{% endif %}><span>บัญชีร้าน</span></label>
+    {% for p in people %}<label><input type="radio" name="got_by" value="{{ p.user_id }}" {% if o.got_by_id == p.user_id %}checked{% endif %}><span>{{ p.name }}</span></label>{% endfor %}
+  </div>
   <label class="f">สลิปลูกค้า (ถ้ามี)</label>
   <label class="photo"><input type="file" name="slip" accept="image/*" id="slipIn">
     <span id="slipTxt">{% if o.slip %}มีสลิปแล้ว · แตะเพื่อเปลี่ยน{% else %}<svg class="i" style="width:26px;height:26px;display:block;margin:0 auto 4px"><use href="#i-cam"/></svg>แตะเพื่อแนบสลิป (ถ่ายรูป / เลือกรูป){% endif %}</span></label>
