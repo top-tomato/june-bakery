@@ -483,6 +483,20 @@ class ExpensePhoto(models.Model):
         verbose_name_plural = "รูปเพิ่มของรายจ่าย"
 
 
+class OrderPhoto(models.Model):
+    """More pictures for one income (the partner's slip passing the money on, the bill); the first stays Order.slip."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField("รูป", upload_to=UniqueName("private/orders/"))
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+")
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        verbose_name = "รูปเพิ่มของรายรับ"
+        verbose_name_plural = "รูปเพิ่มของรายรับ"
+
+
 class ClosedDay(models.Model):
     """วันที่ร้านหยุด (ขึ้นบนหน้าเว็บด้วย)"""
 

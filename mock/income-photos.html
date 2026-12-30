@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: รายรับแนบหลายรูป</title>
+<style>
+:root{--good:#3e7a55}
+body{font-family:Anuphan,system-ui,sans-serif;background:#fffbf3;color:#2f4a45;margin:24px;max-width:1100px}
+h2{font:600 1rem Mitr,sans-serif;margin:28px 0 6px}
+p.n{color:#6b7f7a;font-size:.85rem;margin:0 0 10px}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.box{background:#fff;border:1px solid #e6dccb;border-radius:16px;padding:16px}
+.money-top{display:flex;gap:12px;align-items:flex-start}
+.grow{flex:1}
+.ttl{color:#6b7f7a;font-size:.85rem}
+.money-big{font:600 1.7rem Mitr,sans-serif;color:#3e5d58;margin-top:2px}
+.acts-r{display:flex;gap:8px}
+.btn{border:1px solid #2f4a45;background:#2f4a45;color:#fff;border-radius:99px;padding:6px 16px;font:inherit;font-size:.85rem;text-decoration:none}
+.btn.ghost{background:#fff;color:#2f4a45;border-color:#d9cfbd}
+.btn.in{background:var(--good);border-color:var(--good)}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0 0;font-size:.92rem}
+dt{color:#6b7f7a}
+dd{margin:0}
+.tag{background:#e8eef0;border-radius:99px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
+.tag.ok{background:#e3f1e8;color:var(--good)}
+.sec{font:600 .9rem Mitr,sans-serif;margin:0 0 8px}
+.sec small{font:400 .78rem Anuphan,sans-serif;color:#6b7f7a}
+.slip{display:block;width:100%;aspect-ratio:3/4;border-radius:14px;border:1px solid #e6dccb;background:repeating-linear-gradient(45deg,#f6f1e6 0 12px,#fbf8f1 12px 24px);display:flex;align-items:center;justify-content:center;color:#9aa8a4;font-size:.9rem}
+.hl{background:#fff4d6;border-radius:6px;padding:0 4px}
+.ltbl{background:#fff;border:1px solid #e6dccb;border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:600;font-size:.74rem;color:#6b7f7a;padding:10px 12px;border-bottom:1px solid #e6dccb;background:#fcf8f0}
+td{padding:10px 12px;border-bottom:1px solid #f0e8da}
+td.num{font-weight:600;text-align:right;white-space:nowrap}
+td small{display:block;color:#6b7f7a;font-size:.78rem}
+tr.go{cursor:pointer}
+tr.go:hover td{background:#fcf8f0}
+a{color:#2f4a45}
+.more{margin-top:12px}
+.more .slip{aspect-ratio:4/3}
+.row{display:flex;justify-content:flex-end;margin-top:6px}
+.add{display:block;border:1.5px dashed #d9cfbd;border-radius:14px;padding:14px;text-align:center;color:#2f4a45;margin-top:12px;background:#fff}
+.newmark{outline:2px dashed #d9a441;outline-offset:6px;border-radius:14px}
+</style>
+</head>
+<body>
+<h2>รายรับแนบได้หลายรูป (เหมือนรายจ่าย)</h2>
+<p class="n">ตัวอย่าง: รับ #4 cranberry 250 · รูปแรก = สลิปหลัก · รูปต่อ ๆ ไปเพิ่มได้จากหน้ารายละเอียด · ไม่ต้องเอารูปมาต่อกันแล้ว</p>
+<div class="cols">
+<div>
+  <div class="box">
+    <div class="money-top"><div class="grow"><small class="ttl">cranberry 2 กระปุก · นวพร</small>
+      <div class="money-big">+250 บาท</div></div>
+      <div class="acts-r"><a class="btn ghost" href="#">แก้</a></div></div>
+    <dl class="facts">
+      <dt>วันที่ได้เงิน</dt><dd>23 ธ.ค. 2026 · 13:14</dd>
+      <dt>ขนม</dt><dd>cranberry 2 กระปุก · 1 กล่อง × 250</dd>
+      <dt>รับ / จ่ายโดย</dt><dd>บัญชีร้าน · โอน</dd>
+      <dt>จด</dt><dd>นวพรจ่ายพี่จูน · พี่จูนโอนให้ท๊อป 25 ธ.ค. 16:16</dd>
+      <dt>สถานะ</dt><dd><span class="tag ok">ตรวจแล้ว</span></dd>
+    </dl>
+  </div>
+</div>
+<div>
+  <div class="sec">สลิปลูกค้า <small>2 รูป · แตะเพื่อเปิดเต็มจอ</small></div>
+  <div class="slip">รูปที่ 1 · สลิปนวพร → พี่จูน</div>
+  <div class="newmark">
+    <div class="more"><div class="slip">รูปที่ 2 · สลิปพี่จูน → ท๊อป</div>
+      <div class="row"><span class="btn ghost">ลบรูปนี้</span></div></div>
+    <label class="add">+ เพิ่มรูป (สลิป / บิลอีกใบ)</label>
+  </div>
+</div>
+</div>
+<h2>หน้ารายการทั้งหมด</h2>
+<p class="n">ปุ่ม "ดูสลิป" เปิดรูปแรกเหมือนเดิม · อยากดูครบทุกรูป แตะแถวเข้าหน้ารายละเอียด</p>
+<h2>ฟอร์มลงรายรับ</h2>
+<p class="n">ช่องแนบสลิปเลือกได้หลายรูปพร้อมกัน · รูปแรกเป็นสลิปหลัก ที่เหลือเป็นรูปเพิ่ม</p>
+<p class="n">รายการเก่า #4 และ #10 ที่ต่อรูปไว้แล้ว ไม่แตะ ยังเปิดดูได้เหมือนเดิม</p>
+</body>
+</html>

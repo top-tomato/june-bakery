@@ -133,6 +133,32 @@ class TeamAccessTests(TestCase):
         self.assertEqual(o.reviewed_by, self.top.user)
         self.assertContains(self.client.get(url), "ตรวจแล้ว")
 
+    @override_settings(MEDIA_ROOT=MEDIA)
+    def test_income_takes_several_pictures(self) -> None:
+        gif = lambda n: SimpleUploadedFile(n, TINY_GIF, content_type="image/gif")  # noqa: E731
+        base = {"kind": "now", "product": self.product.pk, "qty": "1", "unit_price": "250", "channel": "line", "payment": "transfer"}
+        self.client.force_login(self.mer.user)
+        self.assertContains(self.client.get(reverse("team:income")), 'name="slip" accept="image/*" id="slipIn" multiple')
+        self.client.post(reverse("team:income"), base | {"slip": [gif("a.gif"), gif("b.gif"), gif("c.gif")]})
+        o = Order.objects.get()
+        self.assertTrue(o.slip)
+        self.assertEqual(o.photos.count(), 2)
+        url = reverse("team:income-detail", args=[o.pk])
+        page = self.client.get(url)
+        self.assertContains(page, "3 รูป")
+        first = o.photos.first()
+        self.assertContains(page, reverse("team:order_photo", args=[first.pk]))
+        self.assertEqual(self.client.get(reverse("team:order_photo", args=[first.pk])).status_code, 200)
+        self.client.post(url, {"act": "photo", "photo": gif("d.gif")})
+        self.client.post(url, {"act": "photo_del", "photo": first.pk})
+        self.assertEqual(o.photos.count(), 2)
+        self.assertFalse(o.photos.filter(pk=first.pk).exists())
+        stranger = member("คนอื่น", can_income=True)
+        self.client.force_login(stranger.user)
+        self.assertEqual(self.client.get(reverse("team:order_photo", args=[o.photos.first().pk])).status_code, 404)
+        self.client.post(url, {"act": "photo_del", "photo": o.photos.first().pk})
+        self.assertEqual(o.photos.count(), 2)  # not theirs
+
     def test_accountant_writes_an_earlier_day_and_a_cake_not_on_the_menu(self) -> None:
         day = timezone.localdate() - timedelta(days=1)
         base = {"kind": "now", "qty": "200", "unit_price": "20", "channel": "line", "payment": "transfer"}

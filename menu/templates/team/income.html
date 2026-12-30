@@ -41,9 +41,9 @@
     {% for p in people %}<label><input type="radio" name="got_by" value="{{ p.user_id }}" {% if o.got_by_id == p.user_id %}checked{% endif %}><span>{{ p.name }}</span></label>{% endfor %}
   </div>
   <label class="f">สลิปลูกค้า (ถ้ามี)</label>
-  <label class="photo"><input type="file" name="slip" accept="image/*" id="slipIn">
-    <span id="slipTxt">{% if o.slip %}มีสลิปแล้ว · แตะเพื่อเปลี่ยน{% else %}<svg class="i" style="width:26px;height:26px;display:block;margin:0 auto 4px"><use href="#i-cam"/></svg>แตะเพื่อแนบสลิป (ถ่ายรูป / เลือกรูป){% endif %}</span></label>
-  <p class="note">ไม่บังคับ แนบทีหลังได้ที่ "ที่ฉันจด"</p>
+  <label class="photo"><input type="file" name="slip" accept="image/*" id="slipIn" multiple>
+    <span id="slipTxt">{% if o.slip %}มีสลิปแล้ว · แตะเพื่อเปลี่ยน{% else %}<svg class="i" style="width:26px;height:26px;display:block;margin:0 auto 4px"><use href="#i-cam"/></svg>แตะเพื่อแนบสลิป (ถ่ายรูป / เลือกรูป · หลายรูปได้){% endif %}</span></label>
+  <p class="note">ไม่บังคับ แนบทีหลังได้ที่ "ที่ฉันจด" · รูปแรกเป็นสลิปหลัก{% if o.pk %} (แทนรูปเดิม){% endif %} รูปที่เหลือต่อท้าย</p>
   <label class="f" for="note">จด (ถ้ามี)</label><input id="note" name="note" maxlength="160" value="{{ o.note|default:'' }}" placeholder="เช่น ขอแยกถุง มัดจำแล้ว 500">
   <button class="btn in full">บันทึก</button>
 </form>
@@ -59,6 +59,6 @@ f.addEventListener('change', e => {
   if (e.target.name === 'product') document.getElementById('pn').hidden = e.target.value !== 'other'
   if (e.target.name === 'product' && e.target.dataset.price) { up.value = e.target.dataset.price; sum() }
 })
-document.getElementById('slipIn').onchange = e => { if (e.target.files[0]) document.getElementById('slipTxt').textContent = 'แนบแล้ว: ' + e.target.files[0].name }
+document.getElementById('slipIn').onchange = e => { const f = e.target.files; if (f.length) document.getElementById('slipTxt').textContent = f.length > 1 ? 'แนบแล้ว ' + f.length + ' รูป' : 'แนบแล้ว: ' + f[0].name }
 sum()
 </script>{% endblock %}

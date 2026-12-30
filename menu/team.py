@@ -29,7 +29,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from menu import books, line_auth, line_bot, richmenu
-from menu.models import AgentLog, AgentToken, CapitalMove, LinePerson, ClosedDay, Expense, ExpenseItem, ExpensePhoto, MonthClose, MonthlyBill, Order, Payout, Product, ShopInfo, TeamMember
+from menu.models import AgentLog, AgentToken, CapitalMove, LinePerson, ClosedDay, Expense, ExpenseItem, ExpensePhoto, MonthClose, MonthlyBill, Order, OrderPhoto, Payout, Product, ShopInfo, TeamMember
 
 INVITE_HOURS = 24
 VIEWER, VIEWER_HOURS = "group_viewer", 12  # someone in the partners' LINE group, not bound yet: summary pages only
@@ -289,15 +289,17 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
         except forms.ValidationError as e:
             messages.error(request, next(iter(e.messages), "ข้อมูลไม่ครบ"))
             return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
-        slip = request.FILES.get("slip")
-        if slip:
-            if slip.size > 10 * 1024 * 1024:
-                messages.error(request, "รูปใหญ่เกิน 10MB")
-                return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
-            o.slip = slip
+        pics = request.FILES.getlist("slip")  # several at once: the first is the slip, the rest go under it
+        if any(f.size > 10 * 1024 * 1024 for f in pics):
+            messages.error(request, "รูปใหญ่เกิน 10MB")
+            return render(request, "team/income.html", ctx(request, tm, "+ รายรับ", "team:home", o=o, products=products, people=people, pickup=p))
+        if pics:
+            o.slip = pics[0]
         o.reviewed_at = o.reviewed_by = None  # changed = check again
         o.query = ""
         o.save()
+        for f in pics[1:]:
+            OrderPhoto.objects.create(order=o, image=f, created_by=request.user)
         messages.success(request, "บันทึกรายรับแล้ว · รอนักบัญชีตรวจ")
         return redirect("team:mine")
     return render(request, "team/income.html", ctx(request, tm, "แก้รายรับ" if o else "+ รายรับ", "team:mine" if o else "team:home", o=o, products=products, people=people, pickup={}))
@@ -309,14 +311,37 @@ def income_detail(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse
     o = get_object_or_404(Order.objects.select_related("created_by__team", "got_by__team", "reviewed_by__team"), pk=pk)
     if not (tm.is_accountant or tm.is_partner or tm.user_id == o.created_by_id):
         raise Http404
+    can_pics = can_edit(tm, o) or (tm.user_id == o.created_by_id and not MonthClose.is_closed(timezone.localtime(o.created_at).date()))
     if request.method == "POST":
-        if request.POST.get("act") == "ok" and tm.is_accountant:
+        act = request.POST.get("act")
+        if act == "ok" and tm.is_accountant:
             o.reviewed_at, o.reviewed_by, o.query = timezone.now(), request.user, ""
             o.save(update_fields=["reviewed_at", "reviewed_by", "query"])
             messages.success(request, "ตรวจแล้ว")
+        elif act == "photo" and can_pics:
+            f = request.FILES.get("photo")
+            if not f:
+                messages.error(request, "เลือกรูปก่อน")
+            elif f.size > 10 * 1024 * 1024:
+                messages.error(request, "รูปใหญ่เกิน 10MB")
+            elif not o.slip:  # the first picture is the slip itself
+                o.slip = f
+                o.save(update_fields=["slip"])
+                messages.success(request, "แนบรูปแล้ว")
+            else:
+                OrderPhoto.objects.create(order=o, image=f, created_by=request.user)
+                messages.success(request, "เพิ่มรูปแล้ว")
+        elif act == "photo_del" and can_pics:
+            pid = request.POST.get("photo", "")
+            ph = OrderPhoto.objects.filter(order=o, pk=pid).first() if pid.isdigit() else None
+            if ph:
+                ph.image.delete(save=False)
+                ph.delete()
+                messages.success(request, "ลบรูปแล้ว")
         return redirect("team:income-detail", o.pk)
     return render(request, "team/income_detail.html", ctx(request, tm, f"รายรับ #{o.pk}", "team:ledger" if tm.is_accountant else "team:mine", o=o,
-                                                          got=_name(o.got_by) if o.got_by_id else "บัญชีร้าน", can_fix=can_edit(tm, o)))
+                                                          got=_name(o.got_by) if o.got_by_id else "บัญชีร้าน", can_fix=can_edit(tm, o),
+                                                          can_pics=can_pics, photos=list(o.photos.all())))
 
 
 def _prep_qs(a: date, b: date | None):  # noqa: ANN202
@@ -496,6 +521,17 @@ def receipt_photo(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse
     ph = get_object_or_404(ExpensePhoto.objects.select_related("expense"), pk=pk)
     e = ph.expense
     if not (tm.is_accountant or tm.is_partner or tm.user_id in (e.created_by_id, e.paid_by_id)):
+        raise Http404
+    r = FileResponse(ph.image.open("rb"))
+    r["Cache-Control"] = "private, max-age=3600"
+    return r
+
+
+@slip_view
+def order_photo(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
+    """One of the extra pictures of an income: same people as its slip."""
+    ph = get_object_or_404(OrderPhoto.objects.select_related("order"), pk=pk)
+    if not (tm.is_accountant or tm.is_partner or tm.user_id == ph.order.created_by_id):
         raise Http404
     r = FileResponse(ph.image.open("rb"))
     r["Cache-Control"] = "private, max-age=3600"

@@ -32,6 +32,7 @@ urlpatterns = [
     path("capital/", team.capital, name="capital"),
     path("capital/<int:pk>/slip/", team.capital_slip, name="capital_slip"),
     path("order/<int:pk>/slip/", team.order_slip, name="order_slip"),
+    path("order/photo/<int:pk>/", team.order_photo, name="order_photo"),
     path("bill/<int:pk>/pay/", team.bill_pay, name="bill-pay"),
     path("members/", team.members, name="members"),
 ]

@@ -23,9 +23,13 @@
   </div>
 </div>
 <div>
-  <div class="sec">สลิปลูกค้า {% if o.slip %}<small>แตะเพื่อเปิดเต็มจอ</small>{% endif %}</div>
+  <div class="sec">สลิปลูกค้า {% if o.slip %}<small>{% if photos %}{{ photos|length|add:1 }} รูป · {% endif %}แตะเพื่อเปิดเต็มจอ</small>{% endif %}</div>
   {% if o.slip %}<a href="{% url 'team:order_slip' o.pk %}" target="_blank"><img class="slip" src="{% url 'team:order_slip' o.pk %}" alt="สลิปลูกค้า"></a>
-  {% else %}<div class="box note" style="margin:0">ไม่มีสลิป</div>{% endif %}
+  {% elif not can_pics %}<div class="box note" style="margin:0">ไม่มีสลิป</div>{% endif %}
+  {% for p in photos %}<div class="slip-more"><a href="{% url 'team:order_photo' p.pk %}" target="_blank"><img class="slip" src="{% url 'team:order_photo' p.pk %}" alt="รูปที่ {{ forloop.counter|add:1 }}" loading="lazy"></a>
+    {% if can_pics %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="photo_del"><input type="hidden" name="photo" value="{{ p.pk }}"><button class="btn ghost sm">ลบรูปนี้</button></form>{% endif %}</div>{% endfor %}
+  {% if can_pics %}<form method="post" enctype="multipart/form-data" class="add-photo">{% csrf_token %}<input type="hidden" name="act" value="photo">
+    <label class="photo"><input type="file" name="photo" accept="image/*" onchange="this.form.submit()"><span>+ {% if o.slip %}เพิ่มรูป (สลิป / บิลอีกใบ){% else %}แนบรูปสลิป{% endif %}</span></label></form>{% endif %}
 </div>
 </div>
 {% endblock %}
