@@ -10,6 +10,7 @@ urlpatterns = [
     path("link/<str:token>/", team.link, name="link"),
     path("income/", team.income, name="income"),
     path("income/<int:pk>/", team.income, name="income-edit"),
+    path("income/<int:pk>/detail/", team.income_detail, name="income-detail"),
     path("prep/", team.prep, name="prep"),
     path("prep/<int:pk>/delivered/", team.delivered, name="delivered"),
     path("expense/", team.expense, name="expense"),

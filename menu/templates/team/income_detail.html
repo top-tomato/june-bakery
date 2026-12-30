@@ -1,0 +1,31 @@
+{% extends "team/base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="cols">
+<div>
+  <div class="box">
+    <div class="money-top"><div class="grow"><small class="ttl">{{ o.product_name }}{% if o.who %} · {{ o.who }}{% endif %}</small>
+      <div class="money-big in-c">+{{ o.total|floatformat:"-2"|intcomma }} บาท</div></div>
+      <div class="acts-r">{% if can_fix %}<a class="btn ghost sm" href="{% url 'team:income-edit' o.pk %}">แก้</a>{% endif %}
+        {% if tm.is_accountant and not o.reviewed_at %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="ok"><button class="btn in sm">ถูกต้อง</button></form>{% endif %}</div></div>
+    <dl class="facts">
+      <dt>วันที่ได้เงิน</dt><dd>{{ o.created_at|date:"j M Y · H:i" }}</dd>
+      <dt>ขนม</dt><dd>{{ o.product_name }} · {{ o.qty }} กล่อง × {{ o.unit_price|intcomma }}</dd>
+      {% if o.who %}<dt>ลูกค้า / งาน</dt><dd>{{ o.who }}</dd>{% endif %}
+      {% if o.pickup_at %}<dt>วันเวลารับ</dt><dd>{{ o.pickup_at|date:"j M Y · H:i" }}</dd>{% endif %}
+      <dt>สั่งทาง</dt><dd>{{ o.get_channel_display }}</dd>
+      <dt>รับ / จ่ายโดย</dt><dd>{{ got }} · {{ o.get_payment_display }}</dd>
+      {% if o.note %}<dt>จด</dt><dd>{{ o.note }}</dd>{% endif %}
+      <dt>กรอกโดย</dt><dd>{{ o.created_by.team.name|default:o.created_by.get_username|default:"-" }}</dd>
+      <dt>สถานะ</dt><dd>{% if o.reviewed_at %}<span class="tag inv" style="background:#e3f1e8;color:var(--good)">ตรวจแล้ว · {{ o.reviewed_by.team.name|default:o.reviewed_by.get_username }} {{ o.reviewed_at|date:"j M" }}</span>{% else %}<span class="tag w">รอตรวจ</span>{% endif %}
+        {% if o.query %}<br><span class="out-c" style="font-size:.85rem">นักบัญชีถาม: {{ o.query }}</span>{% endif %}</dd>
+    </dl>
+  </div>
+</div>
+<div>
+  <div class="sec">สลิปลูกค้า {% if o.slip %}<small>แตะเพื่อเปิดเต็มจอ</small>{% endif %}</div>
+  {% if o.slip %}<a href="{% url 'team:order_slip' o.pk %}" target="_blank"><img class="slip" src="{% url 'team:order_slip' o.pk %}" alt="สลิปลูกค้า"></a>
+  {% else %}<div class="box note" style="margin:0">ไม่มีสลิป</div>{% endif %}
+</div>
+</div>
+{% endblock %}

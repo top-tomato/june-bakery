@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mock: หน้ารายละเอียดรายรับ</title>
+<style>
+:root{--good:#3e7a55}
+body{font-family:Anuphan,system-ui,sans-serif;background:#fffbf3;color:#2f4a45;margin:24px;max-width:1100px}
+h2{font:600 1rem Mitr,sans-serif;margin:28px 0 6px}
+p.n{color:#6b7f7a;font-size:.85rem;margin:0 0 10px}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.box{background:#fff;border:1px solid #e6dccb;border-radius:16px;padding:16px}
+.money-top{display:flex;gap:12px;align-items:flex-start}
+.grow{flex:1}
+.ttl{color:#6b7f7a;font-size:.85rem}
+.money-big{font:600 1.7rem Mitr,sans-serif;color:#3e5d58;margin-top:2px}
+.acts-r{display:flex;gap:8px}
+.btn{border:1px solid #2f4a45;background:#2f4a45;color:#fff;border-radius:99px;padding:6px 16px;font:inherit;font-size:.85rem;text-decoration:none}
+.btn.ghost{background:#fff;color:#2f4a45;border-color:#d9cfbd}
+.btn.in{background:var(--good);border-color:var(--good)}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0 0;font-size:.92rem}
+dt{color:#6b7f7a}
+dd{margin:0}
+.tag{background:#e8eef0;border-radius:99px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
+.tag.ok{background:#e3f1e8;color:var(--good)}
+.sec{font:600 .9rem Mitr,sans-serif;margin:0 0 8px}
+.sec small{font:400 .78rem Anuphan,sans-serif;color:#6b7f7a}
+.slip{display:block;width:100%;aspect-ratio:3/4;border-radius:14px;border:1px solid #e6dccb;background:repeating-linear-gradient(45deg,#f6f1e6 0 12px,#fbf8f1 12px 24px);display:flex;align-items:center;justify-content:center;color:#9aa8a4;font-size:.9rem}
+.hl{background:#fff4d6;border-radius:6px;padding:0 4px}
+.ltbl{background:#fff;border:1px solid #e6dccb;border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:600;font-size:.74rem;color:#6b7f7a;padding:10px 12px;border-bottom:1px solid #e6dccb;background:#fcf8f0}
+td{padding:10px 12px;border-bottom:1px solid #f0e8da}
+td.num{font-weight:600;text-align:right;white-space:nowrap}
+td small{display:block;color:#6b7f7a;font-size:.78rem}
+tr.go{cursor:pointer}
+tr.go:hover td{background:#fcf8f0}
+a{color:#2f4a45}
+</style>
+</head>
+<body>
+
+<h2>1. หน้ารายการทั้งหมด: แตะแถวรายรับแล้วเปิดหน้ารายละเอียด (เหมือนรายจ่าย)</h2>
+<p class="n">ตอนนี้แถวรายรับแตะไม่ได้ · ใหม่: แตะทั้งแถว หรือแตะชื่อรายการ ก็เปิดหน้าด้านล่าง</p>
+<div class="ltbl"><table>
+<thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด / ช่องทาง</th><th>รับ / จ่ายโดย</th><th>จ่ายแบบ</th><th>ใบเสร็จ</th><th style="text-align:right">จำนวน</th><th></th></tr></thead>
+<tbody>
+<tr class="go"><td>29 ธ.ค. 13:52<small>รับ #13</small></td><td><a href="#d" class="hl">set คุกกี้ cranberry 1 กล่อง · ลูกค้าพี่จูน</a></td><td>อื่น ๆ</td><td>บัญชีร้าน</td><td>โอน</td><td><a href="#">ดูสลิป</a></td><td class="num" style="color:#3e5d58">+1,190</td><td><a href="#">แก้</a></td></tr>
+<tr class="go"><td>28 ธ.ค. 15:43<small>#67</small></td><td><a href="#">แป้งข้าวเจ้า 500g ×2 · นนท์ผักสด</a></td><td>วัตถุดิบ</td><td>จูน</td><td><span class="tag">ลงทุน (ไม่ต้องคืน)</span></td><td><a href="#">ดูสลิป</a></td><td class="num" style="color:#a5452b">−119</td><td><a href="#">แก้</a></td></tr>
+</tbody></table></div>
+
+<h2 id="d">2. หน้ารายละเอียดรายรับ (ใหม่) · /team/income/13/detail/</h2>
+<p class="n">หน้าตาแบบเดียวกับรายละเอียดรายจ่าย · ซ้าย = ข้อมูล · ขวา = สลิปลูกค้า แตะเปิดเต็มจอ · นักบัญชีกด "ถูกต้อง" ได้จากหน้านี้ถ้ายังรอตรวจ</p>
+<div class="cols">
+<div>
+  <div class="box">
+    <div class="money-top"><div class="grow"><small class="ttl">set คุกกี้ cranberry · ลูกค้าพี่จูน</small>
+      <div class="money-big">+1,190 บาท</div></div>
+      <div class="acts-r"><a class="btn ghost" href="#">แก้</a><span class="btn in">ถูกต้อง</span></div></div>
+    <dl class="facts">
+      <dt>วันที่ได้เงิน</dt><dd>29 ธ.ค. 2569 · 13:52</dd>
+      <dt>ขนม</dt><dd>set คุกกี้ cranberry · 1 กล่อง × 1,190</dd>
+      <dt>ลูกค้า / งาน</dt><dd>ลูกค้าพี่จูน</dd>
+      <dt>สั่งทาง</dt><dd>อื่น ๆ</dd>
+      <dt>รับ / จ่ายโดย</dt><dd>บัญชีร้าน · โอน</dd>
+      <dt>จด</dt><dd>ลูกค้าจ่ายพี่จูน · พี่จูนโอนให้ท๊อป 29 ธ.ค. 13:52</dd>
+      <dt>กรอกโดย</dt><dd>admintop · 30 ธ.ค. 10:12</dd>
+      <dt>สถานะ</dt><dd><span class="tag ok">ตรวจแล้ว · admintop 30 ธ.ค.</span></dd>
+    </dl>
+  </div>
+</div>
+<div>
+  <div class="sec">สลิปลูกค้า <small>แตะเพื่อเปิดเต็มจอ</small></div>
+  <div class="slip">รูปสลิป</div>
+</div>
+</div>
+<p class="n" style="margin-top:12px">ถ้าสั่งล่วงหน้า จะมีบรรทัด "วันเวลารับ" เพิ่ม · ไม่มีสลิป ขึ้นว่า "ไม่มีสลิป"</p>
+
+</body>
+</html>

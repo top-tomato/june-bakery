@@ -106,6 +106,33 @@ class TeamAccessTests(TestCase):
         self.assertIn("+450", by_mer)
         self.assertNotIn("+120", by_mer)
 
+    @override_settings(MEDIA_ROOT=MEDIA)
+    def test_income_detail_page(self) -> None:
+        base = {"kind": "now", "product": self.product.pk, "qty": "2", "unit_price": "120", "channel": "line", "payment": "transfer"}
+        self.client.force_login(self.mer.user)
+        self.client.post(reverse("team:income"), base | {"who": "คุณกระต่าย", "note": "ลูกค้าโอนเอง", "slip": SimpleUploadedFile("s.gif", TINY_GIF, content_type="image/gif")})
+        o = Order.objects.get()
+        url = reverse("team:income-detail", args=[o.pk])
+        page = self.client.get(url)  # the one who wrote it can look
+        self.assertContains(page, "+240 บาท")
+        self.assertContains(page, "คุณกระต่าย")
+        self.assertContains(page, "บัญชีร้าน")
+        self.assertContains(page, reverse("team:order_slip", args=[o.pk]))
+        self.assertNotContains(page, "ถูกต้อง")  # only the accountant reviews
+        self.client.post(url, {"act": "ok"})
+        o.refresh_from_db()
+        self.assertIsNone(o.reviewed_at)
+        stranger = member("คนอื่น", can_income=True)
+        self.client.force_login(stranger.user)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.top.user)
+        self.assertContains(self.client.get(reverse("team:ledger")), url)  # the row opens it
+        self.assertContains(self.client.get(url), "ถูกต้อง")
+        self.assertRedirects(self.client.post(url, {"act": "ok"}), url)
+        o.refresh_from_db()
+        self.assertEqual(o.reviewed_by, self.top.user)
+        self.assertContains(self.client.get(url), "ตรวจแล้ว")
+
     def test_accountant_writes_an_earlier_day_and_a_cake_not_on_the_menu(self) -> None:
         day = timezone.localdate() - timedelta(days=1)
         base = {"kind": "now", "qty": "200", "unit_price": "20", "channel": "line", "payment": "transfer"}

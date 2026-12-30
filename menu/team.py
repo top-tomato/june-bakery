@@ -303,6 +303,22 @@ def income(request: HttpRequest, tm: TeamMember, pk: int | None = None) -> HttpR
     return render(request, "team/income.html", ctx(request, tm, "แก้รายรับ" if o else "+ รายรับ", "team:mine" if o else "team:home", o=o, products=products, people=people, pickup={}))
 
 
+@team_view()
+def income_detail(request: HttpRequest, tm: TeamMember, pk: int) -> HttpResponse:
+    """One income: the facts and the customer's slip, like an expense's page."""
+    o = get_object_or_404(Order.objects.select_related("created_by__team", "got_by__team", "reviewed_by__team"), pk=pk)
+    if not (tm.is_accountant or tm.is_partner or tm.user_id == o.created_by_id):
+        raise Http404
+    if request.method == "POST":
+        if request.POST.get("act") == "ok" and tm.is_accountant:
+            o.reviewed_at, o.reviewed_by, o.query = timezone.now(), request.user, ""
+            o.save(update_fields=["reviewed_at", "reviewed_by", "query"])
+            messages.success(request, "ตรวจแล้ว")
+        return redirect("team:income-detail", o.pk)
+    return render(request, "team/income_detail.html", ctx(request, tm, f"รายรับ #{o.pk}", "team:ledger" if tm.is_accountant else "team:mine", o=o,
+                                                          got=_name(o.got_by) if o.got_by_id else "บัญชีร้าน", can_fix=can_edit(tm, o)))
+
+
 def _prep_qs(a: date, b: date | None):  # noqa: ANN202
     qs = Order.objects.filter(kind="pre", pickup_at__gte=books._aware(a))
     if b:
