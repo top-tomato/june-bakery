@@ -43,8 +43,7 @@
 .rp-m .ck{justify-content:flex-start}
 .rp-m .ck svg.i{width:16px;height:16px}
 .rp-m .ck.ck-bad svg{visibility:hidden}
-.rp-pdf{margin-top:14px}
-.rp-pdf svg.i,.rp-acts svg.i{width:16px;height:16px}
+.rp-acts svg.i{width:16px;height:16px}
 
 /* ---------- the A4 pages ---------- */
 .rp-paper{display:none}
