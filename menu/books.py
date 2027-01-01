@@ -6,16 +6,17 @@
 
 import calendar
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import F, Sum
+from django.db.models import F, Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from menu.models import CapitalMove, Expense, ExpenseItem, MonthlyBill, MonthClose, Order, Payout, ShopInfo, TeamMember
 
 TH_MONTHS_LONG = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
+TH_MONTHS_SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 ZERO = Decimal(0)
 
 
@@ -260,15 +261,27 @@ def shop_money() -> ShopMoney:
     back = {uid: Decimal(v) for uid, v in Payout.objects.values_list("member__user").annotate(v=Sum("reimburse"))}
     people = {tm.user_id: tm for tm in TeamMember.objects.select_related("user")}
     owe = [(people.get(uid), v - back.get(uid, ZERO)) for uid, v in own.items() if v - back.get(uid, ZERO) >= 1]
-    invest = _by_payer(exps.filter(paid_from="invest"))
-    invested = sum(invest.values(), ZERO)
+    invested, capital = capital_at(people=people)
+    return ShopMoney(have, sorted(owe, key=lambda x: -x[1]), paid_of(exps.filter(category__in=Expense.NOT_SPEND)), invested, capital, settle(capital))
+
+
+def capital_at(end: date | None = None, people: dict[int, TeamMember] | None = None) -> tuple[Decimal, list[Capital]]:
+    """(invested, each partner's capital) from "invest" expenses and transfers between partners up to `end` (None = everything)."""
+    exps = Expense.objects.filter(paid_from="invest")
     live = CapitalMove.objects.filter(void_at__isnull=True)
+    if end:
+        exps = exps.filter(date__lte=end)
+        live = live.annotate(when=Coalesce("sent_at", "at")).filter(when__lte=_aware(end, end=True))
+    if people is None:
+        people = {tm.user_id: tm for tm in TeamMember.objects.select_related("user")}
+    invest = _by_payer(exps)
+    invested = sum(invest.values(), ZERO)
     sent = {k: Decimal(v) for k, v in live.values_list("sender").annotate(v=Sum("amount"))}
     got = {k: Decimal(v) for k, v in live.values_list("receiver").annotate(v=Sum("amount"))}
     capital = [Capital(tm, tm.share_pct, satang(invested * tm.share_pct / 100), invest.get(tm.user_id, ZERO) + sent.get(tm.pk, ZERO) - got.get(tm.pk, ZERO))
                for tm in people.values() if tm.is_partner]
     capital.sort(key=lambda c: (-c.pct, c.member.name))
-    return ShopMoney(have, sorted(owe, key=lambda x: -x[1]), paid_of(exps.filter(category__in=Expense.NOT_SPEND)), invested, capital, settle(capital))
+    return invested, capital
 
 
 # ---------------------------------------------------------------- 3 piles (สรุปหุ้นส่วน)
@@ -340,6 +353,175 @@ def bills_for(m: date) -> list[BillDue]:
     paid = {e.bill_id: e for e in expenses_between(m, month_end(m)).filter(bill__isnull=False)}
     end = month_end(m).day
     return [BillDue(b, m.replace(day=min(b.day, end)), paid.get(b.pk)) for b in MonthlyBill.objects.filter(is_active=True)]
+
+
+# ---------------------------------------------------------------- month close report (รายงานปิดยอด)
+
+INCOME_ROWS = 6  # biggest sales one by one, the rest in one line
+
+
+@dataclass
+class MonthLine:
+    month: date
+    income: Decimal
+    spend: Decimal
+    deposit: Decimal  # rent deposits inside spend (the owners count them as spent)
+
+    @property
+    def label(self) -> str:
+        return month_label(self.month)
+
+    @property
+    def short(self) -> str:
+        return f"{TH_MONTHS_SHORT[self.month.month - 1]} {self.month.year + 543}"
+
+    @property
+    def profit(self) -> Decimal:
+        return self.income - self.spend
+
+    @property
+    def without_deposit(self) -> Decimal:
+        return self.profit + self.deposit
+
+
+@dataclass
+class Check:
+    ok: bool
+    text: str
+
+
+@dataclass
+class Report:
+    mb: Month
+    history: list[MonthLine]  # every month from the first one with money to this one
+    since: MonthLine  # all of them added up
+    sales: list[dict]  # {"day", "title", "amount"}; the last one may be "อีก N รายการ"
+    n_sales: int
+    categories: list[dict]  # {"label", "amount", "pct"}
+    deposit: Decimal
+    opening: Decimal  # shop money by the books at the start of the month
+    paid_out: Decimal  # expenses paid from the shop's bank / cash
+    payouts: Decimal  # shares + pay-backs sent to the team this month
+    expected: Decimal  # opening + income − paid_out − payouts
+    counted: Decimal | None  # bank + cash typed in at the close
+    invested: Decimal
+    capital: list[Capital]
+    moves: list[Move]
+    wages: list[Expense]
+    wages_total: Decimal
+    bills: list[BillDue]
+    checks: list[Check]
+    accountants: list[TeamMember]
+    partners: list[TeamMember]
+
+    @property
+    def this(self) -> MonthLine:
+        return self.history[-1]
+
+    @property
+    def matches(self) -> bool:
+        return self.counted is not None and abs(self.counted - self.expected) < 1
+
+    @property
+    def gap(self) -> Decimal:
+        return (self.counted or ZERO) - self.expected
+
+
+def money_at(end: date) -> Decimal:
+    """Shop money by the books at the end of a day: every sale − what the shop paid − what it sent to the team."""
+    sent = Payout.objects.filter(paid_at__lte=_aware(end, end=True)).aggregate(s=Sum("share"), r=Sum("reimburse"))
+    return (income_of(Order.objects.filter(created_at__lte=_aware(end, end=True)))
+            - paid_of(Expense.objects.filter(date__lte=end, paid_from__in=("bank", "cash")))
+            - Decimal(sent["s"] or 0) - Decimal(sent["r"] or 0))
+
+
+def first_month() -> date | None:
+    first_exp = Expense.objects.order_by("date").values_list("date", flat=True).first()
+    first_sale = Order.objects.order_by("created_at").values_list("created_at", flat=True).first()
+    days = [d for d in (first_exp, first_sale and timezone.localtime(first_sale).date()) if d]
+    return month_of(min(days)) if days else None
+
+
+def month_line(m: date) -> MonthLine:
+    exps = expenses_between(m, month_end(m))
+    return MonthLine(m, income_of(orders_between(m, month_end(m))), spend_of(exps), paid_of(exps.filter(category="deposit")))
+
+
+def report(m: date) -> Report:
+    m = month_of(m)
+    end = month_end(m)
+    mb = month_books(m)
+    orders = list(orders_between(m, end).order_by("created_at", "pk"))
+    exps = expenses_between(m, end)
+
+    history, k = [], first_month() or m
+    while k <= m:
+        history.append(month_line(k))
+        k = month_of(month_end(k) + timedelta(days=1))
+    since = MonthLine(m, sum((x.income for x in history), ZERO), sum((x.spend for x in history), ZERO), sum((x.deposit for x in history), ZERO))
+
+    def sale(o: Order) -> dict:
+        title = f"{o.product_name} {o.qty} กล่อง" + (f" · {o.who}" if o.who else "")
+        d = timezone.localtime(o.created_at).date()
+        return {"day": f"{d.day} {TH_MONTHS_SHORT[d.month - 1]}", "title": title, "amount": o.total, "at": o.created_at}
+
+    big = sorted(orders, key=lambda o: -o.total)
+    top, rest = big[:INCOME_ROWS], big[INCOME_ROWS:]
+    if len(rest) == 1:
+        top, rest = big, []
+    sales = [sale(o) for o in sorted(top, key=lambda o: (o.created_at, o.pk))]
+    if rest:
+        days = sorted(timezone.localtime(o.created_at).date() for o in rest)
+        a, b = days[0], days[-1]
+        span = f"{a.day}" + (f"–{b.day}" if b != a else "") + f" {TH_MONTHS_SHORT[b.month - 1]}"
+        sales.append({"day": span, "title": f"รายอื่นอีก {len(rest)} รายการ", "amount": sum((o.total for o in rest), ZERO), "more": True})
+
+    cats = dict(Expense.CATEGORIES)
+    total = mb.spend or Decimal(1)
+    categories = []
+    for key, v in spend_by_category(exps.exclude(category__in=Expense.NOT_SPEND)):
+        pct = v * 100 / total
+        categories.append({"key": key, "label": cats.get(key, key), "amount": v,
+                           "pct": f"{pct:.1f}" if pct < 1 else f"{pct.quantize(Decimal(1), ROUND_HALF_UP)}"})
+
+    prev_end = m - timedelta(days=1)
+    opening = money_at(prev_end)
+    paid_out = paid_of(exps.filter(paid_from__in=("bank", "cash")))
+    sent = Payout.objects.filter(paid_at__gte=_aware(m), paid_at__lte=_aware(end, end=True)).aggregate(s=Sum("share"), r=Sum("reimburse"))
+    payouts = Decimal(sent["s"] or 0) + Decimal(sent["r"] or 0)
+    expected = opening + mb.income - paid_out - payouts
+    c = mb.close
+    counted = (c.bank_balance or ZERO) + (c.cash_counted or ZERO) if c and (c.bank_balance is not None or c.cash_counted is not None) else None
+
+    invested, capital = capital_at(end)
+    wages = list(exps.filter(category="wages").order_by("date", "paid_time", "pk"))
+
+    n_exp = exps.count()
+    with_pic = exps.filter(Q(receipt__gt="") | Q(photos__isnull=False)).distinct().count()
+    with_slip = sum(1 for o in orders if o.slip) + sum(1 for o in orders if not o.slip and o.photos.exists())
+    unreviewed = sum(1 for o in orders if not o.reviewed_at) + exps.filter(reviewed_at__isnull=True).count()
+    off = 0
+    for e in exps.filter(items__isnull=False).distinct().prefetch_related("items"):
+        if abs(sum((i.amount for i in e.items.all() if not i.not_shop), ZERO) - e.amount) >= Decimal("0.01"):
+            off += 1
+    bills = bills_for(m)
+    checks = [
+        Check(with_pic == n_exp, f"รายจ่าย {n_exp} รายการ มีใบเสร็จ / สลิป {with_pic}"),
+        Check(with_slip == len(orders), f"รายรับ {len(orders)} รายการ มีสลิป {with_slip}"),
+        Check(unreviewed == 0, "นักบัญชีตรวจครบทุกรายการ" if not unreviewed else f"ยังไม่ได้ตรวจ {unreviewed} รายการ"),
+        Check(off == 0, "รายการในใบเสร็จรวมได้เท่ายอดจ่าย" if not off else f"ใบเสร็จที่รายการรวมไม่เท่ายอด {off} ใบ"),
+    ]
+    if counted is not None:
+        checks.append(Check(abs(counted - expected) < 1, f"เงินในบัญชี + เงินสด {money_text(counted)} ตรงกับในบัญชี" if abs(counted - expected) < 1
+                            else f"เงินที่นับได้ {money_text(counted)} · ในบัญชีควรมี {money_text(expected)}"))
+    people = list(TeamMember.objects.select_related("user").order_by("name"))
+    return Report(mb, history, since, sales, len(orders), categories, paid_of(exps.filter(category="deposit")), opening, paid_out, payouts, expected, counted,
+                  invested, capital, settle(capital), wages, paid_of(exps.filter(category="wages")), bills, checks,
+                  [p for p in people if p.is_accountant], sorted([p for p in people if p.is_partner], key=lambda p: (-p.share_pct, p.name)))
+
+
+def closed_months() -> list[MonthClose]:
+    return list(MonthClose.objects.filter(closed_at__isnull=False).select_related("closed_by__team").order_by("-month"))
 
 
 # ---------------------------------------------------------------- tax (estimate only)

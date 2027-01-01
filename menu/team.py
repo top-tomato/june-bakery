@@ -747,6 +747,65 @@ def summary(request: HttpRequest, page: str = "") -> HttpResponse:
     return render(request, "team/summary.html", c)
 
 
+def _books_reader(request: HttpRequest) -> tuple[TeamMember | None, HttpResponse | None]:
+    """Partners, the accountant, or someone in the registered partners' group (like the summary pages)."""
+    tm = member_of(request)
+    if (tm and (tm.is_partner or tm.is_accountant)) or group_viewer(request):
+        return tm, None
+    if not request.user.is_authenticated:
+        return tm, render(request, "team/login.html", {"liff": line_auth.enabled(), "liff_id": settings.LIFF_ID, "next": request.get_full_path(), "title": "เข้าสู่ระบบ"}, status=401)
+    return tm, render(request, "team/noaccess.html", ctx(request, tm, "ไม่มีสิทธิ์"), status=403)
+
+
+def reports(request: HttpRequest) -> HttpResponse:
+    """รายงานปิดยอด: the months that are closed, newest first, each with its profit. Opened from the LINE group bot."""
+    go = liff_target(request)
+    if go:
+        return redirect(go)
+    tm, no = _books_reader(request)
+    if no:
+        return no
+    closed_list = books.closed_months()
+    rows = [books.month_line(mc.month) for mc in closed_list]
+    closed = {mc.month: mc for mc in closed_list}
+    since = books.MonthLine(timezone.localdate(), sum((r.income for r in rows), Decimal(0)), sum((r.spend for r in rows), Decimal(0)), sum((r.deposit for r in rows), Decimal(0)))
+    return render(request, "team/reports.html", ctx(request, tm, "รายงานปิดยอด", None, plain=not (tm and tm.any_perm),
+                                                    rows=[(r, closed[r.month]) for r in rows], since=since))
+
+
+def report(request: HttpRequest, ym: str) -> HttpResponse:
+    """One month's close report: cards on a phone, two A4 pages on a computer and on paper.
+    Partners see closed months only; the accountant also sees an open month as a draft (from the close page)."""
+    go = liff_target(request)
+    if go:
+        return redirect(go)
+    tm, no = _books_reader(request)
+    if no:
+        return no
+    try:
+        y, mo = (int(x) for x in ym.split("-"))
+        m = date(y, mo, 1)
+    except ValueError:
+        raise Http404 from None
+    mc = MonthClose.objects.filter(month=m).first()
+    closed = bool(mc and mc.closed_at)
+    if not closed and not (tm and tm.is_accountant):
+        raise Http404
+    if books.month_end(m) >= timezone.localdate() and not closed:
+        raise Http404
+    r = books.report(m)
+    months = [x.month for x in books.closed_months()]
+    older = next((x for x in months if x < m), None)
+    newer = next((x for x in reversed(months) if x > m), None)
+    return render(request, "team/report.html", ctx(request, tm, f"รายงานปิดยอด {r.mb.label}", None, plain=not (tm and tm.any_perm), r=r, mc=mc, closed=closed,
+                                                   older=older, newer=newer, ym=f"{m:%Y-%m}",
+                                                   issued_label=_th_date(timezone.localdate()), closed_label=_th_date(timezone.localtime(mc.closed_at).date()) if closed else ""))
+
+
+def _th_date(d: date) -> str:
+    return f"{d.day} {TH_MONTHS[d.month - 1]} {d.year + 543}"
+
+
 @slip_view
 def order_slip(request: HttpRequest, tm: TeamMember, pk: int) -> FileResponse:
     o = get_object_or_404(Order, pk=pk)

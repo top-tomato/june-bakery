@@ -44,12 +44,13 @@ def signed(body: bytes, sig: str) -> bool:
     return bool(sig) and hmac.compare_digest(base64.b64encode(mac).decode(), sig)
 
 
-def summary_url(at: str = "") -> str:
-    return f"https://liff.line.me/{settings.LIFF_ID}/summary/" + (f"{at}/" if at else "")
+def liff_url(path: str) -> str:
+    """A page under /team/ opened inside LINE."""
+    return f"https://liff.line.me/{settings.LIFF_ID}/{path}"
 
 
-# the row of small buttons above the keyboard, on every message the bot sends: each opens its own page
-SHORTCUTS = [("ยอดร้าน", "pie", ""), ("รายรับ", "in", "income"), ("รายจ่าย", "rcpt", "spend")]
+# the row of small buttons above the keyboard, on every message the bot sends: each opens its own page under /team/
+SHORTCUTS = [("ยอดร้าน", "pie", "summary/"), ("รายรับ", "in", "summary/income/"), ("รายจ่าย", "rcpt", "summary/spend/"), ("ปิดยอด", "lock", "reports/")]
 
 
 def _abs(path: str) -> str:
@@ -58,21 +59,21 @@ def _abs(path: str) -> str:
 
 def quick_reply() -> dict:
     return {"items": [{"type": "action", "imageUrl": _abs(static(f"linebot/{icon}.png")),
-                       "action": {"type": "uri", "label": label, "uri": summary_url(at)}} for label, icon, at in SHORTCUTS]}
+                       "action": {"type": "uri", "label": label, "uri": liff_url(path)}} for label, icon, path in SHORTCUTS]}
 
 
 def summary_prompt() -> dict:
     """No card: one line of text, the shortcuts (quick reply) do the opening."""
-    return text("กดปุ่มข้างล่างเพื่อดูยอดร้าน รายรับ และรายจ่าย")
+    return text("กดปุ่มข้างล่างเพื่อดูยอดร้าน รายรับ รายจ่าย และรายงานปิดยอด")
 
 
 GREEN, CREAM, PAPER, INK, MUTED, LINE = "#3E5D58", "#FFF6E6", "#FFFBF3", "#2F4A45", "#6b7f7a", "#e6dccb"
 CARD_ROWS = SHORTCUTS
 
 
-def _row(label: str, icon: str, at: str) -> dict:
+def _row(label: str, icon: str, path: str) -> dict:
     return {"type": "box", "layout": "horizontal", "spacing": "md", "paddingTop": "10px", "paddingBottom": "10px",
-            "alignItems": "center", "action": {"type": "uri", "label": label[:20], "uri": summary_url(at)},
+            "alignItems": "center", "action": {"type": "uri", "label": label[:20], "uri": liff_url(path)},
             "contents": [
                 {"type": "image", "url": _abs(static(f"linebot/{icon}.png")), "size": "30px", "flex": 0},
                 {"type": "text", "text": label, "size": "sm", "color": INK, "flex": 1, "wrap": True},
@@ -88,14 +89,12 @@ def summary_card() -> dict:
         rows.append(_row(*r))
     rows.append({"type": "text", "text": "ดูอย่างเดียว · อัปเดตทุกครั้งที่เปิด", "size": "xxs", "color": MUTED,
                  "align": "center", "margin": "md"})
-    logo = {"type": "box", "layout": "vertical", "width": "40px", "height": "40px", "cornerRadius": "20px",
-            "backgroundColor": CREAM, "justifyContent": "center", "flex": 0,
-            "contents": [{"type": "text", "text": "June", "size": "xs", "weight": "bold", "color": GREEN, "align": "center"}]}
+    logo = {"type": "image", "url": _abs(static("linebot/logo.png")), "size": "40px", "aspectRatio": "1:1", "flex": 0}
     head = {"type": "box", "layout": "horizontal", "backgroundColor": GREEN, "paddingAll": "16px", "alignItems": "center",
             "contents": [{"type": "box", "layout": "vertical", "flex": 1, "contents": [
                 {"type": "text", "text": "JUNE BAKERY · หุ้นส่วน", "size": "xxs", "color": CREAM},
                 {"type": "text", "text": "สรุปร้าน", "size": "xl", "weight": "bold", "color": CREAM}]}, logo]}
-    return {"type": "flex", "altText": "สรุปร้าน: ยอดร้าน รายรับ รายจ่าย",
+    return {"type": "flex", "altText": "สรุปร้าน: ยอดร้าน รายรับ รายจ่าย ปิดยอด",
             "contents": {"type": "bubble", "size": "kilo", "header": head,
                          "body": {"type": "box", "layout": "vertical", "backgroundColor": PAPER, "paddingAll": "14px",
                                   "paddingTop": "6px", "contents": rows}}}

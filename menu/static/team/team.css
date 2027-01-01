@@ -358,3 +358,4 @@ body.plain{padding-bottom:env(safe-area-inset-bottom)}
 .add-photo .photo{border-color:var(--green,#3E5D58);color:var(--green,#3E5D58);font-weight:600;padding:12px}
 .ps-tw{position:relative;display:block}
 .ps-n{position:absolute;right:-6px;bottom:-6px;background:#3E5D58;color:#fff;font:600 .62rem/1 inherit;font-style:normal;border-radius:9px;padding:3px 5px}
+.btn svg.i{vertical-align:-4px;margin-right:6px;width:18px;height:18px}

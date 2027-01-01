@@ -1,0 +1,25 @@
+{% extends "team/base.html" %}
+{% load humanize static %}
+{% block css %}<link rel="stylesheet" href="{% static 'team/report.css' %}">{% endblock %}
+{% block header %}
+<header class="hd rp-hd">
+  <div class="rp-tt"><b>รายงานปิดยอด</b><small>{% if rows %}{{ rows|length }} เดือน · {% endif %}ปิดยอดแล้วเท่านั้น</small></div>
+  <span class="rp-lg"><img src="{% static 'team/logo-dark.png' %}" alt="June"></span>
+</header>
+{% endblock %}
+{% block content %}
+<div class="rp-list">
+  {% for r, mc in rows %}
+  <a class="rp-row" href="{% url 'team:report' r.month|date:'Y-m' %}">
+    <div class="top"><b>{{ r.label }}</b><span class="{% if r.profit < 0 %}neg{% else %}pos{% endif %}">{{ r.profit|floatformat:2|intcomma }}</span><i>›</i></div>
+    <div class="sub"><span>รับ {{ r.income|floatformat:"-2"|intcomma }} · จ่าย {{ r.spend|floatformat:"-2"|intcomma }}</span><span class="chip g">ปิดแล้ว</span></div>
+  </a>
+  {% empty %}
+  <p class="note" style="text-align:center;padding:30px 0">ยังไม่มีเดือนที่ปิดยอด</p>
+  {% endfor %}
+  {% if rows %}
+  <div class="rp-tot"><span>รวมทุกเดือนที่ปิดแล้ว{% if since.deposit %}<small>ไม่นับมัดจำ {{ since.deposit|floatformat:"-2"|intcomma }}: {% if since.without_deposit < 0 %}ขาดทุน{% else %}กำไร{% endif %} {{ since.without_deposit|floatformat:2|intcomma }}</small>{% endif %}</span><span class="{% if since.profit < 0 %}neg{% else %}pos{% endif %}">{{ since.profit|floatformat:2|intcomma }}</span></div>
+  {% endif %}
+  {% if tm.is_accountant %}<p class="note" style="text-align:center">เดือนที่ยังไม่ปิด ดูฉบับร่างได้ที่หน้า <a href="{% url 'team:close' %}">ปิดยอดเดือน</a></p>{% endif %}
+</div>
+{% endblock %}

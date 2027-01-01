@@ -791,6 +791,106 @@ class McpSlashTests(TestCase):
         self.assertEqual(self.client.post("/mcp", "{}", content_type="application/json").status_code, 401)  # not a 301
 
 
+@override_settings(MEDIA_ROOT=MEDIA)
+class CloseReportTests(TestCase):
+    """รายงานปิดยอด: the list of closed months, one month's report (cards / A4), who may see it, numbers as of the month's end."""
+
+    def setUp(self) -> None:
+        self.top = member("ท๊อป", is_partner=True, is_accountant=True, can_expense=True, share_pct=Decimal(20))
+        self.june = member("จูน", is_partner=True, share_pct=Decimal(40))
+        self.james = member("เจมส์", is_partner=True, share_pct=Decimal(40))
+        self.mer = member("เมร์", can_income=True)
+        MonthlyBill.objects.all().delete()
+        self.m = last_month()
+        self.prev = books.month_of(self.m - timedelta(days=1))
+        d = self.m.replace(day=10)
+        slip = SimpleUploadedFile("s.gif", TINY_GIF, content_type="image/gif")
+        Expense.objects.create(date=self.prev.replace(day=20), amount=2_800, category="deposit", paid_from="invest", created_by=self.top.user, reviewed_at=at(d))
+        Order.objects.create(product_name="Premium Set", qty=10, unit_price=500, who="คลินิก", created_at=at(d), reviewed_at=at(d), slip=slip)
+        Order.objects.create(product_name="บราวนี่", qty=3, unit_price=150, created_at=at(d.replace(day=12)), reviewed_at=at(d))
+        Expense.objects.create(date=d, amount=1_000, category="ingredients", paid_from="invest", created_by=self.june.user, reviewed_at=at(d))
+        Expense.objects.create(date=d, amount=500, category="wages", note="ค่าแรงน้องเมร์ 9 ธ.ค.", paid_from="invest", created_by=self.top.user, reviewed_at=at(d))
+        Expense.objects.create(date=d, amount=3_000, category="deposit", paid_from="invest", created_by=self.top.user, reviewed_at=at(d))
+
+    def close(self, m: date, bank: str) -> None:
+        MonthClose.objects.update_or_create(month=m, defaults={"cash_counted": Decimal(0), "bank_balance": Decimal(bank), "closed_at": timezone.now(), "closed_by": self.top.user})
+
+    def test_numbers_as_of_the_month_end(self) -> None:
+        # after the month: not in this report
+        Expense.objects.create(date=timezone.localdate(), amount=9_999, category="other", paid_from="invest", created_by=self.james.user)
+        r = books.report(self.m)
+        self.assertEqual((r.mb.income, r.mb.spend, r.mb.profit, r.deposit), (5_450, 4_500, 950, 3_000))
+        self.assertEqual([(h.month, h.profit, h.without_deposit) for h in r.history], [(self.prev, -2_800, 0), (self.m, 950, 3_950)])
+        self.assertEqual((r.since.income, r.since.spend, r.since.profit, r.since.without_deposit), (5_450, 7_300, -1_850, 3_950))
+        self.assertEqual([c["label"] for c in r.categories], ["มัดจำ", "วัตถุดิบ", "ค่าจ้าง"])
+        self.assertEqual([c["pct"] for c in r.categories], ["67", "22", "11"])
+        self.assertEqual((r.opening, r.paid_out, r.payouts, r.expected), (0, 0, 0, 5_450))
+        self.assertEqual(r.invested, 7_300)  # 2,800 + 1,000 + 500 + 3,000, not the 9,999 after the month
+        cap = {c.member.name: (c.should, c.put) for c in r.capital}
+        self.assertEqual(cap["ท๊อป"], (1_460, 6_300))
+        self.assertEqual([(mv.sender.name, mv.receiver.name, mv.amount) for mv in r.moves], [("เจมส์", "ท๊อป", 2_920), ("จูน", "ท๊อป", 1_920)])
+        self.assertEqual([e.amount for e in r.wages], [500])
+        self.assertEqual([c.ok for c in r.checks], [False, False, True, True])  # no receipts on the expenses, one sale without a slip
+        self.assertEqual(len(r.sales), 2)
+
+    def test_many_small_sales_fold_into_one_line(self) -> None:
+        for i in range(8):
+            Order.objects.create(product_name="คุกกี้", qty=1, unit_price=10 + i, created_at=at(self.m.replace(day=20)))
+        r = books.report(self.m)
+        self.assertEqual(len(r.sales), books.INCOME_ROWS + 1)
+        self.assertEqual(r.sales[-1]["title"], "รายอื่นอีก 4 รายการ")
+        self.assertEqual(sum(s["amount"] for s in r.sales), r.mb.income)
+
+    def test_bank_check_after_close(self) -> None:
+        self.close(self.m, "5450")
+        r = books.report(self.m)
+        self.assertTrue(r.matches)
+        self.assertTrue(r.checks[-1].ok)
+        self.close(self.m, "5000")
+        r = books.report(self.m)
+        self.assertEqual((r.matches, r.gap, r.checks[-1].ok), (False, -450, False))
+
+    def test_who_sees_what(self) -> None:
+        url = reverse("team:report", args=[f"{self.m:%Y-%m}"])
+        lst = reverse("team:reports")
+        self.assertEqual(self.client.get(lst).status_code, 401)
+        self.client.force_login(self.mer.user)
+        self.assertEqual(self.client.get(lst).status_code, 403)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.june.user)
+        self.assertContains(self.client.get(lst), "ยังไม่มีเดือนที่ปิดยอด")
+        self.assertEqual(self.client.get(url).status_code, 404)  # not closed: partners don't see it
+        self.client.force_login(self.top.user)
+        r = self.client.get(url)
+        self.assertContains(r, "ร่าง · ยังไม่ปิดยอด")  # the accountant sees the draft
+        self.assertEqual(self.client.get(reverse("team:report", args=[f"{timezone.localdate():%Y-%m}"])).status_code, 404)  # month not over
+        self.assertEqual(self.client.get(reverse("team:report", args=["nope"])).status_code, 404)
+        self.assertContains(self.client.get(reverse("team:close") + f"?m={self.m:%Y-%m}"), url)
+        self.close(self.prev, "0")
+        self.close(self.m, "5450")
+        self.client.force_login(self.june.user)
+        r = self.client.get(lst)
+        self.assertContains(r, books.month_label(self.m))
+        self.assertContains(r, books.month_label(self.prev))
+        self.assertContains(r, "-1,850.00")
+        self.assertContains(r, url)
+        r = self.client.get(url)
+        self.assertContains(r, "ปิดแล้ว")
+        self.assertContains(r, "950.00")
+        self.assertContains(r, "5,450.00")
+        self.assertContains(r, "team/logo-dark.png")
+        self.assertContains(r, "หน้า 2 / 2")
+        self.assertContains(r, "2,920.00")
+        self.assertContains(r, reverse("team:report", args=[f"{self.prev:%Y-%m}"]))  # ‹ older month
+        self.client.force_login(self.top.user)
+        self.assertContains(self.client.get(reverse("team:close") + f"?m={self.m:%Y-%m}"), "ดูรายงานปิดยอด")
+
+    @override_settings(LIFF_ID="123-abc")
+    def test_bot_button_lands_on_the_list(self) -> None:
+        self.client.force_login(self.june.user)
+        self.assertRedirects(self.client.get(reverse("team:home") + "?liff.state=/reports/"), reverse("team:reports"))
+
+
 class PartnerSummaryTests(TestCase):
     """สรุปหุ้นส่วน: 3 piles, the read-only page, and the bot in the partners' LINE group."""
 
@@ -901,7 +1001,8 @@ class PartnerSummaryTests(TestCase):
             self.assertEqual(msg["type"], "text")  # no card
             self.assertEqual(line_bot.quick_reply()["items"][0]["action"]["uri"], "https://liff.line.me/123-abc/summary/")
             qr = line_bot.quick_reply()["items"]
-            self.assertEqual([i["action"]["label"] for i in qr], ["ยอดร้าน", "รายรับ", "รายจ่าย"])
+            self.assertEqual([i["action"]["label"] for i in qr], ["ยอดร้าน", "รายรับ", "รายจ่าย", "ปิดยอด"])
+            self.assertEqual(qr[3]["action"]["uri"], "https://liff.line.me/123-abc/reports/")
             self.assertEqual(qr[1]["action"]["uri"], "https://liff.line.me/123-abc/summary/income/")
             self.assertTrue(all(i["imageUrl"].startswith("https://") and i["imageUrl"].endswith(".png") for i in qr))
             rep.reset_mock()
@@ -911,7 +1012,9 @@ class PartnerSummaryTests(TestCase):
             body = card["contents"]["body"]["contents"]
             uris = [b["action"]["uri"] for b in body if b.get("action")]
             self.assertEqual(uris, ["https://liff.line.me/123-abc/summary/", "https://liff.line.me/123-abc/summary/income/",
-                                    "https://liff.line.me/123-abc/summary/spend/"])
+                                    "https://liff.line.me/123-abc/summary/spend/", "https://liff.line.me/123-abc/reports/"])
+            logo = card["contents"]["header"]["contents"][-1]
+            self.assertEqual((logo["type"], logo["url"].endswith("linebot/logo.png")), ("image", True))
             rep.reset_mock()
             self.post(self.said("bot", group=None), self.said("ยอด"), self.said("bot ช่วยด้วย"))  # 1:1 chat and other words: quiet
             rep.assert_not_called()

@@ -1,0 +1,176 @@
+{% extends "team/base.html" %}
+{% load humanize static %}
+{% block css %}<link rel="stylesheet" href="{% static 'team/report.css' %}">{% endblock %}
+{% block header %}
+<header class="hd rp-hd">
+  <a class="rp-bk" href="{% url 'team:reports' %}" aria-label="กลับไปรายการเดือน"><svg class="i"><use href="#i-back"/></svg></a>
+  <div class="rp-tt"><b>{{ r.mb.label }}</b><small>รายงานปิดยอด</small></div>
+  {% if closed %}<span class="chip g">ปิดแล้ว</span>{% else %}<span class="chip r">ร่าง · ยังไม่ปิดยอด</span>{% endif %}
+  <div class="rp-acts">
+    <div class="rp-mn">{% if older %}<a href="{% url 'team:report' older|date:'Y-m' %}" aria-label="เดือนก่อน">‹</a>{% else %}<span>‹</span>{% endif %}<b>{{ r.mb.label }}</b>{% if newer %}<a href="{% url 'team:report' newer|date:'Y-m' %}" aria-label="เดือนถัดไป">›</a>{% else %}<span>›</span>{% endif %}</div>
+    <button class="btn ghost" type="button" data-print><svg class="i"><use href="#i-doc"/></svg>บันทึก PDF</button>
+    <button class="btn" type="button" data-print><svg class="i"><use href="#i-print"/></svg>พิมพ์</button>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+{% with mb=r.mb %}
+{# ---------------- phone: cards ---------------- #}
+<div class="rp-m">
+  <div class="rp-hero">
+    <small>{% if mb.profit < 0 %}ขาดทุนเดือนนี้{% else %}กำไรเดือนนี้{% endif %}</small>
+    <div class="big {% if mb.profit < 0 %}neg{% else %}pos{% endif %}">{{ mb.profit|floatformat:2|intcomma }}</div>
+    <div class="two"><div><small>รายรับ</small><b class="pos">{{ mb.income|floatformat:2|intcomma }}</b></div><div><small>รายจ่าย</small><b>{{ mb.spend|floatformat:2|intcomma }}</b></div></div>
+    {% if r.deposit %}<p>รายจ่ายรวมมัดจำค่าเช่า {{ r.deposit|floatformat:"-2"|intcomma }} · ถ้าไม่นับ <b class="{% if r.this.without_deposit < 0 %}neg{% else %}pos{% endif %}">{% if r.this.without_deposit < 0 %}ขาดทุน{% else %}กำไร{% endif %} {{ r.this.without_deposit|floatformat:2|intcomma }}</b></p>{% endif %}
+  </div>
+
+  <details open><summary><svg class="i ch"><use href="#i-back"/></svg>เทียบกับเดือนก่อน</summary><div class="in">
+    {% for h in r.history|slice:"-6:" %}<div class="li"><span>{{ h.label }}</span><span class="{% if h.profit < 0 %}neg{% else %}pos{% endif %}">{{ h.profit|floatformat:2|intcomma }}</span></div>{% endfor %}
+    <div class="li t"><span>รวมตั้งแต่เปิดร้าน{% if r.since.deposit %}<small>ไม่นับมัดจำ {{ r.since.deposit|floatformat:"-2"|intcomma }}: {% if r.since.without_deposit < 0 %}ขาดทุน{% else %}กำไร{% endif %} {{ r.since.without_deposit|floatformat:2|intcomma }}</small>{% endif %}</span><span class="{% if r.since.profit < 0 %}neg{% else %}pos{% endif %}">{{ r.since.profit|floatformat:2|intcomma }}</span></div>
+  </div></details>
+
+  <details><summary><svg class="i ch"><use href="#i-back"/></svg>รายรับ<span class="v">{{ mb.income|floatformat:2|intcomma }}</span></summary><div class="in">
+    {% for s in r.sales %}<div class="li"><span>{{ s.title }}<small>{{ s.day }}</small></span><span>{{ s.amount|floatformat:2|intcomma }}</span></div>{% empty %}<p class="note">ไม่มีรายรับ</p>{% endfor %}
+  </div></details>
+
+  <details open><summary><svg class="i ch"><use href="#i-back"/></svg>รายจ่ายตามหมวด<span class="v">{{ mb.spend|floatformat:2|intcomma }}</span></summary><div class="in">
+    {% for c in r.categories %}<div class="li"><span class="grow">{{ c.label }}<span class="bar"><i style="width:{{ c.pct }}%"></i></span></span><span>{{ c.amount|floatformat:2|intcomma }}</span></div>{% empty %}<p class="note">ไม่มีรายจ่าย</p>{% endfor %}
+  </div></details>
+
+  <details><summary><svg class="i ch"><use href="#i-back"/></svg>เงินร้าน สิ้นเดือน<span class="v">{{ r.expected|floatformat:2|intcomma }}</span></summary><div class="in">
+    <div class="li"><span>ยกมาต้นเดือน</span><span>{{ r.opening|floatformat:2|intcomma }}</span></div>
+    <div class="li"><span>+ รายรับ</span><span>{{ mb.income|floatformat:2|intcomma }}</span></div>
+    <div class="li"><span>− จ่ายจากเงินร้าน</span><span>{{ r.paid_out|floatformat:2|intcomma }}</span></div>
+    {% if r.payouts %}<div class="li"><span>− แบ่งเงิน / คืนเงินหุ้นส่วน</span><span>{{ r.payouts|floatformat:2|intcomma }}</span></div>{% endif %}
+    <div class="li t"><span>ควรมี</span><span>{{ r.expected|floatformat:2|intcomma }}</span></div>
+    {% if r.counted is not None %}<p class="{% if r.matches %}rp-good{% else %}rp-bad{% endif %}">{% if r.matches %}ตรงกับที่นับได้ (บัญชี {{ mc.bank_balance|floatformat:"-2"|intcomma }} · เงินสด {{ mc.cash_counted|floatformat:"-2"|intcomma }}){% else %}นับได้ {{ r.counted|floatformat:2|intcomma }} · ต่าง {{ r.gap|floatformat:2|intcomma }}{% endif %}</p>{% endif %}
+  </div></details>
+
+  {% if r.moves or r.capital %}<details open><summary><svg class="i ch"><use href="#i-back"/></svg>หุ้นส่วน: ต้องโอน</summary><div class="in">
+    {% for mv in r.moves %}<div class="tr"><span>{{ mv.sender.name }} → {{ mv.receiver.name }}</span><b>{{ mv.amount|floatformat:2|intcomma }}</b></div>{% empty %}<p class="rp-good">ทุกคนลงเงินครบตามหุ้นแล้ว</p>{% endfor %}
+    <div class="li"><span>เงินลงทุนรวม ถึงสิ้นเดือน</span><span>{{ r.invested|floatformat:2|intcomma }}</span></div>
+  </div></details>{% endif %}
+
+  {% if r.wages %}<details><summary><svg class="i ch"><use href="#i-back"/></svg>ค่าจ้าง<span class="v">{{ r.wages_total|floatformat:"-2"|intcomma }}</span></summary><div class="in">
+    {% for e in r.wages %}<div class="li"><span>{{ e.note|default:e.get_category_display|truncatechars:60 }}<small>จ่าย {{ e.date|date:"j M" }}</small></span><span>{{ e.amount|floatformat:"-2"|intcomma }}</span></div>{% endfor %}
+  </div></details>{% endif %}
+
+  <details><summary><svg class="i ch"><use href="#i-back"/></svg>เช็กลิสต์ก่อนปิดยอด</summary><div class="in">
+    {% for c in r.checks %}<div class="li ck {% if c.ok %}ck-ok{% else %}ck-bad{% endif %}"><svg class="i"><use href="#i-check"/></svg><span class="grow">{{ c.text }}</span></div>{% endfor %}
+  </div></details>
+
+  <button class="btn ghost full rp-pdf" type="button" data-print><svg class="i"><use href="#i-doc"/></svg>บันทึก PDF</button>
+</div>
+
+{# ---------------- computer + paper: two A4 pages ---------------- #}
+<div class="rp-paper">
+<section class="paper">
+  <div class="ph">
+    <div class="brand"><img class="wm" src="{% static 'team/logo-dark.png' %}" alt="June Bakery"><span>รายงานสำหรับหุ้นส่วน<br>junedessert.com</span></div>
+    <div class="doc"><div class="ttl">รายงานปิดยอด {{ mb.label }}</div>
+      <div class="sub">1–{{ mb.month|date:"t" }} {{ r.this.short }} · ออกรายงาน {{ issued_label }}</div>
+      {% if closed %}<div class="stamp done">ปิดยอดแล้ว {{ closed_label }}{% if mc.closed_by %} · {{ mc.closed_by.team.name|default:mc.closed_by.get_username }}{% endif %}</div>{% else %}<div class="stamp">ร่าง · ยังไม่ปิดยอด</div>{% endif %}</div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="l">รายรับ</div><div class="v">{{ mb.income|floatformat:2|intcomma }}</div><div class="s">{{ r.n_sales }} รายการ · {{ mb.boxes }} กล่อง</div></div>
+    <div class="tile"><div class="l">รายจ่าย</div><div class="v">{{ mb.spend|floatformat:2|intcomma }}</div><div class="s">{% if r.deposit %}รวมมัดจำค่าเช่า {{ r.deposit|floatformat:"-2"|intcomma }}{% else %}&nbsp;{% endif %}</div></div>
+    <div class="tile {% if mb.profit < 0 %}loss{% endif %}"><div class="l">กำไร / ขาดทุน</div><div class="v">{{ mb.profit|floatformat:2|intcomma }}</div><div class="s">{% if r.deposit %}ถ้าไม่นับมัดจำ: {{ r.this.without_deposit|floatformat:2|intcomma }}{% else %}&nbsp;{% endif %}</div></div>
+  </div>
+
+  <h3><span class="n">A</span>เทียบกับเดือนก่อน</h3>
+  {% with hs=r.history|slice:"-3:" %}
+  <table>
+    <tr><th></th>{% for h in hs %}<th class="r">{{ h.short }}</th>{% endfor %}<th class="r">รวมตั้งแต่เปิดร้าน</th></tr>
+    <tr><td>รายรับ</td>{% for h in hs %}<td class="r">{{ h.income|floatformat:2|intcomma }}</td>{% endfor %}<td class="r">{{ r.since.income|floatformat:2|intcomma }}</td></tr>
+    <tr><td>รายจ่าย</td>{% for h in hs %}<td class="r">{{ h.spend|floatformat:2|intcomma }}</td>{% endfor %}<td class="r">{{ r.since.spend|floatformat:2|intcomma }}</td></tr>
+    <tr class="tot"><td>กำไร / ขาดทุน</td>{% for h in hs %}<td class="r {% if h.profit < 0 %}neg{% endif %}">{{ h.profit|floatformat:2|intcomma }}</td>{% endfor %}<td class="r {% if r.since.profit < 0 %}neg{% endif %}">{{ r.since.profit|floatformat:2|intcomma }}</td></tr>
+    {% if r.since.deposit %}<tr><td>ถ้าไม่นับมัดจำ</td>{% for h in hs %}<td class="r {% if h.without_deposit < 0 %}neg{% endif %}">{{ h.without_deposit|floatformat:2|intcomma }}</td>{% endfor %}<td class="r {% if r.since.without_deposit < 0 %}neg{% endif %}">{{ r.since.without_deposit|floatformat:2|intcomma }}</td></tr>{% endif %}
+  </table>
+  {% endwith %}
+
+  <h3><span class="n">1</span>รายรับ</h3>
+  <table>
+    <tr><th style="width:74px">วันที่</th><th>รายการ · ลูกค้า</th><th class="r" style="width:96px">บาท</th></tr>
+    {% for s in r.sales %}<tr><td>{{ s.day }}</td><td>{{ s.title }}</td><td class="r">{{ s.amount|floatformat:2|intcomma }}</td></tr>{% empty %}<tr><td colspan="3"><small>ไม่มีรายรับ</small></td></tr>{% endfor %}
+    <tr class="tot"><td colspan="2">รวมรายรับ</td><td class="r">{{ mb.income|floatformat:2|intcomma }}</td></tr>
+  </table>
+
+  <div class="two">
+    <div>
+      <h3><span class="n">2</span>รายจ่ายตามหมวด</h3>
+      <table>
+        <tr><th>หมวด</th><th class="r">บาท</th><th class="r">%</th></tr>
+        {% for c in r.categories %}<tr><td>{{ c.label }}</td><td class="r">{{ c.amount|floatformat:2|intcomma }}</td><td class="r">{{ c.pct }}%</td></tr>{% endfor %}
+        <tr class="tot"><td>รวมรายจ่าย</td><td class="r">{{ mb.spend|floatformat:2|intcomma }}</td><td class="r">100%</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3><span class="n">3</span>กระทบยอดเงินร้าน</h3>
+      <table>
+        <tr><td>ยกมาต้นเดือน</td><td class="r">{{ r.opening|floatformat:2|intcomma }}</td></tr>
+        <tr><td>+ รายรับ</td><td class="r">{{ mb.income|floatformat:2|intcomma }}</td></tr>
+        <tr><td>− จ่ายจากเงินร้าน</td><td class="r">{{ r.paid_out|floatformat:2|intcomma }}</td></tr>
+        {% if r.payouts %}<tr><td>− แบ่งเงิน / คืนเงินหุ้นส่วน</td><td class="r">{{ r.payouts|floatformat:2|intcomma }}</td></tr>{% endif %}
+        <tr class="tot"><td>ควรมี สิ้นเดือน</td><td class="r">{{ r.expected|floatformat:2|intcomma }}</td></tr>
+        {% if r.counted is not None %}
+        <tr><td>ยอดในบัญชี (นับจริง)</td><td class="r">{{ mc.bank_balance|default_if_none:0|floatformat:2|intcomma }}</td></tr>
+        <tr><td>เงินสดในกล่อง (นับจริง)</td><td class="r">{{ mc.cash_counted|default_if_none:0|floatformat:2|intcomma }}</td></tr>
+        <tr><td colspan="2" class="{% if r.matches %}check{% else %}warn{% endif %}">{% if r.matches %}ตรงกัน{% else %}ไม่ตรง · ต่างกัน {{ r.gap|floatformat:2|intcomma }}{% endif %}</td></tr>
+        {% else %}<tr><td colspan="2"><small>ยังไม่ได้ใส่ยอดที่นับได้</small></td></tr>{% endif %}
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>June Bakery · รายงานปิดยอด {{ mb.label }}</span><span>หน้า 1 / 2</span></div>
+</section>
+
+<section class="paper">
+  <div class="ph"><div class="brand"><img class="wm sm" src="{% static 'team/logo-dark.png' %}" alt="June Bakery"><span>รายงานปิดยอด {{ mb.label }} (ต่อ)</span></div>
+    <div class="doc">{% if closed %}<div class="stamp done">ปิดยอดแล้ว</div>{% else %}<div class="stamp">ร่าง · ยังไม่ปิดยอด</div>{% endif %}</div></div>
+
+  <h3><span class="n">4</span>เงินลงทุนหุ้นส่วน <small>สะสมตั้งแต่เปิดร้าน ถึงสิ้นเดือน · รวม {{ r.invested|floatformat:2|intcomma }}</small></h3>
+  <table>
+    <tr><th>หุ้นส่วน</th><th class="r">หุ้น</th><th class="r">ควรลง</th><th class="r">ลงแล้ว</th><th class="r">ขาด / เกิน</th></tr>
+    {% for c in r.capital %}<tr><td>{{ c.member.name }}</td><td class="r">{{ c.pct|floatformat:"-2" }}%</td><td class="r">{{ c.should|floatformat:2|intcomma }}</td><td class="r">{{ c.put|floatformat:2|intcomma }}</td>
+      <td class="r {% if c.gap <= -1 %}warn{% elif c.gap >= 1 %}check{% endif %}">{% if c.gap <= -1 %}ขาด {{ c.short|floatformat:2|intcomma }}{% elif c.gap >= 1 %}เกิน {{ c.gap|floatformat:2|intcomma }}{% else %}ครบ{% endif %}</td></tr>{% endfor %}
+  </table>
+  <p class="rp-mv"><b>ต้องโอนให้กัน:</b> {% for mv in r.moves %}{{ mv.sender.name }} → {{ mv.receiver.name }} <b>{{ mv.amount|floatformat:2|intcomma }}</b>{% if not forloop.last %} · {% endif %}{% empty %}ไม่มี ทุกคนลงครบตามหุ้น{% endfor %}</p>
+
+  <div class="two">
+    <div>
+      <h3><span class="n">5</span>ค่าจ้าง</h3>
+      <table>
+        <tr><th>รายการ</th><th class="r">บาท</th></tr>
+        {% for e in r.wages %}<tr><td>{{ e.note|default:e.get_category_display|truncatechars:48 }}</td><td class="r">{{ e.amount|floatformat:"-2"|intcomma }}</td></tr>{% empty %}<tr><td colspan="2"><small>ไม่มีค่าจ้างเดือนนี้</small></td></tr>{% endfor %}
+        <tr class="tot"><td>รวม</td><td class="r">{{ r.wages_total|floatformat:"-2"|intcomma }}</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3><span class="n">6</span>บิลรายเดือน</h3>
+      <table>
+        <tr><th>บิล</th><th>สถานะ</th></tr>
+        {% for b in r.bills %}<tr><td>{{ b.bill.name }} {{ b.bill.amount|floatformat:"-2"|intcomma }}</td><td>{% if b.paid %}จ่ายแล้ว {{ b.paid.date|date:"j/n" }}{% else %}ไม่ได้กดจ่ายเดือนนี้{% endif %}</td></tr>{% empty %}<tr><td colspan="2"><small>ไม่มีบิลรายเดือน</small></td></tr>{% endfor %}
+      </table>
+      <h3><span class="n">7</span>หมายเหตุ</h3>
+      <ul class="notes">
+        {% if r.deposit %}<li>มัดจำค่าเช่า {{ r.deposit|floatformat:"-2"|intcomma }} นับเป็นรายจ่าย ตามที่หุ้นส่วนตกลง</li>{% endif %}
+        {% if mb.profit > 0 %}<li>กำไร {{ mb.profit|floatformat:2|intcomma }} · กันไว้ในร้าน {{ mb.keep_pct }}% = {{ mb.keep|floatformat:2|intcomma }} · แบ่งตามหุ้น {{ mb.pool|floatformat:2|intcomma }}</li>{% else %}<li>เดือนนี้{% if mb.profit < 0 %}ขาดทุน{% else %}เสมอตัว{% endif %} ไม่มีกำไรแบ่ง</li>{% endif %}
+        <li>ดูทุกรายการพร้อมสลิปได้ที่ junedessert.com/team/</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3><span class="n">B</span>เช็กลิสต์ก่อนปิดยอด</h3>
+  <ul class="cl">
+    {% for c in r.checks %}<li class="{% if c.ok %}ck-ok{% else %}ck-bad{% endif %}"><svg class="i"><use href="#i-check"/></svg><span>{{ c.text }}</span></li>{% endfor %}
+  </ul>
+  <div class="signs">
+    {% for p in r.accountants %}<div><div class="ln"></div>{{ p.name }}<small>นักบัญชี · ผู้ปิดยอด</small></div>{% endfor %}
+    {% for p in r.partners %}{% if not p.is_accountant %}<div><div class="ln"></div>{{ p.name }}<small>หุ้นส่วน · รับทราบ</small></div>{% endif %}{% endfor %}
+  </div>
+  <div class="foot"><span>June Bakery · รายงานปิดยอด {{ mb.label }}</span><span>หน้า 2 / 2</span></div>
+</section>
+</div>
+{% endwith %}
+{% endblock %}
+{% block js %}<script>document.querySelectorAll("[data-print]").forEach(b => b.addEventListener("click", () => window.print()))</script>{% endblock %}
